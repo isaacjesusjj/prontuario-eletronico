@@ -89,12 +89,15 @@ PEP.telas = PEP.telas || {};
   // aparelho) e some ao sair da conta ou trocar de pessoa (o inicio.js limpa PEP.telas._* nessa hora).
   PEP.telas._rascunhosTriagem = null;
   function camposDoFormulario(f) { return Array.prototype.slice.call(f.querySelectorAll('input[id], select[id], textarea[id]')); }
-  function guardarRascunhoTriagem(ev) {
-    var f = ev.target && ev.target.closest ? ev.target.closest('#form-triagem') : null;
-    if (!f) return;
+  function guardarFormTriagem(f) {
     var r = PEP.telas._rascunhosTriagem || (PEP.telas._rascunhosTriagem = {}), dados = {};
     camposDoFormulario(f).forEach(function (c) { dados[c.id] = (c.type === 'checkbox' || c.type === 'radio') ? c.checked : c.value; });
+    dados._etapa = Number(f.getAttribute('data-etapa')) || 1;   // em que etapa a técnica estava
     r[f.getAttribute('data-inscricao')] = dados;
+  }
+  function guardarRascunhoTriagem(ev) {
+    var f = ev.target && ev.target.closest ? ev.target.closest('#form-triagem') : null;
+    if (f) guardarFormTriagem(f);
   }
   document.addEventListener('input', guardarRascunhoTriagem, true);
   document.addEventListener('change', guardarRascunhoTriagem, true);
@@ -107,6 +110,7 @@ PEP.telas = PEP.telas || {};
     });
     // Risco e destino mostram ou escondem campos: avisa a troca, como se a técnica tivesse escolhido de novo
     ['tr-risco', 'tr-destino'].forEach(function (x) { var c = document.getElementById(x); if (c) c.dispatchEvent(new Event('change', { bubbles: true })); });
+    if (dados._etapa > 1) PEP.telas.mostrarEtapaTriagem(dados._etapa);   // volta para a etapa em que parou
     var aviso = document.getElementById('tr-rascunho');
     if (aviso) aviso.hidden = false;
   }
@@ -129,44 +133,135 @@ PEP.telas = PEP.telas || {};
     var p = dup && dup.tipo === 'paciente' ? PEP.util.porId(PEP.db.pacientes, dup.id) : null;
     if (p) ident = p;
     // Sem inscrição: o período de preferência, quem não tem CPF e o aviso de privacidade (que no site a pessoa lê antes de se inscrever)
-    var soNovo = novo ? '<h2>Inscrição</h2><p class="suave pequeno">A pessoa não passou pela fila: o cadastro fica registrado como feito pela equipe.</p>' +
+    var soNovo = novo ? '<h3 class="titulo-secao">Inscrição</h3><p class="suave pequeno">A pessoa não passou pela fila: o cadastro fica registrado como feito pela equipe.</p>' +
       '<div class="grade-2"><div class="campo"><label for="tr-periodo">Período de preferência *</label><select id="tr-periodo">' +
       ['Manhã', 'Tarde', 'Noite'].map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div></div>' +
       '<label class="check"><input type="checkbox" id="tr-semcpf"> <span>A pessoa não tem CPF</span></label>' +
       '<label class="check"><input type="checkbox" id="tr-aviso"> <span>Expliquei à pessoa o aviso de privacidade (versão ' + esc(PEP.config().termos.privacidade) + '): para que os dados servem e quem vê *</span></label>' : '';
     window.setTimeout(function () { restaurarRascunhoTriagem(i.id); }, 0);   // depois que a tela for desenhada
+    // Triagem em 4 etapas. Todas ficam no mesmo formulário (só a etapa atual aparece): o "Concluir" e o rascunho
+    // continuam vendo todos os campos. "Continuar" confere a etapa antes de seguir (acoes.js, "etapa-triagem").
+    function botaoEtapa(para, texto, secundario) {
+      return '<button type="button" class="botao' + (secundario ? ' secundario' : '') + '" data-acao="etapa-triagem" data-para="' + para + '">' + texto + '</button>';
+    }
+    function etapa(n, conteudo, botoes) {
+      return '<section class="etapa" data-etapa="' + n + '" aria-labelledby="tr-etapa-' + n + '"' + (n > 1 ? ' hidden' : '') + '>' +
+        '<h2 id="tr-etapa-' + n + '" tabindex="-1"><span class="etapa-de">Etapa ' + n + ' de ' + ETAPAS_TRIAGEM.length + '</span> ' + ETAPAS_TRIAGEM[n - 1] + '</h2>' +
+        conteudo + '<div class="linha etapa-botoes">' + botoes + '</div></section>';
+    }
+    var indicador = '<ol class="etapas" aria-label="Etapas da triagem">' + ETAPAS_TRIAGEM.map(function (nome, k) {
+      return '<li><button type="button" data-acao="etapa-triagem" data-para="' + (k + 1) + '"' + (k === 0 ? ' aria-current="step"' : '') + '>' +
+        '<span class="etapa-num" aria-hidden="true">' + (k + 1) + '</span><span class="etapa-nome"><span class="sr-only">Etapa ' + (k + 1) + ': </span>' + nome + '</span></button></li>';
+    }).join('') + '</ol>';
     return '<a href="#/fila" class="voltar">‹ Fila de espera</a><h1>' + (novo ? 'Cadastrar paciente' : 'Triagem e cadastro') + '</h1>' +
       (dup ? '<div class="aviso alerta" role="note"><strong>' + esc(descreverDuplicidade(dup)) + '.</strong> ' +
         (dup.tipo === 'paciente' ? 'Ao concluir, o novo caso fica ligado ao cadastro existente (não cria paciente duplicado). Os campos abaixo vêm do cadastro.' :
-          'Confira se é a mesma pessoa. Se for, marque esta inscrição como duplicada.') + '</div>' : '') +
-      '<div class="cartao" id="form-triagem" data-inscricao="' + esc(i.id) + '">' +
+          'Confira se é a mesma pessoa. Se for, marque esta inscrição como duplicada.' +
+          '<div class="linha"><button class="botao secundario" data-acao="marcar-duplicada" data-id="' + i.id + '">Marcar como duplicada</button></div>') + '</div>' : '') +
+      '<div class="cartao" id="form-triagem" data-inscricao="' + esc(i.id) + '" data-etapa="1">' +
       '<div class="aviso info pequeno" id="tr-rascunho" role="status" hidden>Continuando de onde você parou. O rascunho fica só nesta sessão e some ao sair. ' +
       '<button type="button" class="botao-texto" data-acao="descartar-rascunho-triagem" data-id="' + esc(i.id) + '">Descartar rascunho</button></div>' +
-      '<h2>Identificação</h2>' + camposIdentificacao('tr', ident) + soNovo +
-      '<h2>Acolhimento</h2>' +
-      '<div class="campo"><label for="tr-demanda">Demanda identificada no acolhimento *</label><textarea id="tr-demanda" style="min-height:80px">' + esc(i.resumo) + '</textarea></div>' +
-      '<div class="grade-2"><div class="campo"><label for="tr-risco">Avaliação de risco</label><select id="tr-risco">' +
-      '<option value="sem">Sem risco aparente</option><option value="risco">Risco identificado: encaminhar agora</option></select></div>' +
-      '<div class="campo"><label for="tr-destino">Encaminhamento</label><select id="tr-destino">' +
-      '<option value="clinica">Atendimento na clínica-escola</option><option value="externo">Encaminhamento externo (CAPS, UBS, CRAS)</option></select></div></div>' +
-      // Risco visto na triagem vira uma avaliação de risco no caso (a supervisão vê no painel)
-      '<div id="tr-risco-detalhes" hidden><fieldset class="caixa-campos"><legend class="pequeno"><strong>Avaliação de risco da triagem</strong></legend>' +
-      '<div class="grade-2"><div class="campo"><label for="tr-rk-tipo">Tipo de risco</label><select id="tr-rk-tipo">' +
-      PEP.ui.opcoes(PEP.lista('tiposRisco').map(function (t) { return { valor: t.id, nome: t.nome }; })) + '</select></div>' +
-      '<div class="campo"><label for="tr-rk-nivel">Nível</label><select id="tr-rk-nivel">' +
-      PEP.ui.opcoes(PEP.lista('niveisRisco').map(function (n) { return { valor: n.id, nome: n.nome }; }), 'moderado') + '</select></div></div>' +
-      '<div class="campo"><label for="tr-rk-desc">O que foi observado ou dito *</label><textarea id="tr-rk-desc" style="min-height:70px" maxlength="' + PEP.regra('riscoDescricaoMaxCaracteres') + '"></textarea></div>' +
-      '</fieldset></div>' +
-      '<div class="campo" id="tr-encaminhado-linha" hidden><label for="tr-encaminhado">Serviço para onde a pessoa foi encaminhada *</label>' +
-      '<input id="tr-encaminhado" type="text" maxlength="120" list="tr-lista-servicos" autocomplete="off"><datalist id="tr-lista-servicos">' +
-      PEP.lista('servicosRede').map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('') + '</datalist></div>' +
-      '<div class="aviso alerta pequeno">Com risco identificado: acione o supervisor, encaminhe à rede (CAPS, UPA, SAMU 192) e registre a notificação compulsória quando a lei exigir. ' +
-      'Urgência: ' + PEP.telas.contatosUrgencia(true) + '.</div>' +
-      '<div class="campo"><label for="tr-grupo">Alocar ao grupo (o supervisor define a dupla ou trio)</label><select id="tr-grupo"><option value="">Alocar depois</option>' + grupos + '</select></div>' +
-      '<fieldset class="caixa-campos"><legend class="pequeno"><strong>Consentimentos informados na triagem (um por finalidade, termo ' + esc(PEP.config().termos.consentimento) + ')</strong></legend>' + consent + '</fieldset>' +
-      '<div class="linha"><button class="botao" data-acao="concluir-triagem" data-id="' + i.id + '">Concluir triagem</button>' +
-      (dup && dup.tipo === 'inscricao' ? '<button class="botao secundario" data-acao="marcar-duplicada" data-id="' + i.id + '">Marcar como duplicada</button>' : '') + '</div></div>';
+      indicador +
+      // 1. Quem é a pessoa
+      etapa(1, camposIdentificacao('tr', ident) + soNovo, botaoEtapa(2, 'Continuar')) +
+      // 2. O que ela traz e se há risco agora
+      etapa(2, '<div class="campo"><label for="tr-demanda">Demanda identificada no acolhimento *</label><textarea id="tr-demanda" style="min-height:80px">' + esc(i.resumo) + '</textarea></div>' +
+        '<div class="campo"><label for="tr-risco">Avaliação de risco</label><select id="tr-risco">' +
+        '<option value="sem">Sem risco aparente</option><option value="risco">Risco identificado: encaminhar agora</option></select></div>' +
+        // Risco visto na triagem vira uma avaliação de risco no caso (a supervisão vê no painel)
+        '<div id="tr-risco-detalhes" hidden><fieldset class="caixa-campos"><legend class="pequeno"><strong>Avaliação de risco da triagem</strong></legend>' +
+        '<div class="grade-2"><div class="campo"><label for="tr-rk-tipo">Tipo de risco</label><select id="tr-rk-tipo">' +
+        PEP.ui.opcoes(PEP.lista('tiposRisco').map(function (t) { return { valor: t.id, nome: t.nome }; })) + '</select></div>' +
+        '<div class="campo"><label for="tr-rk-nivel">Nível</label><select id="tr-rk-nivel">' +
+        PEP.ui.opcoes(PEP.lista('niveisRisco').map(function (n) { return { valor: n.id, nome: n.nome }; }), 'moderado') + '</select></div></div>' +
+        '<div class="campo"><label for="tr-rk-desc">O que foi observado ou dito *</label><textarea id="tr-rk-desc" style="min-height:70px" maxlength="' + PEP.regra('riscoDescricaoMaxCaracteres') + '"></textarea></div>' +
+        '</fieldset>' +
+        '<div class="aviso alerta pequeno">Acione o supervisor, encaminhe à rede (CAPS, UPA, SAMU 192) e registre a notificação compulsória quando a lei exigir. ' +
+        'Urgência: ' + PEP.telas.contatosUrgencia(true) + '.</div></div>',
+        botaoEtapa(1, 'Voltar', true) + botaoEtapa(3, 'Continuar')) +
+      // 3. O que a pessoa autoriza (um consentimento por finalidade)
+      etapa(3, '<fieldset class="caixa-campos"><legend class="pequeno"><strong>Consentimentos informados na triagem (um por finalidade, termo ' + esc(PEP.config().termos.consentimento) + ')</strong></legend>' +
+        consent + '</fieldset><p class="dica">O contrato terapêutico é necessário para alocar a pessoa a um grupo.</p>',
+        botaoEtapa(2, 'Voltar', true) + botaoEtapa(4, 'Continuar')) +
+      // 4. Para onde a pessoa vai, e a conferência de tudo antes de concluir
+      etapa(4, '<div class="campo"><label for="tr-destino">Encaminhamento</label><select id="tr-destino">' +
+        '<option value="clinica">Atendimento na clínica-escola</option><option value="externo">Encaminhamento externo (CAPS, UBS, CRAS)</option></select></div>' +
+        '<div class="campo" id="tr-encaminhado-linha" hidden><label for="tr-encaminhado">Serviço para onde a pessoa foi encaminhada *</label>' +
+        '<input id="tr-encaminhado" type="text" maxlength="120" list="tr-lista-servicos" autocomplete="off"><datalist id="tr-lista-servicos">' +
+        PEP.lista('servicosRede').map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('') + '</datalist></div>' +
+        '<div class="campo" id="tr-grupo-linha"><label for="tr-grupo">Alocar ao grupo (o supervisor define a dupla ou trio)</label><select id="tr-grupo"><option value="">Alocar depois</option>' + grupos + '</select></div>' +
+        '<h3 class="titulo-secao">Confira antes de concluir</h3><div id="tr-resumo"></div>',
+        botaoEtapa(3, 'Voltar', true) + '<button class="botao" data-acao="concluir-triagem" data-id="' + i.id + '">Concluir triagem</button>') +
+      '</div>';
   };
+
+  // ---------- Etapas da triagem ----------
+  var ETAPAS_TRIAGEM = ['Identificação', 'Acolhimento e risco', 'Consentimentos', 'Destino'];
+  function campo(id) { return document.getElementById(id); }
+  function valor(id) { var c = campo(id); return c ? String(c.value || '').trim() : ''; }
+  function textoDaOpcao(id) { var c = campo(id); return c && c.selectedIndex >= 0 ? c.options[c.selectedIndex].text : ''; }
+  // Etapa em que o formulário está (0 se a triagem não está na tela)
+  PEP.telas.etapaTriagem = function () {
+    var f = campo('form-triagem');
+    return f ? Number(f.getAttribute('data-etapa')) || 1 : 0;
+  };
+  // Mostra a etapa n e esconde as outras. opcoes.focar: leva o foco ao título (quem usa leitor de tela ouve
+  // "Etapa 2 de 4, Acolhimento e risco"); opcoes.animar: a etapa nova desliza do lado certo (js/movimento.js).
+  PEP.telas.mostrarEtapaTriagem = function (n, opcoes) {
+    var f = campo('form-triagem');
+    if (!f) return;
+    opcoes = opcoes || {};
+    var antes = PEP.telas.etapaTriagem();
+    n = Math.max(1, Math.min(ETAPAS_TRIAGEM.length, Number(n) || 1));
+    f.setAttribute('data-etapa', n);
+    var secao = null;
+    Array.prototype.forEach.call(f.querySelectorAll('section.etapa'), function (s) {
+      var esta = Number(s.getAttribute('data-etapa')) === n;
+      s.hidden = !esta;
+      if (esta) secao = s;
+    });
+    Array.prototype.forEach.call(f.querySelectorAll('.etapas button'), function (b) {
+      var k = Number(b.getAttribute('data-para'));
+      if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      b.classList.toggle('feita', k < n);
+    });
+    if (n === ETAPAS_TRIAGEM.length) campo('tr-resumo').innerHTML = resumoDaTriagem();
+    guardarFormTriagem(f);   // o rascunho lembra a etapa: ao voltar, a técnica continua nela
+    if (opcoes.animar && n !== antes && PEP.movimento.trocarEtapa) PEP.movimento.trocarEtapa(secao, n > antes ? 1 : -1);
+    if (opcoes.focar) {
+      window.scrollTo(0, 0);
+      var titulo = campo('tr-etapa-' + n);
+      if (titulo) titulo.focus({ preventScroll: true });
+    }
+  };
+  // Conferência antes de concluir: o que foi preenchido nas etapas 1 a 3, com "Alterar" para voltar à etapa.
+  // Tudo passa por esc() (é texto digitado).
+  function resumoDaTriagem() {
+    function linha(rotulo, texto) { return '<div><dt>' + rotulo + '</dt><dd>' + (texto ? esc(texto) : '<span class="suave">não informado</span>') + '</dd></div>'; }
+    function bloco(etapaN, linhas) {
+      return '<div class="resumo-etapa"><div class="resumo-etapa-topo"><strong>' + ETAPAS_TRIAGEM[etapaN - 1] + '</strong>' +
+        '<button type="button" class="botao-texto" data-acao="etapa-triagem" data-para="' + etapaN + '">Alterar<span class="sr-only"> ' + ETAPAS_TRIAGEM[etapaN - 1] + '</span></button></div>' +
+        '<dl class="ficha">' + linhas + '</dl></div>';
+    }
+    var nasc = valor('tr-nasc'), idade = nasc ? PEP.util.idade(nasc) : null;
+    var semCpf = campo('tr-semcpf') && campo('tr-semcpf').checked;
+    var nome = valor('tr-nome') + (valor('tr-social') ? ' (nome social: ' + valor('tr-social') + ')' : '');
+    var ident = linha('Nome', nome) +
+      linha('Nascimento', nasc ? PEP.util.formatarData(nasc) + (idade !== null && !isNaN(idade) ? ' · ' + idade + ' anos' : '') : '') +
+      linha('CPF', semCpf ? 'A pessoa não tem CPF' : valor('tr-cpf')) + linha('Telefone', valor('tr-tel')) +
+      (valor('tr-resp') ? linha('Responsável legal', valor('tr-resp')) : '') +
+      (campo('tr-periodo') ? linha('Período', valor('tr-periodo')) : '');
+    var demanda = valor('tr-demanda'), risco = valor('tr-risco') === 'risco';
+    var acolhimento = '<div class="largo"><dt>Demanda</dt><dd>' + (demanda ? esc(demanda.length > 160 ? demanda.slice(0, 157) + '…' : demanda) : '<span class="suave">não informada</span>') + '</dd></div>' +
+      '<div class="largo"><dt>Risco</dt><dd>' + (risco ? '<strong>Risco identificado: ' + esc(textoDaOpcao('tr-rk-tipo')) + ', nível ' + esc(textoDaOpcao('tr-rk-nivel').toLowerCase()) +
+        '</strong>. Acione o supervisor e a rede agora.' : 'Sem risco aparente') + '</dd></div>';
+    var sim = [], nao = [];
+    // Nome curto da finalidade: sem a explicação entre parênteses (ela está na etapa 3)
+    PEP.lista('finalidadesConsentimento').forEach(function (f) { (campo('tr-c-' + f.id) && campo('tr-c-' + f.id).checked ? sim : nao).push(f.nome.replace(/\s*\(.*\)\s*$/, '')); });
+    var consent = '<div class="largo"><dt>Autorizou</dt><dd>' + (sim.length ? esc(sim.join(', ')) : '<span class="suave">nenhum</span>') + '</dd></div>' +
+      (nao.length ? '<div class="largo"><dt>Não autorizou</dt><dd>' + esc(nao.join(', ')) + '</dd></div>' : '');
+    return bloco(1, ident) + bloco(2, acolhimento) + bloco(3, consent);
+  }
 
   // ---------- Técnico: edição do cadastro do paciente ----------
   PEP.telas.editarPaciente = function (u, pacienteId) {

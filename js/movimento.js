@@ -77,6 +77,13 @@ PEP.movimento = (function () {
     if (aba) animar(aba, [{ transform: 'scale(.92)' }, { transform: 'none' }], { duration: 260, easing: MOLA });
   }
 
+  // ---------- Etapas de um formulário (triagem) ----------
+  // Para a frente, a etapa nova vem da direita; para trás, da esquerda (como virar a página).
+  function trocarEtapa(secao, lado) {
+    if (!ligado() || !secao) return;
+    animar(secao, [{ opacity: 0, transform: 'translateX(' + (lado * 20) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: CURVA });
+  }
+
   // ---------- Entrar no aplicativo (depois do login) ----------
   // Uma pequena "cerimônia" de boas-vindas: o topo e a barra de navegação chegam, os anéis do Vinculum
   // giram e se encaixam, os blocos do painel sobem em sequência e os números dão um pulinho.
@@ -185,5 +192,5 @@ PEP.movimento = (function () {
     return alternarContraste.apply(this, arguments);
   };
 
-  return { ligado: ligado, entrarNaTela: entrarNaTela };
+  return { ligado: ligado, entrarNaTela: entrarNaTela, trocarEtapa: trocarEtapa };
 })();

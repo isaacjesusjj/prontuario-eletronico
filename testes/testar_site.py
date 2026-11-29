@@ -92,8 +92,42 @@ class Sessao:
     def js(self, codigo, arg=None):
         return self.p.evaluate(codigo, arg)
 
+    def mostrar(self, seletor):
+        # Formulário em etapas (triagem): se o alvo está numa etapa escondida, vai até ela pela faixa de etapas,
+        # como a pessoa faria. Para a frente, o site confere as etapas do caminho e para na primeira com erro:
+        # aí o alvo continua escondido (devolve False).
+        alvo = self.p.locator(seletor).first
+        if alvo.count():
+            n = alvo.evaluate("e => { const s = e.closest('section.etapa[hidden]'); return s ? s.dataset.etapa : null; }")
+            if n:
+                self.p.click('#form-triagem .etapas [data-para="%s"]' % n)
+                self.p.wait_for_timeout(100)
+                return alvo.is_visible()
+        return True
+
+    def preencher(self, seletor, valor):
+        if self.mostrar(seletor):
+            self.p.locator(seletor).first.fill(valor)
+
+    def escolher(self, seletor, valor):
+        if self.mostrar(seletor):
+            self.p.locator(seletor).first.select_option(valor)
+
+    def marcar(self, seletor, sim=True):
+        if self.mostrar(seletor):
+            (self.p.locator(seletor).first.check if sim else self.p.locator(seletor).first.uncheck)()
+
+    def etapa(self):
+        return self.js("PEP.telas.etapaTriagem()")
+
+    def continuar(self):
+        # "Continuar" (ou "Concluir") da etapa que está à vista
+        self.clicar('#form-triagem section.etapa:not([hidden]) .etapa-botoes > :last-child')
+
     def clicar(self, seletor, confirmar=True):
         alvo = self.p.locator(seletor).first
+        if not self.mostrar(seletor):
+            return   # a triagem parou numa etapa com erro antes de chegar ao botão (a pessoa veria o erro)
         # Preferências e "Sair" ficam no menu da conta (botão do topo): abre o menu antes, como a pessoa faria
         if alvo.count() and not alvo.is_visible() and alvo.evaluate("e => !!e.closest('#menu-conta')"):
             self.p.click("#botao-conta")
@@ -501,15 +535,28 @@ def tecnica(nav, base):
     conferir("CPF", "paciente que volta: novo caso ligado ao cadastro existente, sem duplicar",
              s.js("PEP.db.pacientes.length") == n_pac and s.js("PEP.db.casos[PEP.db.casos.length-1].pacienteId") == "p05", s.toast())
     s.ir("#/triagem/i01")
+    conferir("Triagem", "a triagem abre na etapa 1 de 4 (Identificação), com a faixa das quatro etapas",
+             s.etapa() == 1 and s.p.locator("#form-triagem .etapas button").count() == 4 and s.p.is_visible("#tr-nome") and not s.p.is_visible("#tr-demanda")
+             and s.p.locator('#form-triagem .etapas [aria-current="step"]').get_attribute("data-para") == "1")
     s.p.fill("#tr-cpf", "111.111.111-11")
-    s.p.select_option("#tr-grupo", "g-a")
-    s.p.uncheck("#tr-c-contrato")
-    s.clicar('[data-acao="concluir-triagem"]')
-    conferir("Validadores", "triagem: CPF com dígitos repetidos é recusado", s.p.locator("#tr-cpf-erro").count() == 1)
-    conferir("LGPD", "triagem: alocar sem contrato terapêutico é recusado", s.p.locator("#tr-c-contrato-erro").count() == 1)
+    s.continuar()
+    conferir("Validadores", "triagem: CPF com dígitos repetidos é recusado ao continuar (a etapa não avança)", s.p.locator("#tr-cpf-erro").count() == 1 and s.etapa() == 1)
     s.p.fill("#tr-cpf", cpf_novo())
-    s.p.check("#tr-c-contrato")
-    s.p.check("#tr-c-lembretes")
+    s.continuar()
+    conferir("Triagem", "\"Continuar\" leva à etapa 2 e o foco vai ao título dela (o leitor de tela anuncia \"Etapa 2 de 4\")",
+             s.etapa() == 2 and s.js("document.activeElement.id") == "tr-etapa-2" and s.p.is_visible("#tr-demanda") and not s.p.is_visible("#tr-nome"))
+    s.escolher("#tr-grupo", "g-a")   # pela faixa, direto à etapa 4 (confere as etapas 2 e 3 no caminho)
+    resumo = s.p.locator("#tr-resumo").inner_text()
+    conferir("Triagem", "a etapa 4 mostra o resumo para conferir antes de concluir, com \"Alterar\" em cada etapa",
+             s.etapa() == 4 and "Pessoa Inscrita 01" in resumo and "Sem risco aparente" in resumo and "Contrato terapêutico" in resumo
+             and s.p.locator('#tr-resumo [data-acao="etapa-triagem"]').count() == 3, resumo[:200])
+    s.axe("Triagem · etapa 4 com o resumo")
+    s.marcar("#tr-c-contrato", False)   # volta à etapa 3
+    s.clicar('[data-acao="concluir-triagem"]')
+    conferir("LGPD", "triagem: alocar sem contrato terapêutico é recusado, e a triagem volta à etapa do erro com o foco no campo",
+             s.p.locator("#tr-c-contrato-erro").count() == 1 and s.etapa() == 3 and s.js("document.activeElement.id") == "tr-c-contrato")
+    s.marcar("#tr-c-contrato")
+    s.marcar("#tr-c-lembretes")
     s.clicar('[data-acao="concluir-triagem"]')
     novo = s.js("PEP.db.casos[PEP.db.casos.length-1]")
     conferir("Triagem", "triagem cria paciente, caso ativo, anamnese v1 e um consentimento por finalidade",
@@ -1007,10 +1054,10 @@ def risco_e_seguranca(nav, base):
     # Técnica: triagem com risco e cópia de adolescente
     s.entrar("ana.tecnica")
     s.ir("#/triagem/i02")
-    s.p.select_option("#tr-risco", "risco")
+    s.escolher("#tr-risco", "risco")
     conferir("Risco", "na triagem, 'risco identificado' abre os campos da avaliação", s.p.is_visible("#tr-rk-desc"))
     s.clicar('[data-acao="concluir-triagem"]')
-    conferir("Risco", "triagem com risco exige descrever o que foi observado", s.p.locator("#tr-rk-desc-erro").count() == 1)
+    conferir("Risco", "triagem com risco exige descrever o que foi observado (não passa da etapa 2 sem isso)", s.p.locator("#tr-rk-desc-erro").count() == 1 and s.etapa() == 2)
     s.p.fill("#tr-rk-desc", "Relata ideação suicida passiva desde o luto; nega plano. Orientada sobre o CVV.")
     s.clicar('[data-acao="concluir-triagem"]')
     novo = s.js("PEP.db.casos[PEP.db.casos.length-1]")
@@ -2129,6 +2176,22 @@ def telas_no_celular(nav, base):
     s.ir("#/caso/c01/evolucoes")
     altura = s.js(ALTURA)
     conferir("Celular (metas)", "Evoluções da supervisora (ler e validar): até 2,5 telas (antes 5,4)", altura <= 2.5, f"{altura} telas")
+    s.sair()
+
+    # ---------- Bloco 5: triagem em etapas ----------
+    s.entrar("ana.tecnica")
+    s.ir("#/triagem/i01")
+    alturas = []
+    for n in range(1, 5):
+        if n > 1:
+            s.continuar()
+        alturas.append(s.js(ALTURA) if s.etapa() == n else 99)
+    conferir("Celular (metas)", "triagem em 4 etapas: cada etapa cabe em até 2,5 telas no celular (antes, a página única tinha 3,6)",
+             max(alturas) <= 2.5, " · ".join(str(a) for a in alturas) + " telas")
+    conferir("Celular (metas)", "triagem no celular: a faixa mostra só os números, sem rolar para o lado (o nome da etapa está no título)",
+             s.js("(() => { const o = document.querySelector('#form-triagem .etapas'); return o.scrollWidth <= o.clientWidth; })()")
+             and s.p.locator("#form-triagem .etapas .etapa-nome").first.evaluate("e => e.getBoundingClientRect().width <= 1"))
+    s.axe("Celular · Triagem (etapa 4, resumo)")
     s.fechar()
 
 
@@ -2181,18 +2244,18 @@ def protecao_de_dados(nav, base):
     s = Sessao(nav, base, "Proteção de dados")
     s.entrar("ana.tecnica")
     s.ir("#/triagem/i01")
-    s.p.fill("#tr-demanda", "Rascunho da triagem: ansiedade no trabalho, procura atendimento à noite.")
-    s.p.select_option("#tr-risco", "risco")
+    s.preencher("#tr-demanda", "Rascunho da triagem: ansiedade no trabalho, procura atendimento à noite.")
+    s.escolher("#tr-risco", "risco")
     s.ir("#/fila")
     s.ir("#/triagem/i01")
     s.p.wait_for_timeout(100)
-    conferir("Proteção de dados", "triagem interrompida: ao voltar, o que foi preenchido continua (e os campos que dependem da escolha também)",
+    conferir("Proteção de dados", "triagem interrompida: ao voltar, o que foi preenchido continua, na mesma etapa (e os campos que dependem da escolha também)",
              s.p.input_value("#tr-demanda").startswith("Rascunho da triagem") and s.p.input_value("#tr-risco") == "risco"
-             and s.p.is_visible("#tr-risco-detalhes") and s.p.is_visible("#tr-rascunho"))
+             and s.p.is_visible("#tr-risco-detalhes") and s.p.is_visible("#tr-rascunho") and s.etapa() == 2)
     s.axe("Triagem com rascunho")
     s.clicar('[data-acao="descartar-rascunho-triagem"]')
-    conferir("Proteção de dados", "\"Descartar rascunho\" volta a triagem ao começo", not s.p.input_value("#tr-demanda").startswith("Rascunho da triagem") and not s.p.is_visible("#tr-rascunho"))
-    s.p.fill("#tr-demanda", "Rascunho da triagem: segundo preenchimento.")
+    conferir("Proteção de dados", "\"Descartar rascunho\" volta a triagem ao começo", not s.p.input_value("#tr-demanda").startswith("Rascunho da triagem") and not s.p.is_visible("#tr-rascunho") and s.etapa() == 1)
+    s.preencher("#tr-demanda", "Rascunho da triagem: segundo preenchimento.")
     s.sair()
     s.entrar("ana.tecnica")
     s.ir("#/triagem/i01")
@@ -2424,17 +2487,29 @@ def sugestoes_do_grupo(nav, base):
     s.p.fill("#tr-nasc", "1995-03-12")
     s.p.fill("#tr-cpf", cpf)
     s.p.fill("#tr-tel", "11912340000")
-    s.p.fill("#tr-demanda", "Procurou a clínica pessoalmente: crises de ansiedade no trabalho.")
-    s.clicar('[data-acao="concluir-triagem"][data-id="novo"]')
-    conferir("Cadastro fora da fila", "sem explicar o aviso de privacidade, nada é gravado (nem aparece na fila)",
+    s.continuar()
+    conferir("Cadastro fora da fila", "sem explicar o aviso de privacidade, a etapa 1 não avança e nada é gravado (nem aparece na fila)",
+             s.p.locator("#tr-aviso-erro").count() == 1 and s.etapa() == 1 and s.js("PEP.db.inscricoes.length") == insc0 and s.js("PEP.db.pacientes.length") == pac0)
+    # Pelo console, o "Concluir" chamado direto também confere tudo (não depende das etapas)
+    burla(s, "concluir-triagem", {"id": "novo"})
+    conferir("Cadastro fora da fila", "o \"Concluir\" chamado direto, sem passar pelas etapas, também recusa e não grava nada",
              s.p.locator("#tr-aviso-erro").count() == 1 and s.js("PEP.db.inscricoes.length") == insc0 and s.js("PEP.db.pacientes.length") == pac0)
     na_fila = next(i for i in DADOS["inscricoes"] if i["status"] == "aguardando" and i["cpf"])
     s.p.fill("#tr-cpf", na_fila["cpf"])
     s.p.check("#tr-aviso")
-    s.clicar('[data-acao="concluir-triagem"][data-id="novo"]')
+    s.continuar()
     conferir("Cadastro fora da fila", "quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela",
-             "já está na fila" in s.p.locator("#tr-cpf-erro").inner_text() and s.js("PEP.db.inscricoes.length") == insc0)
+             "já está na fila" in s.p.locator("#tr-cpf-erro").inner_text() and s.etapa() == 1 and s.js("PEP.db.inscricoes.length") == insc0)
     s.p.fill("#tr-cpf", cpf)
+    s.continuar()
+    s.preencher("#tr-demanda", "<img src=x onerror=\"window.__xss=1\"> Procurou a clínica pessoalmente: crises de ansiedade no trabalho.")
+    s.continuar()
+    s.continuar()
+    conferir("Cadastro fora da fila", "o resumo da etapa 4 mostra o texto digitado como texto (sem virar HTML)",
+             s.etapa() == 4 and s.p.locator("#tr-resumo img").count() == 0 and "<img" in s.p.locator("#tr-resumo").inner_text() and not s.js("window.__xss"))
+    s.clicar('#tr-resumo [data-acao="etapa-triagem"][data-para="2"]')   # "Alterar" no resumo volta à etapa
+    conferir("Cadastro fora da fila", "\"Alterar\" no resumo volta à etapa, com o que foi preenchido", s.etapa() == 2 and s.p.input_value("#tr-demanda").endswith("no trabalho."))
+    s.p.fill("#tr-demanda", "Procurou a clínica pessoalmente: crises de ansiedade no trabalho.")
     s.clicar('[data-acao="concluir-triagem"][data-id="novo"]')
     nova = s.js("PEP.db.inscricoes[PEP.db.inscricoes.length - 1]")
     conferir("Cadastro fora da fila", "concluir cria a inscrição (origem \"equipe\", já triada), o paciente e o caso",

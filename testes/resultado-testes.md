@@ -1,13 +1,13 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), com axe-core 4.14.0.
 
-**533 de 533 verificações passaram.** Acessibilidade: 83 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**543 de 543 verificações passaram.** Acessibilidade: 85 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
 | Público | 7 | 0 |
-| Acessibilidade | 93 | 0 |
+| Acessibilidade | 95 | 0 |
 | LGPD | 14 | 0 |
 | Validadores | 11 | 0 |
 | CPF | 6 | 0 |
@@ -23,7 +23,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | Abandono | 2 | 0 |
 | Anexos | 4 | 0 |
 | Agenda | 4 | 0 |
-| Triagem | 1 | 0 |
+| Triagem | 4 | 0 |
 | Cadastro | 6 | 0 |
 | Alocação | 1 | 0 |
 | Acesso do paciente | 4 | 0 |
@@ -65,13 +65,13 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | Aplicativo | 12 | 0 |
 | Sem internet | 4 | 0 |
 | Movimento | 17 | 0 |
-| Cadastro fora da fila | 8 | 0 |
+| Cadastro fora da fila | 11 | 0 |
 | Estudantes | 4 | 0 |
 | Duplas | 10 | 0 |
 | Jeito de app | 9 | 0 |
 | Criptografia | 7 | 0 |
 | Segurança | 3 | 0 |
-| Celular (metas) | 12 | 0 |
+| Celular (metas) | 14 | 0 |
 | Proteção de dados | 8 | 0 |
 | Console | 1 | 0 |
 
@@ -157,7 +157,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 2 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:33357/09b6f20c-76ac-48ba-adda-c0f34787 |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:45169/d9a94360-956f-43a8-85ab-61f34fa8 |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -188,8 +188,12 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | ✓ | CPF | triagem avisa que o CPF já é de um paciente |  |
 | ✓ | Acessibilidade | Técnica Ana · Triagem: sem violações WCAG A/AA |  |
 | ✓ | CPF | paciente que volta: novo caso ligado ao cadastro existente, sem duplicar | Triagem concluída: novo caso ligado ao cadastro existente. |
-| ✓ | Validadores | triagem: CPF com dígitos repetidos é recusado |  |
-| ✓ | LGPD | triagem: alocar sem contrato terapêutico é recusado |  |
+| ✓ | Triagem | a triagem abre na etapa 1 de 4 (Identificação), com a faixa das quatro etapas |  |
+| ✓ | Validadores | triagem: CPF com dígitos repetidos é recusado ao continuar (a etapa não avança) |  |
+| ✓ | Triagem | "Continuar" leva à etapa 2 e o foco vai ao título dela (o leitor de tela anuncia "Etapa 2 de 4") |  |
+| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 378.000.205-17 Telefone (11) 90000-1001 Acolhimento e risco Alte |
+| ✓ | Acessibilidade | Técnica Ana · Triagem · etapa 4 com o resumo: sem violações WCAG A/AA |  |
+| ✓ | LGPD | triagem: alocar sem contrato terapêutico é recusado, e a triagem volta à etapa do erro com o foco no campo |  |
 | ✓ | Triagem | triagem cria paciente, caso ativo, anamnese v1 e um consentimento por finalidade |  |
 | ✓ | LGPD | consentimento guarda data, responsável e versão do termo |  |
 | ✓ | Acessibilidade | Técnica Ana · Editar cadastro: sem violações WCAG A/AA |  |
@@ -317,7 +321,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | ✓ | Acessibilidade | Risco e segurança · Meu plano de segurança: sem violações WCAG A/AA |  |
 | ✓ | Risco | paciente lê o próprio plano de segurança no portal, com os números de urgência |  |
 | ✓ | Risco | na triagem, 'risco identificado' abre os campos da avaliação |  |
-| ✓ | Risco | triagem com risco exige descrever o que foi observado |  |
+| ✓ | Risco | triagem com risco exige descrever o que foi observado (não passa da etapa 2 sem isso) |  |
 | ✓ | Risco | o caso já nasce com a avaliação de risco da triagem, aguardando a supervisão |  |
 | ✓ | Risco | o painel da técnica destaca o caso com risco que ainda não tem grupo |  |
 | ✓ | Risco | cópia de adolescente omite o relato de violência e a notificação (Código de Ética, art. 13); só a equipe é avisada |  |
@@ -418,7 +422,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 18:26. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 18:46. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -495,10 +499,10 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T21:27:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T21:47:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx2cof6qglz1 |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx2ddpaqinow |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -541,15 +545,18 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | ✓ | Cadastro fora da fila | a fila tem o botão para cadastrar quem não está nela |  |
 | ✓ | Cadastro fora da fila | o cadastro direto abre a triagem vazia, com período, "não tem CPF" e o aviso de privacidade |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Técnica · Cadastrar paciente fora da fila: sem violações WCAG A/AA |  |
-| ✓ | Cadastro fora da fila | sem explicar o aviso de privacidade, nada é gravado (nem aparece na fila) |  |
+| ✓ | Cadastro fora da fila | sem explicar o aviso de privacidade, a etapa 1 não avança e nada é gravado (nem aparece na fila) |  |
+| ✓ | Cadastro fora da fila | o "Concluir" chamado direto, sem passar pelas etapas, também recusa e não grava nada |  |
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx2cov0sbr3t"} |
+| ✓ | Cadastro fora da fila | o resumo da etapa 4 mostra o texto digitado como texto (sem virar HTML) |  |
+| ✓ | Cadastro fora da fila | "Alterar" no resumo volta à etapa, com o que foi preenchido |  |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx2de6wqqdeh"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
 | ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx2coxgkjtxq', 'usu-mx2coxja5a61'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx2de9inhgok', 'usu-mx2de9l6r9tl'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -577,7 +584,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
 | ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
 | ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
-| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"AXuH9iaLL5sQGOLc","dado |
+| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"r2JvabVRlVULwuDF","dado |
 | ✓ | Criptografia | a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave) | {'extraivel': False, 'alg': 'AES-GCM', 'bits': 256} recusado |
 | ✓ | Criptografia | o que foi gravado volta igual depois de recarregar (decifra certo) |  |
 | ✓ | Criptografia | cada gravação usa um vetor de inicialização (IV) novo |  |
@@ -602,12 +609,15 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:28, no Chrome (Playwright), 
 | ✓ | Acessibilidade | Celular (metas) · Celular · Resumo do caso: sem violações WCAG A/AA |  |
 | ✓ | Celular (metas) | tabela no celular: rótulo e valor na mesma linha, e a tabela continua tabela para o leitor de tela (role) |  |
 | ✓ | Celular (metas) | Evoluções da supervisora (ler e validar): até 2,5 telas (antes 5,4) | 2 telas |
+| ✓ | Celular (metas) | triagem em 4 etapas: cada etapa cabe em até 2,5 telas no celular (antes, a página única tinha 3,6) | 2.3 · 1.1 · 1.5 · 1.9 telas |
+| ✓ | Celular (metas) | triagem no celular: a faixa mostra só os números, sem rolar para o lado (o nome da etapa está no título) |  |
+| ✓ | Acessibilidade | Celular (metas) · Celular · Triagem (etapa 4, resumo): sem violações WCAG A/AA |  |
 | ✓ | Proteção de dados | o que a outra aba grava chega a esta aba na hora, com aviso | Atualizado com o que foi salvo em outra aba. |
 | ✓ | Proteção de dados | gravar nesta aba não apaga o que a outra aba fez (antes, a última aba a gravar vencia) |  |
 | ✓ | Proteção de dados | enquanto se digita, a gravação da outra aba atualiza os dados sem apagar o texto da tela | Outra aba salvou mudanças: os dados desta aba já estão em dia; a tela se atualiza na próxima ação. |
 | ✓ | Proteção de dados | cópia que não abre (alterada fora do site): o site avisa que recomeçou com os dados de demonstração | A cópia guardada neste navegador não pôde ser aberta (foi alterada fora do site ou a chave foi apagada). O Vinculum recomeçou com os dados de demonstração. |
 | ✓ | Proteção de dados | cópia de uma versão antiga dos dados: o site avisa que ela foi substituída | Os dados de demonstração foram atualizados para a versão 2026-11-29.1: o que estava guardado neste navegador foi substituído. |
-| ✓ | Proteção de dados | triagem interrompida: ao voltar, o que foi preenchido continua (e os campos que dependem da escolha também) |  |
+| ✓ | Proteção de dados | triagem interrompida: ao voltar, o que foi preenchido continua, na mesma etapa (e os campos que dependem da escolha também) |  |
 | ✓ | Acessibilidade | Proteção de dados · Triagem com rascunho: sem violações WCAG A/AA |  |
 | ✓ | Proteção de dados | "Descartar rascunho" volta a triagem ao começo |  |
 | ✓ | Proteção de dados | o rascunho fica só na memória da sessão: ao sair da conta, some (dado pessoal não fica no aparelho) |  |

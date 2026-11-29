@@ -163,6 +163,9 @@ PEP.form = (function () {
     erros.forEach(function (e) { erro(e[0], e[1]); });
     if (erros.length) {
       var primeiro = document.getElementById(erros[0][0]);
+      // Formulário em etapas (triagem): se o campo com erro está numa etapa escondida, mostra essa etapa antes
+      var etapa = primeiro && primeiro.closest('#form-triagem section.etapa[hidden]');
+      if (etapa) PEP.telas.mostrarEtapaTriagem(Number(etapa.getAttribute('data-etapa')), { animar: true });
       if (primeiro) primeiro.focus();
       PEP.ui.toast(erros.length === 1 ? 'Corrija o campo destacado.' : 'Corrija os ' + erros.length + ' campos destacados.');
     }

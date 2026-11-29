@@ -85,19 +85,43 @@ window.PEP = PEP;
     };
   }
 
-  // Técnica cadastra quem não está na fila (procura presencial, encaminhamento da rede): valida o formulário
-  // inteiro da triagem e só então cria a inscrição, com origem "equipe". Devolve a inscrição, ou null se houver erro.
-  function cadastrarForaDaFila(u) {
-    var d = lerIdentificacao('tr'), semCpf = marcado('tr-semcpf');
+  // ---------- Triagem em etapas ----------
+  // Cada etapa tem a sua conferência. "Continuar" confere a etapa antes de seguir; o "Concluir" confere tudo de novo.
+  // Etapa 1: identificação (no cadastro direto, também período, "não tem CPF" e aviso de privacidade)
+  function errosIdentificacaoTriagem(inscricaoId) {
+    var novo = inscricaoId === 'novo', i = novo ? null : repo().porId('inscricoes', inscricaoId);
+    var d = lerIdentificacao('tr'), semCpf = novo ? marcado('tr-semcpf') : !!(i && i.semCpf);
     var existente = d.cpf ? PEP.db.pacientes.filter(function (p) { return p.cpf === d.cpf; })[0] : null;
-    var erros = errosIdentificacao('tr', d, { semCpfPermitido: semCpf, ignorar: {}, pacientePermitido: existente && existente.id });
+    var erros = errosIdentificacao('tr', d, { semCpfPermitido: semCpf, ignorar: novo ? {} : { inscricaoId: inscricaoId }, pacientePermitido: existente && existente.id });
+    if (!novo) return erros;
     if (semCpf && d.cpf) erros.push(['tr-cpf', 'Marcou que a pessoa não tem CPF: apague o número ou desmarque a opção.']);
     if (d.cpf && PEP.db.inscricoes.some(function (x) { return x.status === 'aguardando' && x.cpf === d.cpf; })) {
       erros.push(['tr-cpf', 'Esta pessoa já está na fila de espera: abra a inscrição dela na fila para triar.']);
     }
     if (['Manhã', 'Tarde', 'Noite'].indexOf(val('tr-periodo')) === -1) erros.push(['tr-periodo', 'Escolha o período de preferência.']);
     if (!marcado('tr-aviso')) erros.push(['tr-aviso', 'Explique à pessoa o aviso de privacidade antes de cadastrar.']);
+    return erros;
+  }
+  // Etapa 2: demanda e, se houver risco, a descrição do que foi observado
+  function errosAcolhimentoTriagem() {
+    var erros = [];
     if (val('tr-demanda').length < 5) erros.push(['tr-demanda', 'Descreva a demanda identificada.']);
+    if (val('tr-risco') === 'risco' && val('tr-rk-desc').length < 10) erros.push(['tr-rk-desc', 'Descreva o que foi observado ou dito (pelo menos 10 caracteres).']);
+    return erros;
+  }
+  // Etapa 3 (consentimentos) não tem conferência própria: o contrato só é exigido se a etapa 4 alocar a um grupo
+  function errosEtapaTriagem(n, inscricaoId) {
+    if (n === 1) return errosIdentificacaoTriagem(inscricaoId);
+    if (n === 2) return errosAcolhimentoTriagem();
+    return [];
+  }
+
+  // Técnica cadastra quem não está na fila (procura presencial, encaminhamento da rede): valida o formulário
+  // inteiro da triagem e só então cria a inscrição, com origem "equipe". Devolve a inscrição, ou null se houver erro.
+  function cadastrarForaDaFila(u) {
+    var d = lerIdentificacao('tr'), semCpf = marcado('tr-semcpf');
+    var existente = d.cpf ? PEP.db.pacientes.filter(function (p) { return p.cpf === d.cpf; })[0] : null;
+    var erros = errosIdentificacaoTriagem('novo').concat(errosAcolhimentoTriagem());
     if (val('tr-destino') === 'externo') {
       if (val('tr-encaminhado').length < 3) erros.push(['tr-encaminhado', 'Informe o serviço para onde a pessoa foi encaminhada.']);
     } else {
@@ -107,7 +131,6 @@ window.PEP = PEP;
         return null;
       }
     }
-    if (val('tr-risco') === 'risco' && val('tr-rk-desc').length < 10) erros.push(['tr-rk-desc', 'Descreva o que foi observado ou dito (pelo menos 10 caracteres).']);
     if (!PEP.form.aplicar(el('form-triagem'), erros)) return null;
     var demanda = val('tr-demanda');
     var i = repo().inserir('inscricoes', { nome: d.nome, nomeSocial: d.nomeSocial, dataNascimento: d.dataNascimento, cpf: semCpf ? '' : d.cpf, semCpf: semCpf,
@@ -732,8 +755,7 @@ window.PEP = PEP;
       }
       var d = lerIdentificacao('tr');
       var existente = d.cpf ? PEP.db.pacientes.filter(function (p) { return p.cpf === d.cpf; })[0] : null;
-      var erros = errosIdentificacao('tr', d, { semCpfPermitido: i.semCpf, ignorar: { inscricaoId: i.id }, pacientePermitido: existente && existente.id });
-      if (val('tr-demanda').length < 5) erros.push(['tr-demanda', 'Descreva a demanda identificada.']);
+      var erros = errosIdentificacaoTriagem(i.id).concat(errosAcolhimentoTriagem());
       var grupoId = val('tr-grupo') || null;
       if (grupoId && !marcado('tr-c-contrato')) erros.push(['tr-c-contrato', 'Para alocar a um grupo, registre o contrato terapêutico.']);
       if (!PEP.form.aplicar(el('form-triagem'), erros)) return;
@@ -759,6 +781,19 @@ window.PEP = PEP;
       window.location.hash = '#/fila';
       concluir(risco ? 'Triagem salva com risco: acione o supervisor e a rede agora.' : (existente ? 'Triagem concluída: novo caso ligado ao cadastro existente.' : 'Triagem concluída e caso criado.'),
         'Concluiu triagem' + (risco ? ' (risco sinalizado)' : '') + (existente ? ' (paciente já cadastrado)' : ''), novo.id);
+    },
+    // Ir para outra etapa da triagem. Para a frente, confere cada etapa do caminho e para na primeira com erro
+    // (o PEP.form.aplicar mostra essa etapa e põe o foco no campo); para trás, só volta. Nada é gravado aqui:
+    // todas as etapas são o mesmo formulário, e o caso só nasce no "Concluir".
+    'etapa-triagem': function (b) {
+      var f = el('form-triagem');
+      if (!R().podeGerirFila(usuario()) || !f) return negar();
+      var para = Number(b.getAttribute('data-para')), atual = PEP.telas.etapaTriagem();
+      if (!(para >= 1 && para <= 4)) return;
+      for (var k = atual; k < para; k++) {
+        if (!PEP.form.aplicar(f, errosEtapaTriagem(k, f.getAttribute('data-inscricao')))) return;
+      }
+      PEP.telas.mostrarEtapaTriagem(para, { focar: true, animar: true });
     },
     'descartar-rascunho-triagem': function (b) {
       if (!R().podeGerirFila(usuario())) return negar();
@@ -1438,6 +1473,9 @@ window.PEP = PEP;
     if (ev.target.id === 'f-semcpf') { var cpf = el('f-cpf'); cpf.disabled = ev.target.checked; if (ev.target.checked) cpf.value = ''; }
     // Triagem: os campos de risco e de encaminhamento aparecem só quando se aplicam
     if (ev.target.id === 'tr-risco' && el('tr-risco-detalhes')) el('tr-risco-detalhes').hidden = ev.target.value !== 'risco';
-    if (ev.target.id === 'tr-destino' && el('tr-encaminhado-linha')) el('tr-encaminhado-linha').hidden = ev.target.value !== 'externo';
+    if (ev.target.id === 'tr-destino' && el('tr-encaminhado-linha')) {
+      el('tr-encaminhado-linha').hidden = ev.target.value !== 'externo';
+      if (el('tr-grupo-linha')) el('tr-grupo-linha').hidden = ev.target.value === 'externo';   // encaminhada para fora: não vai a grupo
+    }
   });
 })();
