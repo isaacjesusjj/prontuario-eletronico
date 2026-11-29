@@ -846,6 +846,43 @@ html.contraste .etapas button[aria-current="step"] { color: #ffeb3b; border-top-
 html.contraste .etapa-num, html.contraste .etapas button.feita .etapa-num { background: #000; color: #fff; border: 1px solid #fff; }
 html.contraste .etapas button[aria-current="step"] .etapa-num { background: #ffeb3b; color: #000; }
 
+/* ---------- Menu suspenso (Bloco 8): "Exportar" e "Mais ações" ----------
+   Um botão só; ao tocar, abre uma lista curta embaixo dele. Fecha ao tocar fora ou com Esc. */
+.suspenso { position: relative; display: inline-block; }
+.suspenso > summary { list-style: none; cursor: pointer; }
+.suspenso > summary::-webkit-details-marker { display: none; }
+.suspenso > summary::after { content: ""; display: inline-block; width: .4em; height: .4em; margin-left: .45em; border: solid currentColor;
+  border-width: 0 2px 2px 0; transform: translateY(-.15em) rotate(45deg); }
+.suspenso[open] > summary::after { transform: translateY(.1em) rotate(-135deg); }
+.suspenso-painel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 13.5rem; padding: .3rem;
+  display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pequeno); box-shadow: var(--sombra-flutuante); }
+.suspenso-painel button { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; min-height: 44px; padding: .45rem .7rem;
+  background: none; border: 0; border-radius: 6px; font: inherit; font-size: .92rem; color: var(--texto); text-align: left; cursor: pointer; }
+.suspenso-painel button:hover, .suspenso-painel button:focus-visible { background: var(--verde-claro); }
+.suspenso-painel button:disabled { color: var(--texto-suave); cursor: not-allowed; background: none; }
+.suspenso-painel small { color: var(--texto-suave); font-size: .8rem; }
+html.contraste .suspenso-painel { background: #000; border-color: #fff; }
+html.contraste .suspenso-painel button { color: #ffeb3b; }
+html.contraste .suspenso-painel button:hover, html.contraste .suspenso-painel button:focus-visible { background: #111; }
+html.contraste .suspenso-painel small { color: #fff; }
+/* Duplas (Bloco 8): uma dupla por linha, com quem está nela e, embaixo, os casos que ela atende */
+.lista-duplas { list-style: none; margin: .4rem 0 .9rem; padding: 0; }
+.lista-duplas li { padding: .5rem 0; border-top: 1px solid var(--borda); }
+.lista-duplas li:first-child { border-top: 0; }
+.lista-duplas small { display: block; color: var(--texto-suave); font-size: .86rem; margin-top: .15rem; }
+/* Contas (Bloco 8): nome e situação; a ação principal e o "Mais ações" ao lado (no celular, embaixo) */
+.lista-contas > li { flex-wrap: wrap; align-items: center; }
+.lista-contas .resto { flex: 1 1 14rem; }
+.acoes-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-left: auto; }
+/* Filtros em linha (Indicadores): selects compactos e o "Exportar" no fim da linha */
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .2rem .8rem; margin: 0 0 1rem; }
+.filtros .campo { margin-bottom: 0; }
+.filtros select { width: auto; }
+.filtros .suspenso { margin-left: auto; }
+.so-imprimir { display: none; }
+@media print { .so-imprimir { display: block; } }
+
 /* ---------- Contra "clickjacking" (js/seguranca.js): dentro da moldura de outro site, só o aviso aparece ---------- */
 html.emoldurado body > *:not(.aviso-moldura) { display: none !important; }
 .aviso-moldura { max-width: 26rem; margin: 3rem auto; padding: 1.2rem; text-align: center; }

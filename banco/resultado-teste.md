@@ -1,13 +1,13 @@
 # Resultado do teste do banco
 
-Gerado por `banco/testar_banco.mjs` em 2026-11-29 18:34 (UTC), num PostgreSQL 18.6 (PGlite).
+Gerado por `banco/testar_banco.mjs` em 2026-11-29 22:38 (UTC), num PostgreSQL 18.6 (PGlite).
 
-**222 de 222 verificações passaram.**
+**224 de 224 verificações passaram.**
 
 | | Verificação | Detalhe |
 |---|---|---|
 | ✓ | schema.sql roda sem erro | 36 tabelas |
-| ✓ | migração JSON → banco: mesmas quantidades em todas as tabelas | 268 registros em 26 tabelas (2173 ms) |
+| ✓ | migração JSON → banco: mesmas quantidades em todas as tabelas | 268 registros em 26 tabelas (1871 ms) |
 | ✓ | CPF com dígito verificador errado é recusado | recusado: new row for relation "pacientes" violates check constraint "pacientes_cpf_check" |
 | ✓ | CPF repetido é recusado | recusado: duplicate key value violates unique constraint "pacientes_cpf_unico" |
 | ✓ | telefone inválido é recusado | recusado: value for domain app.telefone violates check constraint "telefone_check" |
@@ -228,5 +228,7 @@ Gerado por `banco/testar_banco.mjs` em 2026-11-29 18:34 (UTC), num PostgreSQL 18
 | ✓ | caso com 2 faltas seguidas aparece em risco de abandono (c02) |  |
 | ✓ | atendimentos por mês do banco = contagem direta das sessões (6 meses, presença e os dois tipos de falta) | 2026-06: 0/0/0 · 2026-07: 0/0/0 · 2026-08: 0/0/0 · 2026-09: 7/1/2 · 2026-10: 13/0/0 · 2026-11: 8/2/2 |
 | ✓ | indicadores trazem os motivos das faltas avisadas pelo paciente | {"transporte":1,"trabalho-estudo":1} |
+| ✓ | indicadores com filtro (3 meses, Grupo A) = contagem direta das sessões desse grupo no período, com 3 meses no gráfico | 11 presenças (direto: 11); sem filtro 28 |
+| ✓ | o filtro de grupo não amplia o acesso: a supervisora do Grupo A, filtrando o Grupo B, não vê nada | {"falta":0,"presente":0,"faltaJustificada":0} |
 
 Tamanho do banco de demonstração: 10.3 MB (inclui o catálogo do PostgreSQL). Maiores tabelas: usuarios 96 KB, assinaturas 96 KB, casos 64 KB, alocacoes 64 KB, auditoria_2026 64 KB.

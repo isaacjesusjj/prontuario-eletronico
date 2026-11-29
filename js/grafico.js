@@ -55,7 +55,7 @@ PEP.grafico = (function () {
       return '<tr><th scope="row">' + esc(nomeMes(m.mes, true)) + '</th>' + SERIES.map(function (s) { return '<td>' + (Number(m[s.id]) || 0) + '</td>'; }).join('') + '<td>' + totais[i] + '</td></tr>';
     }).join('');
     return '<figure class="grafico" id="' + id + '" aria-labelledby="' + id + '-titulo">' +
-      '<figcaption id="' + id + '-titulo"><strong>' + esc(titulo || 'Atendimentos por mês') + '</strong> <span class="suave pequeno">últimos 6 meses</span></figcaption>' +
+      '<figcaption id="' + id + '-titulo"><strong>' + esc(titulo || 'Atendimentos por mês') + '</strong> <span class="suave pequeno">últimos ' + lista.length + ' meses</span></figcaption>' +
       '<ul class="grafico-legenda" aria-label="Legenda">' + SERIES.map(function (s) {
         return '<li><span class="chave ' + s.classe + '" aria-hidden="true"></span>' + esc(s.nome) + '</li>';
       }).join('') + '</ul>' +

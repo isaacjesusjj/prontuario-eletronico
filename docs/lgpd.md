@@ -46,6 +46,7 @@ Operador: provedor do banco em nuvem (Supabase, região São Paulo), sob contrat
 | Conteúdo clínico vazar por WhatsApp/e-mail | Média | Alto | Lembretes sem nome do serviço nem conteúdo; termo de sigilo proíbe envio fora do sistema | Médio (depende de pessoas) |
 | Formulário público revelar quem é paciente | Baixa | Alto | Mensagem igual para CPF novo ou já cadastrado; duplicidade só para a equipe | Baixo |
 | Arquivo malicioso nos anexos | Baixa | Médio | Só PDF/JPG/PNG até 2 MB, conferindo o conteúdo; bucket privado | Baixo |
+| Dado sair do sistema por exportação | Baixa | Médio | Exportação só de números agregados (indicadores) ou da trilha de auditoria, para quem já os vê na tela; cada exportação fica na auditoria, com o formato; planilha protegida contra fórmula | Baixo |
 | Perda de dados | Baixa | Alto | Plano Pro com backup diário (7 dias) + exportação periódica; teste de restauração | Baixo |
 | Texto clínico ir para o tradutor de Libras | Baixa | Médio | VLibras só carrega quando a pessoa pede; aviso na hora e na declaração de acessibilidade para não traduzir texto do prontuário; estatístico de uso do VLibras bloqueado pela CSP | Baixo |
 | Dado guardado no navegador lido fora do site (ferramentas do navegador, cópia da pasta do perfil) | Baixa | Alto | Cópia de trabalho e anexos cifrados com AES-GCM de 256 bits; chave não exportável, uma por navegador; dado adulterado não decifra (`js/cofre.js`). Com o banco ligado, os dados ficam no Supabase (disco cifrado, HTTPS) | Baixo |

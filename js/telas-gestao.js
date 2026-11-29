@@ -244,9 +244,23 @@ PEP.telas = PEP.telas || {};
   // Montar dupla, trio ou quarteto (supervisor): todos os estudantes cadastrados, com a situação de cada um.
   // Quem está sem grupo pode ser incluído direto numa dupla deste grupo (o vínculo de estágio nasce aqui);
   // quem está no grupo sem dupla aparece acima, em "Sem dupla"; os outros aparecem só para consulta.
+  // Nome legível da dupla (Bloco 8): "Dupla 1 · Bia e Caio" em vez de só "Dupla 1" (e as novas, antes, saíam
+  // "Dupla/Trio/Quarteto 3"). Vale nas listas de escolha e na passagem do caso.
+  function nomesJuntos(lista) { return lista.length > 1 ? lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1] : (lista[0] || ''); }
+  PEP.telas.rotuloDupla = function (s) {
+    var est = PEP.regras.estagiariosDoSubgrupo(s.id).map(function (id) { return PEP.ui.nomeUsuario(id); });
+    return s.nome + ' · ' + (est.length ? nomesJuntos(est) : 'vazia');
+  };
+  function opcoesDupla(subs) {
+    return subs.map(function (s) {
+      var vagas = PEP.regras.vagasNaDupla(s.id);
+      return '<option value="' + s.id + '">' + esc(PEP.telas.rotuloDupla(s)) + (vagas ? '' : ' (cheia)') + '</option>';
+    }).join('');
+  }
+
   function todosOsEstudantes(g, subs) {
     var comVaga = subs.filter(function (s) { return PEP.regras.vagasNaDupla(s.id) > 0; });
-    var opcoes = comVaga.map(function (s) { return '<option value="' + s.id + '">' + esc(s.nome) + '</option>'; }).join('');
+    var opcoes = opcoesDupla(comVaga);
     var estudantes = PEP.db.usuarios.filter(function (x) { return x.perfil === 'estagiario' && x.ativo; })
       .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
     var linhas = estudantes.map(function (x) {
@@ -275,13 +289,17 @@ PEP.telas = PEP.telas || {};
       var podeEditar = u && u.perfil === 'supervisor' && g.supervisorId === u.id;
       var ehDirecao = u && u.perfil === 'direcao';
       var subs = PEP.regras.subgruposDoGrupo(g.id);
-      var opcoesSub = subs.map(function (s) { return '<option value="' + s.id + '">' + esc(s.nome) + '</option>'; }).join('');
+      var opcoesSub = opcoesDupla(subs);
       var botaoFim = function (id) { return ehDirecao ? ' <button class="botao secundario pequeno" data-acao="encerrar-estagio" data-id="' + id + '">Encerrar estágio</button>' : ''; };
       var html = '<div class="cartao"><div class="linha entre"><h2>' + esc(g.nome) + ' · ' + esc(g.foco) + '</h2><span class="suave">Supervisão: ' + esc(PEP.ui.nomeUsuario(g.supervisorId)) + '</span></div>';
-      html += subs.map(function (s) {
+      // Cada dupla numa linha: quem está nela e, embaixo, os casos que ela atende (a supervisão vê os dos seus grupos)
+      html += '<ul class="lista-duplas">' + subs.map(function (s) {
         var est = PEP.regras.estagiariosDoSubgrupo(s.id);
-        return '<p><strong>' + esc(s.nome) + '</strong> <span class="suave pequeno">(' + est.length + ' de ' + PEP.regra('maxEstagiariosPorDupla') + ')</span>: ' + (est.map(function (id) { return esc(PEP.ui.nomeUsuario(id)) + botaoFim(id); }).join(', ') || '<span class="vazio">vazio</span>') + '</p>';
-      }).join('');
+        var casos = ehDirecao ? [] : PEP.db.casos.filter(function (c) { return c.subgrupoId === s.id && c.status === 'ativo'; });
+        return '<li><strong>' + esc(s.nome) + '</strong> · ' + (est.map(function (id) { return esc(PEP.ui.nomeUsuario(id)) + botaoFim(id); }).join(', ') || '<span class="suave">vazia</span>') +
+          ' <span class="suave pequeno">(' + est.length + ' de ' + PEP.regra('maxEstagiariosPorDupla') + ')</span>' +
+          (casos.length ? '<small>Atende: ' + casos.map(function (c) { return esc(PEP.ui.nomePacienteDoCaso(c)); }).join(', ') + '</small>' : '') + '</li>';
+      }).join('') + '</ul>';
       var semDupla = PEP.regras.estagiariosSemDupla(g.id);
       if (semDupla.length) {
         html += '<p class="suave"><strong>Sem dupla:</strong> ' + semDupla.map(function (id) { return esc(PEP.ui.nomeUsuario(id)) + botaoFim(id); }).join(', ') + '</p>';
@@ -345,10 +363,14 @@ PEP.telas = PEP.telas || {};
       '<p class="suave pequeno">Aparece só agora: o sistema guarda só o hash. Entregue pessoalmente ou por canal institucional, nunca por mensagem pessoal. A pessoa troca no primeiro acesso.</p>' +
       '<button class="botao secundario pequeno" data-acao="fechar-senha-gerada">Fechar</button></div>';
   };
-  PEP.telas.botoesConta = function (x) {
-    return '<button class="botao secundario pequeno" data-acao="gerar-senha-provisoria" data-id="' + x.id + '"' + (x.ativo ? '' : ' disabled') + '>Gerar senha provisória</button>' +
-      '<button class="botao secundario pequeno" data-acao="alternar-conta" data-id="' + x.id + '">' + (x.ativo ? 'Desativar' : 'Reativar') + '</button>' +
-      (x.mfaAtivo ? '<button class="botao secundario pequeno" data-acao="desligar-mfa-conta" data-id="' + x.id + '">Desligar duas etapas (celular perdido)</button>' : '');
+  // Uma ação à vista por conta, a mais usada (Bloco 8): conta ativa, "Gerar senha provisória" (esqueceu a senha);
+  // desativada, "Reativar". As outras ficam no "Mais ações".
+  PEP.telas.acoesConta = function (x) {
+    var principal = x.ativo ? '<button class="botao secundario pequeno" data-acao="gerar-senha-provisoria" data-id="' + x.id + '">Gerar senha provisória</button>'
+      : '<button class="botao secundario pequeno" data-acao="alternar-conta" data-id="' + x.id + '">Reativar</button>';
+    var outras = (x.ativo ? '<button type="button" data-acao="alternar-conta" data-id="' + x.id + '">Desativar a conta</button>' : '') +
+      (x.mfaAtivo ? '<button type="button" data-acao="desligar-mfa-conta" data-id="' + x.id + '">Desligar duas etapas<small>celular perdido</small></button>' : '');
+    return principal + PEP.ui.menuSuspenso('Mais ações', 'para ' + x.nome, outras);
   };
 
   // ---------- Direção: estudantes (lista e importação) ----------
@@ -368,7 +390,8 @@ PEP.telas = PEP.telas || {};
         '</tbody></table></div><button class="botao secundario pequeno" data-acao="fechar-importacao">Fechar</button></div>';
     }
 
-    html += '<div class="cartao" id="form-importar"><h2>Importar lista da universidade</h2>' +
+    // Importação recolhida (abre ao tocar; fica aberta enquanto a conferência está em andamento)
+    html += '<details class="cartao secao" id="form-importar"' + (imp && imp.linhas ? ' open' : '') + '><summary><h2>Importar lista da universidade</h2></summary>' +
       '<p class="suave pequeno">Uma linha por estudante: <code>nome;matrícula;e-mail</code>. A primeira linha pode ser o cabeçalho. Conferimos nome, matrícula (6 a 12 letras ou números), e-mail e duplicidade antes de criar.</p>' +
       '<div class="campo"><label for="im-arquivo">Arquivo CSV</label><input id="im-arquivo" type="file" accept=".csv,text/csv"></div>' +
       '<div class="campo"><label for="im-texto">Ou cole a lista</label><textarea id="im-texto" style="min-height:110px;font-family:monospace">' +
@@ -384,7 +407,7 @@ PEP.telas = PEP.telas || {};
         }).join('') + '</tbody></table></div>' +
         (validas.length ? '<button class="botao" data-acao="importar-estudantes">Criar ' + validas.length + ' conta(s)</button>' : '');
     }
-    html += '</div>';
+    html += '</details>';
 
     // Supervisão: a lista dos estudantes cadastrados (a situação de cada um fica em "Duplas")
     if (!ehDirecao) {
@@ -399,14 +422,14 @@ PEP.telas = PEP.telas || {};
     html += PEP.telas.senhaGeradaAgora() +
       '<div class="cartao"><h2>Contas da equipe (' + equipe.length + ')</h2>' +
       '<p class="suave pequeno">Esqueceu a senha: gere uma senha provisória, entregue pessoalmente ou pelo e-mail institucional; a pessoa troca no primeiro acesso. ' +
-      'Conta desativada não entra no sistema, mas o histórico dela continua.</p><div class="tabela-rolagem"><table>' +
-      '<thead><tr><th scope="col">Nome</th><th scope="col">Perfil</th><th scope="col">Usuário</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead><tbody>' +
+      'Conta desativada não entra no sistema, mas o histórico dela continua.</p><ul class="lista-itens lista-contas">' +
       equipe.map(function (x) {
-        return '<tr><td>' + esc(x.nome) + (x.matricula ? '<br><span class="suave pequeno">matrícula ' + esc(x.matricula) + '</span>' : '') + '</td><td>' + esc(PEP.regras.nomePerfil(x.perfil)) + '</td>' +
-          '<td>' + esc(x.login) + '</td><td>' + (x.ativo ? esc(PEP.regras.descricaoUsuario(x).replace(x.cargo + ' · ', '').replace(x.cargo, '') || 'ativa') : '<span class="etiqueta perigo">desativada</span>') +
-          (x.senhaProvisoria ? ' <span class="etiqueta alerta">senha provisória</span>' : '') + (x.mfaAtivo ? ' <span class="etiqueta validada">duas etapas</span>' : '') + '</td>' +
-          '<td><div class="linha">' + PEP.telas.botoesConta(x) + '</div></td></tr>';
-      }).join('') + '</tbody></table></div></div>';
+        var situacao = x.ativo ? (PEP.regras.descricaoUsuario(x).replace(x.cargo + ' · ', '').replace(x.cargo, '') || 'ativa') : '';
+        return '<li><div class="resto"><strong>' + esc(x.nome) + '</strong>' + (x.ativo ? '' : ' <span class="etiqueta perigo">desativada</span>') +
+          (x.senhaProvisoria ? ' <span class="etiqueta alerta">senha provisória</span>' : '') + (x.mfaAtivo ? ' <span class="etiqueta validada">duas etapas</span>' : '') +
+          '<small>' + esc(PEP.regras.nomePerfil(x.perfil)) + ' · ' + esc(x.login) + (situacao ? ' · ' + esc(situacao) : '') + (x.matricula ? ' · matrícula ' + esc(x.matricula) : '') + '</small></div>' +
+          '<div class="acoes-linha">' + PEP.telas.acoesConta(x) + '</div></li>';
+      }).join('') + '</ul></div>';
     return html;
   };
 })();

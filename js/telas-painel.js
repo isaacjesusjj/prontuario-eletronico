@@ -184,6 +184,11 @@ PEP.telas = PEP.telas || {};
     pend = pend.concat(pendenciasSemDupla(u)).concat(pendenciasDosCasos(ativos));
     if (dup.length) pend.push(item('alerta', '<a href="#/fila">Fila de espera</a>', dup.length + ' inscrição(ões) com CPF já cadastrado: confira antes de triar.'));
     if (semGrupo.length) pend.push(item('info', '<a href="#/alocacao">Alocação</a>', semGrupo.length + ' caso(s) aguardando dupla ou trio.'));
+    // Pedido LGPD perto do prazo legal (até 3 dias) ou vencido: pendência própria, com o prazo (LGPD, art. 19, II)
+    lgpd.forEach(function (p) {
+      var pz = PEP.regras.prazoPedidoTitular(p);
+      if (pz.restam <= 3) pend.push(item(pz.restam < 0 ? 'perigo' : 'alerta', '<a href="#/pedidos-lgpd">Pedido LGPD</a>', 'Prazo de resposta: ' + PEP.regras.textoPrazo(pz.restam) + ' (até ' + data(pz.limite) + ').'));
+    });
     if (pedidos.length || lgpd.length) pend.push(item('info', '<a href="#/solicitacoes">Pedidos dos pacientes</a>', pedidos.length + ' pedido(s) de cópia do prontuário e ' + lgpd.length + ' pedido(s) LGPD em aberto.'));
 
     return '<h1>Olá, ' + esc(u.nome) + '</h1><p class="subtitulo">' + esc(PEP.regras.descricaoUsuario(u)) + ' · ' + esc(u.crp) + '</p>' +

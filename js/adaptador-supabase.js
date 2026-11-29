@@ -249,7 +249,11 @@ PEP.adaptadores.supabase = (function () {
   }
 
   // Indicadores agregados prontos do servidor (mesmo formato de PEP.regras.indicadores)
-  function indicadores() { return rpc('indicadores', { p_limite_faltas: PEP.regra('faltasSeguidasLimite') }); }
+  // filtro (tela Indicadores): { meses: 3 | 6 | 12 (vazio = tudo), grupo: id (vazio = todos) }
+  function indicadores(filtro) {
+    filtro = filtro || {};
+    return rpc('indicadores', { p_limite_faltas: PEP.regra('faltasSeguidasLimite'), p_meses: Number(filtro.meses) || null, p_grupo: filtro.grupo || null });
+  }
 
   // "Quem acessou meu prontuário": o paciente recebe a lista pronta (não lê a tabela de auditoria)
   function acessosAoMeuProntuario() { return rpc('acessos_ao_meu_prontuario').then(function (l) { return (l || []).map(doBanco); }); }

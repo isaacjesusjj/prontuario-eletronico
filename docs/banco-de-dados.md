@@ -111,7 +111,7 @@ O banco foi testado num PostgreSQL 18 de verdade (PGlite), com `banco/testar_ban
 | Estagiário | Só os casos da própria dupla ou trio, com vínculo de estágio ativo |
 | Supervisor | Os casos dos seus grupos |
 | Técnica | Todos os casos. Para abrir o conteúdo clínico de caso de fora da equipe, registra o motivo antes (vale 12 h, fica na auditoria e o paciente pode ver) |
-| Direção | Só números agregados (`app.indicadores()`), nunca prontuário |
+| Direção | Só números agregados (`app.indicadores()`, com filtro de período e grupo), nunca prontuário |
 | Paciente | Só o próprio prontuário: pela cópia pedida ou pelo link temporário |
 | Visitante | Só consegue se inscrever na fila (sempre com origem `formulario`). Não lê nada |
 

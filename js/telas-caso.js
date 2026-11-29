@@ -168,7 +168,7 @@ PEP.telas = PEP.telas || {};
         '<span class="suave pequeno"> Usa o e-mail do cadastro; a senha provisória aparece uma vez.</span></div>';
     }
     return html + 'usuário <strong>' + esc(conta.login) + '</strong> · ' + (conta.ativo ? 'ativo' : '<span class="etiqueta perigo">desativado</span>') +
-      (conta.senhaProvisoria ? ' <span class="etiqueta alerta">senha provisória</span>' : '') + ' <span class="linha" style="display:inline-flex">' + PEP.telas.botoesConta(conta) + '</span></div>';
+      (conta.senhaProvisoria ? ' <span class="etiqueta alerta">senha provisória</span>' : '') + ' <span class="linha" style="display:inline-flex">' + PEP.telas.acoesConta(conta) + '</span></div>';
   }
 
   // ---------- Passagem do caso (transição de semestre) ----------

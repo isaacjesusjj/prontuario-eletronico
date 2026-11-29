@@ -276,6 +276,36 @@ PEP.ui = (function () {
   }
 
   // Lista de pendências: [{ tipo: 'perigo'|'alerta'|'info', titulo (HTML já escapado), texto }]
+  // ---------- Menu suspenso (Bloco 8) ----------
+  // Um botão que abre uma lista curta de opções (<details class="suspenso">). Serve ao "Exportar" e ao
+  // "Mais ações" de cada linha: a tela mostra uma ação só e guarda as outras aqui.
+  // Fecha ao tocar fora e com Esc (o foco volta ao botão); a ação escolhida redesenha a tela.
+  function menuSuspenso(texto, rotuloAcessivel, itens, classe) {
+    if (!itens) return '';
+    return '<details class="suspenso' + (classe ? ' ' + classe : '') + '"><summary class="botao secundario pequeno">' + texto +
+      (rotuloAcessivel ? '<span class="sr-only"> ' + esc(rotuloAcessivel) + '</span>' : '') + '</summary>' +
+      '<div class="suspenso-painel">' + itens + '</div></details>';
+  }
+  // "Exportar": um item por formato (PEP.exportar.FORMATOS); acao é a ação que gera o arquivo
+  function menuExportar(acao, formatos) {
+    return menuSuspenso('Exportar', '', formatos.map(function (f) {
+      var x = PEP.exportar.FORMATOS[f];
+      return '<button type="button" data-acao="' + acao + '" data-formato="' + f + '">' + x.nome + '<small>' + x.extensao + '</small></button>';
+    }).join(''), 'exportar nao-imprimir');
+  }
+  document.addEventListener('click', function (ev) {
+    Array.prototype.forEach.call(document.querySelectorAll('details.suspenso[open]'), function (d) {
+      if (!d.contains(ev.target)) d.open = false;
+    });
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || document.querySelector('dialog[open]')) return;   // com o diálogo aberto, o Esc é dele
+    var aberto = document.activeElement && document.activeElement.closest ? document.activeElement.closest('details.suspenso[open]') : null;
+    if (!aberto) return;
+    aberto.open = false;
+    aberto.querySelector('summary').focus();
+  });
+
   // Atalho "Registrar evolução": abre a "Nova evolução" do caso já com a sessão escolhida (ação escrever-evolucao)
   function botaoEscreverEvolucao(casoId, sessaoId) {
     return '<button type="button" class="botao-texto" data-acao="escrever-evolucao" data-caso="' + esc(casoId) + '" data-sessao="' + esc(sessaoId) + '">Registrar evolução</button>';
@@ -363,7 +393,7 @@ PEP.ui = (function () {
     nomeUsuario: nomeUsuario, pacienteDoCaso: pacienteDoCaso, nomePacienteDoCaso: nomePacienteDoCaso, nomePaciente: nomePaciente, nomeInscricao: nomeInscricao, idade: idade,
     desenharTopo: desenharTopo, desenharMenu: desenharMenu, desenharRodape: desenharRodape, definirTitulo: definirTitulo, mostrarAbaAtual: mostrarAbaAtual,
     alternarConta: alternarConta, fecharConta: fecharConta, telaMais: telaMais, icone: icone, aneis: aneis,
-    etiquetaEvolucao: etiquetaEvolucao, etiquetaCaso: etiquetaCaso, numero: numero, numeros: numeros, listaPendencias: listaPendencias, semPermissao: semPermissao, proximoPasso: proximoPasso, botaoEscreverEvolucao: botaoEscreverEvolucao,
+    etiquetaEvolucao: etiquetaEvolucao, etiquetaCaso: etiquetaCaso, numero: numero, numeros: numeros, listaPendencias: listaPendencias, semPermissao: semPermissao, proximoPasso: proximoPasso, botaoEscreverEvolucao: botaoEscreverEvolucao, menuSuspenso: menuSuspenso, menuExportar: menuExportar,
     opcoes: opcoes, toast: toast
   };
 })();

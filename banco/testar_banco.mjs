@@ -606,6 +606,18 @@ conferir('atendimentos por mês do banco = contagem direta das sessões (6 meses
 conferir('indicadores trazem os motivos das faltas avisadas pelo paciente', ind.motivosFaltaAvisada.transporte === 1 && ind.motivosFaltaAvisada['trabalho-estudo'] === 1,
   JSON.stringify(ind.motivosFaltaAvisada));
 
+// Filtros da tela Indicadores (Bloco 8): período (3 meses) e grupo, contados por outro caminho
+const indF = await como('u-dir', async () => (await valores("select app.indicadores(2, 3, 'g-a') as i"))[0].i);
+const [{ inicio }] = await valores("select to_char(date_trunc('month', current_date) - interval '2 months', 'YYYY-MM-DD') as inicio");
+const [{ n: presF }] = await valores(`select count(*)::int n from sessoes s join casos c on c.id = s.caso_id
+  where c.grupo_id = 'g-a' and s.presenca = 'presente' and s.data >= '${inicio}'`);
+conferir('indicadores com filtro (3 meses, Grupo A) = contagem direta das sessões desse grupo no período, com 3 meses no gráfico',
+  indF.presencas.presente === presF && indF.porMes.length === 3 && indF.presencas.presente < ind.presencas.presente,
+  `${indF.presencas.presente} presenças (direto: ${presF}); sem filtro ${ind.presencas.presente}`);
+const indOutro = await como('u-sup1', async () => (await valores("select app.indicadores(2, null, 'g-b') as i"))[0].i);
+conferir('o filtro de grupo não amplia o acesso: a supervisora do Grupo A, filtrando o Grupo B, não vê nada', indOutro.atendidos === 0 && indOutro.presencas.presente === 0,
+  JSON.stringify(indOutro.presencas));
+
 // ---------- 9. Tamanho ----------
 const tam = await valores(`select relname as tabela, pg_total_relation_size(c.oid)::int as bytes from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'p') order by bytes desc limit 5`);

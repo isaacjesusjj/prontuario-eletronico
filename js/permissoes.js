@@ -506,9 +506,10 @@ PEP.regras = (function () {
   // próprios grupos; direção e técnico veem tudo.
   // Atendimentos dos últimos 6 meses (o atual incluído), por mês: presença, falta justificada e falta
   // sem justificativa. A mesma conta de app.indicadores no banco (campo porMes).
-  function atendimentosPorMes(sessoes) {
+  // n meses até o atual (6 se não vier): presenças e os dois tipos de falta de cada mês
+  function atendimentosPorMes(sessoes, n) {
     var h = PEP.util.hoje().split('-').map(Number), lista = [];
-    for (var i = 5; i >= 0; i--) {
+    for (var i = (n || 6) - 1; i >= 0; i--) {
       var ano = h[0], mes = h[1] - i;
       while (mes < 1) { mes += 12; ano--; }
       var chave = ano + '-' + (mes < 10 ? '0' : '') + mes;
@@ -519,17 +520,44 @@ PEP.regras = (function () {
     return lista;
   }
 
-  function indicadores(u) {
-    var casos = u.perfil === 'supervisor' ? casosVisiveis(u) : PEP.db.casos;
+  // Prazo de resposta ao titular (LGPD, art. 19, II; prazoRespostaTitularDias no JSON): data limite e dias que faltam
+  // (negativo = vencido). Pedido respondido não tem prazo correndo.
+  function prazoPedidoTitular(p) {
+    var limite = PEP.util.somarDias(p.em.slice(0, 10), PEP.regra('prazoRespostaTitularDias'));
+    return { limite: limite, restam: p.status === 'respondido' ? null : PEP.util.diasEntre(PEP.util.hoje(), limite) };
+  }
+  // "faltam 3 dias", "último dia: hoje", "vencido há 2 dias"
+  function textoPrazo(restam) {
+    if (restam === null) return '';
+    if (restam > 1) return 'faltam ' + restam + ' dias';
+    if (restam === 1) return 'falta 1 dia';
+    if (restam === 0) return 'último dia: hoje';
+    return 'vencido há ' + (-restam) + (restam === -1 ? ' dia' : ' dias');
+  }
+
+  // Primeiro dia do mês, (meses - 1) meses antes do atual: "últimos 3 meses" em novembro começa em 1º de setembro
+  function inicioDoPeriodo(meses) {
+    var h = PEP.util.hoje().split('-').map(Number), ano = h[0], mes = h[1] - (meses - 1);
+    while (mes < 1) { mes += 12; ano--; }
+    return ano + '-' + (mes < 10 ? '0' : '') + mes + '-01';
+  }
+  // filtro (opcional, tela Indicadores): { meses: 3, 6 ou 12 (vazio = tudo), grupo: id do grupo (vazio = todos) }.
+  // O período vale para sessões e encerramentos; fila, espera e casos ativos ou em risco são o retrato de agora.
+  // A mesma conta está em app.indicadores (banco/schema.sql), com os parâmetros p_meses e p_grupo.
+  function indicadores(u, filtro) {
+    filtro = filtro || {};
+    var meses = [3, 6, 12].indexOf(Number(filtro.meses)) !== -1 ? Number(filtro.meses) : 0;
+    var inicio = meses ? inicioDoPeriodo(meses) : '';
+    var casos = (u.perfil === 'supervisor' ? casosVisiveis(u) : PEP.db.casos).filter(function (c) { return !filtro.grupo || c.grupoId === filtro.grupo; });
     var ids = casos.map(function (c) { return c.id; });
-    var sessoes = PEP.db.sessoes.filter(function (s) { return ids.indexOf(s.casoId) !== -1; });
+    var sessoes = PEP.db.sessoes.filter(function (s) { return ids.indexOf(s.casoId) !== -1 && (!inicio || s.data >= inicio); });
     var porCaso = {};
     sessoes.forEach(function (s) { if (s.presenca === 'presente') porCaso[s.casoId] = (porCaso[s.casoId] || 0) + 1; });
     var atendidos = Object.keys(porCaso).length;
     var voltaram = Object.keys(porCaso).filter(function (k) { return porCaso[k] >= 2; }).length;
     var totalPresencas = Object.keys(porCaso).reduce(function (t, k) { return t + porCaso[k]; }, 0);
     var motivos = {}, encerramentos = {};
-    PEP.db.encerramentos.filter(function (e) { return ids.indexOf(e.casoId) !== -1; }).forEach(function (e) {
+    PEP.db.encerramentos.filter(function (e) { return ids.indexOf(e.casoId) !== -1 && (!inicio || e.data >= inicio); }).forEach(function (e) {
       if (e.tipo === 'abandono') motivos[e.motivo || 'Não informado'] = (motivos[e.motivo || 'Não informado'] || 0) + 1;
       encerramentos[e.tipo] = (encerramentos[e.tipo] || 0) + 1;
     });
@@ -548,7 +576,7 @@ PEP.regras = (function () {
       motivosFaltaAvisada: avisadas,
       casosAtivos: casos.filter(function (c) { return c.status === 'ativo'; }).length,
       naFila: fila.length,
-      porMes: atendimentosPorMes(sessoes),
+      porMes: atendimentosPorMes(sessoes, meses || 6),
       esperaMediaDias: fila.length ? Math.round(fila.reduce(function (t, i) { return t + PEP.util.diasEntre(i.data, PEP.util.hoje()); }, 0) / fila.length) : 0
     };
   }
@@ -573,7 +601,7 @@ PEP.regras = (function () {
     podeAtenderTitular: podeAtenderTitular, podeGerirEstudantes: podeGerirEstudantes, podeGerirConta: podeGerirConta, contaDoPaciente: contaDoPaciente,
     podeCadastrarEstudantes: podeCadastrarEstudantes, vagasNaDupla: vagasNaDupla, situacaoEstudante: situacaoEstudante, podeIncluirNaDupla: podeIncluirNaDupla,
     faltasSeguidas: faltasSeguidas, emRiscoDeAbandono: emRiscoDeAbandono,
-    pendenciasParaEncerrar: pendenciasParaEncerrar, guardaAte: guardaAte, indicadores: indicadores,
+    pendenciasParaEncerrar: pendenciasParaEncerrar, guardaAte: guardaAte, indicadores: indicadores, prazoPedidoTitular: prazoPedidoTitular, textoPrazo: textoPrazo,
     riscosDoCaso: riscosDoCaso, situacaoRisco: situacaoRisco, riscosAbertos: riscosAbertos, notificacoesDoRisco: notificacoesDoRisco,
     planosDoCaso: planosDoCaso, planoAtual: planoAtual, podeRegistrarRisco: podeRegistrarRisco, podeDarCiencia: podeDarCiencia,
     podeNotificar: podeNotificar, podeEncerrarRisco: podeEncerrarRisco, podeEditarPlano: podeEditarPlano,

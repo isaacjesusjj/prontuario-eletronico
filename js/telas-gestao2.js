@@ -22,16 +22,62 @@ PEP.telas = PEP.telas || {};
     }).join('');
   }
 
-  // Com o banco ligado, os números vêm prontos de app.indicadores() (a direção não lê tabelas clínicas)
+  // Filtro da tela (Bloco 8): período (3, 6 ou 12 meses; vazio = tudo) e grupo (vazio = todos). Fica na memória
+  // da página. Com o banco ligado, os números vêm prontos de app.indicadores(), com o mesmo filtro.
+  PEP.telas._filtroIndicadores = null;
   PEP.telas._indicadoresRemotos = null;
-  PEP.telas.indicadoresAtuais = function (u) {
-    return PEP.repo.adaptador().remoto ? PEP.telas._indicadoresRemotos : PEP.regras.indicadores(u);
+  PEP.telas._indicadoresRemotosChave = '';
+  PEP.telas.chaveFiltro = function (f) { return (f && f.meses || '') + '|' + (f && f.grupo || ''); };
+  PEP.telas.indicadoresAtuais = function (u, filtro) {
+    if (!PEP.repo.adaptador().remoto) return PEP.regras.indicadores(u, filtro);
+    return PEP.telas._indicadoresRemotosChave === PEP.telas.chaveFiltro(filtro) ? PEP.telas._indicadoresRemotos : null;
+  };
+  var PERIODOS = [['', 'Tudo'], ['12', 'Últimos 12 meses'], ['6', 'Últimos 6 meses'], ['3', 'Últimos 3 meses']];
+  // Grupos que a pessoa pode filtrar: a supervisão, só os dela
+  function gruposDoFiltro(u) { return PEP.db.grupos.filter(function (g) { return u.perfil !== 'supervisor' || g.supervisorId === u.id; }); }
+  // "Últimos 6 meses · Grupo A": vai no arquivo exportado e na impressão
+  PEP.telas.descricaoFiltro = function (u, f) {
+    f = f || {};
+    var periodo = PERIODOS.filter(function (p) { return p[0] === String(f.meses || ''); })[0] || PERIODOS[0];
+    var g = f.grupo ? PEP.util.porId(PEP.db.grupos, f.grupo) : null;
+    return 'Período: ' + periodo[1].toLowerCase() + ' · ' + (g ? g.nome : (u.perfil === 'supervisor' ? 'seus grupos' : 'todos os grupos'));
+  };
+
+  // Os indicadores em tabelas (o mesmo conteúdo da tela), para a exportação em planilha, CSV ou JSON
+  PEP.telas.tabelasIndicadores = function (ind, u) {
+    var nomesTipo = {}, nomesFalta = {};
+    PEP.lista('tiposEncerramento').forEach(function (t) { nomesTipo[t.valor] = t.nome.split(' (')[0]; });
+    PEP.lista('motivosFaltaPaciente').forEach(function (m) { nomesFalta[m.id] = m.nome; });
+    function pares(obj, nomes) { return Object.keys(obj || {}).sort(function (a, b) { return obj[b] - obj[a]; }).map(function (k) { return [(nomes && nomes[k]) || k, Number(obj[k])]; }); }
+    var resumo = [['Pacientes atendidos', Number(ind.atendidos)], ['Voltaram após a 1ª sessão (%)', Number(ind.taxaRetorno)],
+      ['Sessões por paciente (média)', Number(ind.mediaSessoes)], ['Casos em risco de abandono agora', Number(ind.emRisco)], ['Casos ativos agora', Number(ind.casosAtivos)]];
+    if (u.perfil !== 'supervisor') resumo.push(['Pessoas na fila de espera agora', Number(ind.naFila)], ['Espera média na fila (dias)', Number(ind.esperaMediaDias)]);
+    return [
+      { nome: 'Resumo', colunas: ['Indicador', 'Valor'], linhas: resumo },
+      { nome: 'Por mês', colunas: ['Mês', 'Presenças', 'Faltas justificadas', 'Faltas'], linhas: (ind.porMes || []).map(function (m) {
+        return [m.mes.slice(5, 7) + '/' + m.mes.slice(0, 4), Number(m.presente), Number(m.faltaJustificada), Number(m.falta)]; }) },
+      { nome: 'Presenças e faltas', colunas: ['Situação', 'Sessões'], linhas: [['Presenças', Number(ind.presencas.presente)], ['Faltas', Number(ind.presencas.falta)], ['Faltas justificadas', Number(ind.presencas.faltaJustificada)]] },
+      { nome: 'Motivos de abandono', colunas: ['Motivo', 'Casos'], linhas: pares(ind.motivosAbandono) },
+      { nome: 'Faltas avisadas', colunas: ['Motivo', 'Sessões'], linhas: pares(ind.motivosFaltaAvisada, nomesFalta) },
+      { nome: 'Encerramentos', colunas: ['Tipo', 'Casos'], linhas: pares(ind.encerramentos, nomesTipo) }
+    ];
   };
 
   PEP.telas.indicadores = function (u) {
     if (!PEP.regras.podeVerIndicadores(u)) return PEP.ui.semPermissao();
-    var ind = PEP.telas.indicadoresAtuais(u);
-    if (!ind) return '<h1>Indicadores</h1><p class="vazio" role="status">Carregando os indicadores do servidor…</p>';
+    var f = PEP.telas._filtroIndicadores || {};
+    if (f.grupo && !gruposDoFiltro(u).some(function (g) { return g.id === f.grupo; })) f = { meses: f.meses };   // grupo que não é da pessoa: ignora
+    // Filtros e "Exportar" numa linha só; na impressão (PDF), a linha some e fica a descrição do filtro
+    var filtros = '<div class="filtros nao-imprimir">' +
+      '<div class="campo"><label for="ind-periodo">Período</label><select id="ind-periodo">' +
+      PERIODOS.map(function (p) { return '<option value="' + p[0] + '"' + (String(f.meses || '') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label for="ind-grupo">Grupo</label><select id="ind-grupo"><option value="">' + (u.perfil === 'supervisor' ? 'Meus grupos' : 'Todos os grupos') + '</option>' +
+      gruposDoFiltro(u).map(function (g) { return '<option value="' + g.id + '"' + (f.grupo === g.id ? ' selected' : '') + '>' + esc(g.nome) + '</option>'; }).join('') + '</select></div>' +
+      PEP.ui.menuExportar('exportar-indicadores', ['xlsx', 'csv', 'json', 'pdf']) + '</div>' +
+      '<p class="so-imprimir">' + esc(PEP.telas.descricaoFiltro(u, f)) + ' · gerado em ' + PEP.util.formatarData(PEP.util.agora()) + '</p>';
+    var explica = '<p class="suave pequeno">Dados agregados, sem identificação de pacientes, calculados na hora a partir dos registros.' + (u.perfil === 'supervisor' ? ' Escopo: seus grupos.' : '') + '</p>';
+    var ind = PEP.telas.indicadoresAtuais(u, f);
+    if (!ind) return '<h1>Indicadores</h1>' + explica + filtros + '<p class="vazio" role="status">Carregando os indicadores do servidor…</p>';
     var nomesTipo = {}, encerramentos = {};
     PEP.lista('tiposEncerramento').forEach(function (t) { nomesTipo[t.valor] = t.nome.split(' (')[0]; });
     Object.keys(ind.encerramentos || {}).forEach(function (k) { encerramentos[nomesTipo[k] || k] = ind.encerramentos[k]; });
@@ -42,7 +88,7 @@ PEP.telas = PEP.telas || {};
     Object.keys(ind.motivosFaltaAvisada || {}).forEach(function (k) { avisadas[nomesFalta[k] || k] = ind.motivosFaltaAvisada[k]; });
     var media = Number(ind.mediaSessoes || 0).toFixed(1).replace('.', ',');
 
-    return '<h1>Indicadores</h1><div class="aviso info pequeno">Dados agregados, sem identificação de pacientes. São calculados na hora a partir dos registros (nada fica guardado).' + (u.perfil === 'supervisor' ? ' Escopo: seus grupos.' : '') + '</div>' +
+    return '<h1>Indicadores</h1>' + explica + filtros +
       PEP.ui.numeros([[ind.atendidos, 'pacientes atendidos'], [ind.taxaRetorno + '%', 'voltaram após a 1ª sessão'],
         [media, 'sessões por paciente (média)'], [ind.emRisco, 'casos em risco de abandono agora']]
         .concat(u.perfil !== 'supervisor' ? [[ind.esperaMediaDias + ' dias', 'espera média na fila']] : [])) +
@@ -131,16 +177,21 @@ PEP.telas = PEP.telas || {};
     var prazo = PEP.regra('prazoRespostaTitularDias');
     var tipos = {};
     PEP.lista('tiposPedidoTitular').forEach(function (t) { tipos[t.valor] = t.nome; });
-    var lista = PEP.db.pedidosTitular.slice().sort(function (a, b) { return b.em.localeCompare(a.em); });
-    var html = '<h1>Pedidos dos pacientes</h1>' + (u.perfil === 'tecnico' ? seletorPedidos('pedidos-lgpd') : '') + '<p class="suave">Pedidos feitos pelos pacientes sobre os próprios dados (LGPD, art. 18). Prazo de resposta adotado: ' + prazo + ' dias (art. 19, II). ' +
+    // Em aberto primeiro, do prazo mais curto para o mais longo; depois os respondidos, do mais recente
+    var lista = PEP.db.pedidosTitular.slice().sort(function (a, b) {
+      var pa = PEP.regras.prazoPedidoTitular(a), pb = PEP.regras.prazoPedidoTitular(b);
+      if ((pa.restam === null) !== (pb.restam === null)) return pa.restam === null ? 1 : -1;
+      return pa.restam !== null ? pa.restam - pb.restam : b.em.localeCompare(a.em);
+    });
+    var html = '<h1>Pedidos dos pacientes</h1>' + (u.perfil === 'tecnico' ? seletorPedidos('pedidos-lgpd') : '') + '<p class="suave">Pedidos feitos pelos pacientes sobre os próprios dados (LGPD, art. 18). Prazo legal de resposta: ' + prazo + ' dias a partir do pedido (art. 19, II). ' +
       'No sistema real, quem responde é o encarregado de dados; aqui, a psicóloga técnica faz esse papel.</p>';
     if (!lista.length) return html + '<p class="vazio">Nenhum pedido.</p>';
     return html + lista.map(function (p) {
       var titular = p.titularTipo === 'paciente' ? PEP.util.porId(PEP.db.pacientes, p.titularId) : PEP.util.porId(PEP.db.usuarios, p.titularId);
-      var limite = PEP.util.somarDias(p.em.slice(0, 10), prazo);
-      var restam = PEP.util.diasEntre(PEP.util.hoje(), limite);
+      var pz = PEP.regras.prazoPedidoTitular(p);
+      // O prazo legal em cada pedido: até quando responder e quantos dias faltam (vermelho quando vence em até 3 dias)
       var etiqueta = p.status === 'respondido' ? '<span class="etiqueta validada">respondido em ' + data(p.respondidoEm) + '</span>' :
-        (restam < 0 ? '<span class="etiqueta perigo">prazo vencido</span>' : '<span class="etiqueta alerta">responder até ' + data(limite) + '</span>');
+        '<span class="etiqueta ' + (pz.restam <= 3 ? 'perigo' : 'alerta') + '">' + (pz.restam < 0 ? 'prazo vencido' : 'responder até ' + data(pz.limite)) + ' · ' + PEP.regras.textoPrazo(pz.restam) + '</span>';
       var corpo = '<p><strong>' + esc(tipos[p.tipo] || p.tipo) + '</strong><br>' + esc(p.descricao) + '</p>';
       if (p.status === 'respondido') corpo += '<div class="adendo"><strong>Resposta</strong> (' + esc(PEP.ui.nomeUsuario(p.respondidoPor)) + '): ' + esc(p.resposta) + '</div>';
       else corpo += '<div class="campo"><label for="resp-' + p.id + '">Resposta ao titular</label><textarea id="resp-' + p.id + '" style="min-height:70px"></textarea></div>' +
@@ -179,7 +230,7 @@ PEP.telas = PEP.telas || {};
       '<div class="campo"><label for="fa-ate">Até</label><input id="fa-ate" name="ate" type="date" value="' + esc(f.ate || '') + '"></div></div>' +
       '<div class="linha"><button class="botao secundario" type="submit">Filtrar</button>' +
       (PEP.telas._filtroAuditoria ? '<button type="button" class="botao secundario" data-acao="limpar-filtro-auditoria">Limpar filtro</button>' : '') +
-      '<button type="button" class="botao secundario" data-acao="exportar-auditoria">Exportar planilha (CSV)</button></div></form>';
+      PEP.ui.menuExportar('exportar-auditoria', ['xlsx', 'csv', 'json']) + '</div></form>';
   }
 
   PEP.telas.auditoria = function (u) {

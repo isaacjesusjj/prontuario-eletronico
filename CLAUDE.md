@@ -17,8 +17,8 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Preparar os testes (uma vez): `pip install playwright && python -m playwright install chromium`, `cd testes && npm install` e `cd banco && npm install`.
 - Antes de todo commit, rode os três e só siga com tudo verde:
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 572 de 572 (89 telas no axe-core).
-  - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 222 de 222.
+  - `python testes/testar_site.py` → hoje 598 de 598 (93 telas no axe-core).
+  - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 224 de 224.
   - No GitHub, os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
 - O `banco/migrar_json.py` anda as datas como o site (`_meta.dataBase` vira hoje, no fuso de São Paulo), então o `banco/dados-demo.sql` muda todo dia. Commite-o só quando o JSON ou a migração mudar.
@@ -70,6 +70,8 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Busca de paciente: só nos casos visíveis, e o termo nunca vai para o endereço da página.
 - Sala: toda sessão nova tem sala (`_config.listas.salas`); duas sessões agendadas não ocupam a mesma sala em horários sobrepostos (o banco confere em `app.sessao_regras`); o paciente não troca a sala.
 - Gráfico (`js/grafico.js`): atendimentos por mês vêm de `indicadores().porMes`, a mesma conta de `app.indicadores`; cores em `--grafico-1..3` (validadas para daltonismo, com versão para o alto contraste).
+- Indicadores: filtro de período (3, 6 ou 12 meses; vazio = tudo) e de grupo em `indicadores(u, filtro)` (`js/permissoes.js`) e em `app.indicadores(p_limite_faltas, p_meses, p_grupo)`; o grupo só restringe o que a pessoa já vê. Mudou um, mude o outro.
+- Exportação (`js/exportar.js`): Excel (.xlsx montado no navegador, sem biblioteca), CSV (";", BOM e célula que começa com = + - @ ganha apóstrofo), JSON e PDF (impressão da tela). O botão é `PEP.ui.menuExportar`; toda exportação registra auditoria e só leva o que a pessoa já vê. Menus com uma ação à vista e o resto recolhido usam `PEP.ui.menuSuspenso` (`details.suspenso`).
 - O paciente só avisa falta de sessão futura, com motivo de lista fechada (sem texto livre: o sistema não é canal de crise).
 - Lembretes nunca têm conteúdo clínico. Não existe chat entre paciente e equipe.
 - Base normativa: Res. CFP 05/2025 e 01/2009, Código de Ética Profissional do Psicólogo e LGPD. Os artigos estão na skill do projeto e na tela "Regras e leis" do site (`#/regras`).

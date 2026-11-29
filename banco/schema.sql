@@ -1297,9 +1297,15 @@ with s as (
 select s.caso_id, count(*) filter (where s.presenca = 'falta' and (c.primeiro_presente is null or s.rn < c.primeiro_presente)) as faltas
 from s join corte c using (caso_id) group by s.caso_id;
 
-create or replace function app.indicadores(p_limite_faltas int default 2) returns jsonb
+-- Filtros da tela Indicadores (Bloco 8): p_meses (3, 6 ou 12; nulo = tudo) e p_grupo (id do grupo; nulo = todos).
+-- O período vale para sessões e encerramentos, a partir do 1º dia do mês (p_meses - 1) meses antes do atual;
+-- fila, espera e casos ativos ou em risco são o retrato de agora. A mesma conta de indicadores() em js/permissoes.js.
+drop function if exists app.indicadores(int);   -- a versão antiga só tinha p_limite_faltas
+create or replace function app.indicadores(p_limite_faltas int default 2, p_meses int default null, p_grupo text default null) returns jsonb
 language plpgsql stable security definer set search_path = public, app as $$
 declare perfil text := app.perfil_atual(); escopo text[]; resultado jsonb;
+  v_inicio date := case when p_meses in (3, 6, 12) then (date_trunc('month', current_date) - make_interval(months => p_meses - 1))::date end;
+  v_meses int := case when p_meses in (3, 6, 12) then p_meses else 6 end;
 begin
   -- visitante (anon) ou conta sem perfil não é administrador: só o SQL Editor/service_role entra sem perfil
   if perfil in ('direcao', 'tecnico') or (perfil is null and app.eh_admin()) then select array_agg(id) into escopo from casos;
@@ -1307,30 +1313,35 @@ begin
     select array_agg(c.id) into escopo from casos c join grupos g on g.id = c.grupo_id where g.supervisor_id = app.usuario_atual();
   else raise exception 'Perfil sem acesso aos indicadores.';
   end if;
-  with pres as (
-    select caso_id, count(*) as n from sessoes where presenca = 'presente' and caso_id = any (escopo) group by caso_id
-  )
+  -- Filtro de grupo: só restringe o que a pessoa já pode ver (o supervisor nunca vê grupo de outro)
+  if coalesce(p_grupo, '') <> '' then
+    select array_agg(c.id) into escopo from casos c where c.id = any (escopo) and c.grupo_id = p_grupo;
+  end if;
+  escopo := coalesce(escopo, '{}');
+  with s as (select * from sessoes where caso_id = any (escopo) and (v_inicio is null or data >= v_inicio)),
+       e as (select * from encerramentos where caso_id = any (escopo) and (v_inicio is null or data >= v_inicio)),
+       pres as (select caso_id, count(*) as n from s where presenca = 'presente' group by caso_id)
   select jsonb_build_object(
     'atendidos', (select count(*) from pres),
     'taxaRetorno', coalesce((select round(100.0 * count(*) filter (where n >= 2) / nullif(count(*), 0)) from pres), 0),
     'mediaSessoes', coalesce((select round(avg(n), 1) from pres), 0),
     'emRisco', (select count(*) from casos c join app.faltas_seguidas f on f.caso_id = c.id where c.status = 'ativo' and f.faltas >= p_limite_faltas and c.id = any (escopo)),
-    'motivosAbandono', coalesce((select jsonb_object_agg(motivo, n) from (select motivo, count(*) n from encerramentos where tipo = 'abandono' and caso_id = any (escopo) group by motivo) m), '{}'::jsonb),
-    'encerramentos', coalesce((select jsonb_object_agg(tipo, n) from (select tipo, count(*) n from encerramentos where caso_id = any (escopo) group by tipo) t), '{}'::jsonb),
+    'motivosAbandono', coalesce((select jsonb_object_agg(motivo, n) from (select motivo, count(*) n from e where tipo = 'abandono' group by motivo) m), '{}'::jsonb),
+    'encerramentos', coalesce((select jsonb_object_agg(tipo, n) from (select tipo, count(*) n from e group by tipo) t), '{}'::jsonb),
     'presencas', jsonb_build_object(
-      'presente', (select count(*) from sessoes where presenca = 'presente' and caso_id = any (escopo)),
-      'falta', (select count(*) from sessoes where presenca = 'falta' and caso_id = any (escopo)),
-      'faltaJustificada', (select count(*) from sessoes where presenca = 'falta-justificada' and caso_id = any (escopo))),
-    'motivosFaltaAvisada', coalesce((select jsonb_object_agg(motivo_falta, n) from (select motivo_falta, count(*) n from sessoes
-      where aviso_paciente and caso_id = any (escopo) group by motivo_falta) m), '{}'::jsonb),
+      'presente', (select count(*) from s where presenca = 'presente'),
+      'falta', (select count(*) from s where presenca = 'falta'),
+      'faltaJustificada', (select count(*) from s where presenca = 'falta-justificada')),
+    'motivosFaltaAvisada', coalesce((select jsonb_object_agg(motivo_falta, n) from (select motivo_falta, count(*) n from s
+      where aviso_paciente group by motivo_falta) m), '{}'::jsonb),
     'casosAtivos', (select count(*) from casos where status = 'ativo' and id = any (escopo)),
     'naFila', (select count(*) from inscricoes where status = 'aguardando'),
-    -- Últimos 6 meses (o atual incluído): a mesma conta de atendimentosPorMes em js/permissoes.js
+    -- Os meses do período (6 quando é "tudo"), o atual incluído: a mesma conta de atendimentosPorMes em js/permissoes.js
     'porMes', (select jsonb_agg(jsonb_build_object('mes', to_char(m.mes, 'YYYY-MM'),
-        'presente', (select count(*) from sessoes s where s.caso_id = any (escopo) and s.presenca = 'presente' and date_trunc('month', s.data) = m.mes),
-        'faltaJustificada', (select count(*) from sessoes s where s.caso_id = any (escopo) and s.presenca = 'falta-justificada' and date_trunc('month', s.data) = m.mes),
-        'falta', (select count(*) from sessoes s where s.caso_id = any (escopo) and s.presenca = 'falta' and date_trunc('month', s.data) = m.mes)) order by m.mes)
-      from generate_series(date_trunc('month', current_date) - interval '5 months', date_trunc('month', current_date), interval '1 month') as m(mes)),
+        'presente', (select count(*) from s where s.presenca = 'presente' and date_trunc('month', s.data) = m.mes),
+        'faltaJustificada', (select count(*) from s where s.presenca = 'falta-justificada' and date_trunc('month', s.data) = m.mes),
+        'falta', (select count(*) from s where s.presenca = 'falta' and date_trunc('month', s.data) = m.mes)) order by m.mes)
+      from generate_series(date_trunc('month', current_date) - make_interval(months => v_meses - 1), date_trunc('month', current_date), interval '1 month') as m(mes)),
     'esperaMediaDias', coalesce((select round(avg(current_date - data)) from inscricoes where status = 'aguardando'), 0)
   ) into resultado;
   return resultado;

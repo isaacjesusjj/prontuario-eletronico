@@ -19,6 +19,7 @@ import sys
 import threading
 import urllib.parse
 import urllib.request
+import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -93,16 +94,24 @@ class Sessao:
         return self.p.evaluate(codigo, arg)
 
     def mostrar(self, seletor):
-        # Formulário em etapas (triagem, inscrição): se o alvo está numa etapa escondida, vai até ela pela faixa de etapas,
-        # como a pessoa faria. Para a frente, o site confere as etapas do caminho e para na primeira com erro:
-        # aí o alvo continua escondido (devolve False).
+        # Deixa o alvo à vista, como a pessoa faria antes de mexer nele:
+        # - formulário em etapas (triagem, inscrição): vai até a etapa pela faixa de etapas. Para a frente, o site
+        #   confere as etapas do caminho e para na primeira com erro: aí o alvo continua escondido (devolve False);
+        # - seção recolhida ("Ver mais", "Mais ações", "Exportar": <details> fechado): abre tocando no título
+        #   (se o alvo é o próprio título, abre só as seções de fora dele).
         alvo = self.p.locator(seletor).first
-        if alvo.count():
-            n = alvo.evaluate("e => { const s = e.closest('.em-etapas section.etapa[hidden]'); return s ? [s.closest('.em-etapas').id, s.dataset.etapa] : null; }")
-            if n:
-                self.p.click('#%s .etapas [data-para="%s"]' % tuple(n))
-                self.p.wait_for_timeout(100)
-                return alvo.is_visible()
+        if not alvo.count():
+            return True
+        n = alvo.evaluate("e => { const s = e.closest('.em-etapas section.etapa[hidden]'); return s ? [s.closest('.em-etapas').id, s.dataset.etapa] : null; }")
+        if n:
+            self.p.click('#%s .etapas [data-para="%s"]' % tuple(n))
+            self.p.wait_for_timeout(100)
+            if not alvo.is_visible():
+                return False
+        if not alvo.is_visible():
+            alvo.evaluate("""e => { let d = (e.tagName === 'SUMMARY' ? e.parentElement.parentElement : e.parentElement);
+                d = d && d.closest('details:not([open])');
+                while (d) { d.querySelector(':scope > summary').click(); d = d.parentElement && d.parentElement.closest('details:not([open])'); } }""")
         return True
 
     def preencher(self, seletor, valor):
@@ -126,17 +135,11 @@ class Sessao:
 
     def clicar(self, seletor, confirmar=True):
         alvo = self.p.locator(seletor).first
-        if not self.mostrar(seletor):
-            return   # a triagem parou numa etapa com erro antes de chegar ao botão (a pessoa veria o erro)
         # Preferências e "Sair" ficam no menu da conta (botão do topo): abre o menu antes, como a pessoa faria
         if alvo.count() and not alvo.is_visible() and alvo.evaluate("e => !!e.closest('#menu-conta')"):
             self.p.click("#botao-conta")
-        # Dentro de uma seção recolhida ("Ver mais", <details> fechado): abre tocando no título, como a pessoa
-        # faria (se o alvo é o próprio título de um "Ver mais", abre só as seções de fora dele)
-        if alvo.count() and not alvo.is_visible():
-            alvo.evaluate("""e => { let d = (e.tagName === 'SUMMARY' ? e.parentElement.parentElement : e.parentElement);
-                d = d && d.closest('details:not([open])');
-                while (d) { d.querySelector(':scope > summary').click(); d = d.parentElement && d.parentElement.closest('details:not([open])'); } }""")
+        if not self.mostrar(seletor):
+            return   # a triagem parou numa etapa com erro antes de chegar ao botão (a pessoa veria o erro)
         alvo.click()
         self.p.wait_for_timeout(150)
         if confirmar is not None:
@@ -709,7 +712,8 @@ def direcao(nav, base):
     s.axe("Estudantes")
     csv = ("nome;matricula;email\nJoana Exemplo;20240101;joana.exemplo@aluno.example.org\n"
            "Duplicado Exemplo;20230001;dup.exemplo@aluno.example.org\nEmail Ruim;20240103;email-ruim")
-    s.p.fill("#im-texto", csv)
+    conferir("Estudantes", "a importação fica recolhida até a pessoa abrir", not s.p.is_visible("#im-texto"))
+    s.preencher("#im-texto", csv)
     s.clicar('[data-acao="conferir-importacao"]')
     s.p.wait_for_timeout(300)
     tabela = s.p.locator("#form-importar table").inner_text().lower()
@@ -1586,7 +1590,7 @@ def cadastro_busca_e_auditoria(nav, base):
     conferir("Auditoria", "o filtro da auditoria reduz a lista", "1 evento(s) com este filtro" in s.p.locator("#app").inner_text())
     s.axe("Auditoria com filtro")
     with s.p.expect_download() as baixa:
-        s.clicar('[data-acao="exportar-auditoria"]')
+        s.clicar('[data-acao="exportar-auditoria"][data-formato="csv"]')
     conteudo = Path(baixa.value.path()).read_bytes().decode("utf-8")   # bytes crus: mantém o \r\n da planilha
     conferir("Auditoria", "a planilha (CSV) sai com o filtro, separador ponto e vírgula e a fórmula neutralizada (apóstrofo na frente)",
              conteudo.startswith("\ufeff") and '"Quando";"Usuário (id)"' in conteudo and "\"'=HYPERLINK" in conteudo and conteudo.count("\r\n") == 3, conteudo[:80])
@@ -1837,7 +1841,7 @@ def verificacao_duas_etapas(nav, base):
     # Celular e códigos perdidos: a direção desliga
     s.entrar("marta.direcao")
     s.ir("#/estudantes")
-    linha = s.p.locator("tr", has=s.p.locator('[data-acao="desligar-mfa-conta"][data-id="u-est1"]'))
+    linha = s.p.locator(".lista-contas li", has=s.p.locator('[data-acao="desligar-mfa-conta"][data-id="u-est1"]'))
     conferir("Duas etapas", "a direção vê quem tem a verificação ligada", linha.count() == 1 and "duas etapas" in (linha.text_content() or ""))
     s.clicar('[data-acao="desligar-mfa-conta"][data-id="u-est1"]')
     conferir("Duas etapas", "celular e códigos perdidos: a direção desliga a verificação da conta (com auditoria) e a pessoa configura de novo",
@@ -2307,6 +2311,130 @@ def entrada_e_atalhos(nav, base):
     s.ir("#/mais")
     conferir("Menus", "a supervisão vê \"Duplas\" (antes \"Duplas e trios\")", s.p.locator('#app .lista-mais a[href="#/alocacao"]').inner_text().strip().startswith("Duplas")
              and "Duplas e trios" not in s.p.locator("#app").inner_text())
+    s.fechar()
+
+
+def telas_de_gestao(nav, base):
+    # Bloco 8 da auditoria: indicadores com filtro e exportação em vários formatos, contas com uma ação por
+    # linha, duplas com nomes legíveis e o prazo legal dos pedidos LGPD
+    s = Sessao(nav, base, "Telas de gestão", accept_downloads=True)
+    s.entrar("marta.direcao")
+    s.ir("#/indicadores")
+    menu = s.p.locator("details.exportar")
+    formatos = [b.get_attribute("data-formato") for b in s.p.locator('details.exportar [data-acao="exportar-indicadores"]').all()]
+    conferir("Indicadores", "um botão só, \"Exportar\", com a escolha do formato recolhida: Excel, CSV, JSON e PDF",
+             menu.count() == 1 and not menu.evaluate("d => d.open") and formatos == ["xlsx", "csv", "json", "pdf"], str(formatos))
+    tudo = s.js("PEP.regras.indicadores(PEP.estado.usuarioAtual())")
+    s.p.select_option("#ind-periodo", "3")
+    s.p.select_option("#ind-grupo", "g-a")
+    s.p.wait_for_timeout(150)
+    filtrado = s.js("PEP.regras.indicadores(PEP.estado.usuarioAtual(), { meses: '3', grupo: 'g-a' })")
+    inicio = s.js("(() => { const h = PEP.util.hoje().split('-').map(Number); let a = h[0], m = h[1] - 2; while (m < 1) { m += 12; a--; } return a + '-' + String(m).padStart(2, '0') + '-01'; })()")
+    esperado = s.js(f"""PEP.db.sessoes.filter(x => {{ const c = PEP.util.porId(PEP.db.casos, x.casoId); return c && c.grupoId === 'g-a' && x.data >= '{inicio}' && x.presenca === 'presente'; }}).length""")
+    conferir("Indicadores", "filtro de período e grupo: 3 meses do Grupo A contam só as sessões desse grupo desde o 1º dia do mês, e o gráfico mostra 3 meses",
+             filtrado["presencas"]["presente"] == esperado and len(filtrado["porMes"]) == 3 and s.p.locator(".grafico-pilha").count() == 3
+             and filtrado["presencas"]["presente"] < tudo["presencas"]["presente"] and s.js("document.activeElement.id") == "ind-grupo",
+             f"{filtrado['presencas']['presente']} presenças (esperado {esperado}); sem filtro {tudo['presencas']['presente']}")
+    s.axe("Indicadores com filtro")
+    downloads = {}
+    for f in ("xlsx", "csv", "json"):
+        with s.p.expect_download() as baixa:
+            s.clicar(f'[data-acao="exportar-indicadores"][data-formato="{f}"]')
+        downloads[f] = (baixa.value.suggested_filename, Path(baixa.value.path()).read_bytes())
+    conferir("Exportação", "depois de escolher o formato, o menu fecha sozinho", menu.count() == 1 and not menu.evaluate("d => d.open"))
+    nome, dados = downloads["xlsx"]
+    try:
+        z = zipfile.ZipFile(__import__("io").BytesIO(dados))
+        livro = z.read("xl/workbook.xml").decode("utf-8")
+        abas = re.findall(r'<sheet name="([^"]+)"', livro)
+        resumo = z.read("xl/worksheets/sheet2.xml").decode("utf-8")
+        ok_xlsx = z.testzip() is None and abas[:3] == ["Sobre", "Resumo", "Por mês"] and "Pacientes atendidos" in resumo and "<f>" not in resumo
+    except Exception as e:   # arquivo que não abre como ZIP já é falha
+        ok_xlsx, abas = False, [str(e)]
+    conferir("Exportação", "planilha do Excel (.xlsx) válida: abas Sobre, Resumo, Por mês..., cabeçalho em negrito e nenhuma fórmula",
+             nome.endswith(".xlsx") and ok_xlsx, ", ".join(abas))
+    try:   # conferência extra com um leitor de planilhas de verdade, quando instalado (openpyxl)
+        import openpyxl
+        livro = openpyxl.load_workbook(__import__("io").BytesIO(dados))
+        conferir("Exportação", "a planilha abre num leitor de planilhas (openpyxl), com os números como números",
+                 livro["Resumo"]["B2"].value == filtrado["atendidos"] and livro["Resumo"]["A1"].font.b)
+    except ImportError:
+        pass
+    nome, dados = downloads["csv"]
+    texto = dados.decode("utf-8")
+    conferir("Exportação", "CSV para qualquer planilha: acentos (BOM), separador ponto e vírgula, filtro no título e uma seção por tabela",
+             nome.endswith(".csv") and texto.startswith("\ufeff") and '"Indicador";"Valor"' in texto and "últimos 3 meses · Grupo A" in texto and '"Motivos de abandono"' in texto)
+    nome, dados = downloads["json"]
+    obj = json.loads(dados.decode("utf-8"))
+    conferir("Exportação", "JSON no mesmo formato que o banco devolve (app.indicadores), com o filtro e a data",
+             nome.endswith(".json") and obj["filtro"] == {"meses": 3, "grupo": "g-a"} and obj["indicadores"]["atendidos"] == filtrado["atendidos"]
+             and obj["indicadores"]["porMes"] == filtrado["porMes"] and "geradoEm" in obj)
+    s.js("() => { window.__impressoes = 0; window.print = function () { window.__impressoes++; }; }")
+    s.clicar('[data-acao="exportar-indicadores"][data-formato="pdf"]')
+    conferir("Exportação", "PDF: abre a impressão da tela (\"Salvar como PDF\"), sem os filtros e com a descrição do filtro",
+             s.js("window.__impressoes") == 1 and "últimos 3 meses" in s.p.locator(".so-imprimir").text_content())
+    conferir("Exportação", "cada exportação fica na auditoria, com o formato",
+             s.js("PEP.db.auditoria.filter(a => a.acao.indexOf('Exportou indicadores agregados') === 0).map(a => a.acao.replace(/^.*\\((\\w+)\\)$/, '$1'))") == ["XLSX", "CSV", "JSON", "PDF"])
+    conferir("Exportação", "o arquivo só tem números agregados: nenhum nome de paciente",
+             all("Paciente Exemplo" not in downloads[f][1].decode("utf-8", "ignore") for f in ("csv", "json")))
+
+    # Contas: uma ação à vista por linha; as outras no "Mais ações"
+    s.ir("#/estudantes")
+    linhas = s.p.locator(".lista-contas > li")
+    visiveis = s.js("[...document.querySelectorAll('.lista-contas > li')].map(li => [...li.querySelectorAll('.acoes-linha > button')].filter(b => b.offsetParent).length)")
+    conferir("Contas", "contas da equipe em lista: uma ação à vista por conta e o resto em \"Mais ações\"",
+             linhas.count() >= 10 and set(visiveis) == {1} and s.p.locator(".lista-contas details.suspenso").count() == linhas.count(), str(set(visiveis)))
+    mais = s.p.locator('.lista-contas li:has([data-id="u-est3"]) details.suspenso')
+    mais.locator("summary").click()
+    conferir("Contas", "\"Mais ações\" abre a lista com \"Desativar a conta\"", mais.evaluate("d => d.open") and s.p.is_visible('[data-acao="alternar-conta"][data-id="u-est3"]'))
+    s.p.keyboard.press("Escape")
+    conferir("Contas", "Esc fecha o \"Mais ações\" e o foco volta ao botão", not mais.evaluate("d => d.open") and s.js("document.activeElement.tagName") == "SUMMARY")
+    mais.locator("summary").click()
+    s.p.click("h1")
+    conferir("Contas", "tocar fora fecha o \"Mais ações\"", not mais.evaluate("d => d.open"))
+    s.axe("Estudantes e contas (lista)")
+    s.sair()
+
+    # Duplas: nome com quem está nela; nova dupla com nome de verdade
+    s.entrar("helena.supervisora")
+    s.ir("#/alocacao")
+    opcao = s.p.locator('#inc-u-est8 option[value="d-a1"]')
+    conferir("Duplas", "as listas de escolha mostram quem está em cada dupla (\"Dupla 1 · Bia e Caio\")",
+             opcao.count() == 1 and opcao.inner_text() == "Dupla 1 · Bia e Caio", opcao.inner_text() if opcao.count() else "")
+    conferir("Duplas", "cada dupla mostra os casos que atende", "Atende: Paciente Exemplo 01" in s.p.locator(".lista-duplas").first.inner_text())
+    s.clicar('[data-acao="nova-dupla"][data-grupo="g-a"]')
+    conferir("Duplas", "a dupla criada recebe o próximo número (\"Dupla 3\"), não \"Dupla/Trio/Quarteto 3\"",
+             s.js("PEP.db.subgrupos.filter(x => x.grupoId === 'g-a').map(x => x.nome)") == ["Dupla 1", "Dupla 2", "Dupla 3"])
+    s.sair()
+
+    # Pedidos LGPD: prazo legal em cada pedido e no painel, quando está perto de vencer
+    s.entrar("ana.tecnica")
+    em = s.js("PEP.util.somarDias(PEP.util.hoje(), -(PEP.regra('prazoRespostaTitularDias') - 2)) + 'T10:00'")
+    s.js(f"PEP.repo.inserir('pedidosTitular', {{ titularTipo: 'paciente', titularId: 'p02', tipo: 'acesso', descricao: 'Pedido de teste perto do prazo.', em: '{em}', status: 'aberto', resposta: '', respondidoPor: null, respondidoEm: null }})")
+    s.ir("#/pedidos-lgpd")
+    etiquetas = s.p.locator("#app .cartao .etiqueta").all_inner_texts()
+    menor = s.js("PEP.regras.textoPrazo(Math.min(...PEP.db.pedidosTitular.filter(p => p.status === 'aberto').map(p => PEP.regras.prazoPedidoTitular(p).restam)))")
+    conferir("Pedidos LGPD", "cada pedido em aberto mostra o prazo legal (até quando e quantos dias faltam), o mais urgente primeiro",
+             bool(etiquetas) and menor in etiquetas[0] and any("faltam 2 dias" in e and "responder até" in e for e in etiquetas)
+             and "respondido" in etiquetas[-1], " | ".join(etiquetas))
+    s.axe("Pedidos LGPD com prazo")
+    s.ir("#/painel")
+    conferir("Pedidos LGPD", "pedido a 3 dias ou menos do prazo vira pendência no painel da técnica",
+             "Prazo de resposta: faltam 2 dias" in s.p.locator("#app").inner_text())
+    s.fechar()
+
+    # Supervisão: o filtro de grupo só oferece os grupos dela; o celular cabe em menos telas
+    s = Sessao(nav, base, "Telas de gestão", viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    s.entrar("helena.supervisora")
+    s.ir("#/indicadores")
+    grupos = [o.get_attribute("value") for o in s.p.locator("#ind-grupo option").all()]
+    conferir("Indicadores", "a supervisão só filtra pelos grupos dela", grupos == ["", "g-a"], str(grupos))
+    s.axe("Celular · Indicadores")
+    s.sair()
+    s.entrar("marta.direcao")
+    s.ir("#/estudantes")
+    altura = s.js("+(document.documentElement.scrollHeight / innerHeight).toFixed(1)")
+    conferir("Celular (metas)", "Estudantes e contas no celular: de 4,9 para até 3,1 telas (lista e importação recolhida)", altura <= 3.1, f"{altura} telas")
     s.fechar()
 
 
@@ -2861,7 +2989,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

@@ -23,6 +23,7 @@ window.PEP = PEP;
   // Ação negada: o motivo e o próximo passo. A tela não mostra o botão nesses casos; chega aqui quem ficou com
   // uma tela antiga aberta, perdeu o vínculo no meio do caminho ou chamou a ação pelo console.
   var PRIMEIRO_ACESSO = { termo: 'aceite o termo', 'trocar-senha': 'troque a senha provisória', 'configurar-mfa': 'ligue a verificação em duas etapas' };
+  function fecharMenus() { Array.prototype.forEach.call(document.querySelectorAll('details.suspenso[open]'), function (d) { d.open = false; }); }
   function negar(motivo) {
     var u = usuario(), pendente = u && PEP.estado.pendenciaDeAcesso(u);
     if (!u) return PEP.ui.toast('Sem permissão: entre com a sua conta para continuar.');
@@ -388,24 +389,57 @@ window.PEP = PEP;
       alvo.focus();
     },
     'fechar-aviso-acesso': function () { PEP.estado.dispensarUltimoAcesso(); PEP.app.renderizar(); },
-    // Trilha de auditoria em planilha (CSV), com o filtro da tela. Separador ";" (Excel em português) e
-    // proteção contra fórmula: célula que começa com = + - @ ganha um apóstrofo (OWASP, CSV injection)
-    'exportar-auditoria': function () {
-      var u = usuario();
+    // Trilha de auditoria (com o filtro da tela) em planilha do Excel, CSV ou JSON (PEP.exportar).
+    // No CSV, separador ";" (Excel em português) e proteção contra fórmula: célula que começa com = + - @
+    // ganha um apóstrofo (OWASP, CSV injection). Na planilha do Excel, texto nunca vira fórmula.
+    'exportar-auditoria': function (b) {
+      var u = usuario(), formato = b.getAttribute('data-formato') || 'csv';
       if (!R().podeVerAuditoria(u)) return negar();
-      var celula = function (v) { var t = String(v === undefined || v === null ? '' : v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-      var linhas = [[PEP.config().instituicao.nome + ' · Vinculum · trilha de auditoria exportada em ' + U().formatarData(U().agora()) + ' por ' + u.nome]].concat([[]],
-        [['Quando', 'Usuário (id)', 'Nome', 'Perfil', 'Ação', 'Alvo', 'Hash anterior', 'Hash']],
-        PEP.telas.auditoriaFiltrada().map(function (a) {
+      if (['xlsx', 'csv', 'json'].indexOf(formato) === -1) return;
+      fecharMenus();
+      var eventos = PEP.telas.auditoriaFiltrada();
+      var titulo = PEP.config().instituicao.nome + ' · Vinculum · trilha de auditoria exportada em ' + U().formatarData(U().agora()) + ' por ' + u.nome;
+      var tabela = { nome: 'Auditoria', colunas: ['Quando', 'Usuário (id)', 'Nome', 'Perfil', 'Ação', 'Alvo', 'Hash anterior', 'Hash'],
+        linhas: eventos.map(function (a) {
           var x = PEP.util.porId(PEP.db.usuarios, a.usuarioId);
           return [a.em, a.usuarioId, PEP.ui.nomeUsuario(a.usuarioId), x ? R().nomePerfil(x.perfil) : '', a.acao, a.alvo, a.hashAnterior || '', a.hash || ''];
-        }));
-      var csv = '\ufeff' + linhas.map(function (l) { return l.map(celula).join(';'); }).join('\r\n');
-      var link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      link.download = 'auditoria-vinculo-' + U().hoje() + '.csv';
-      document.body.appendChild(link); link.click(); link.remove();
-      concluir('Planilha da auditoria gerada (' + (linhas.length - 3) + ' eventos).', 'Exportou a trilha de auditoria (CSV)', '—');
+        }) };
+      var nome = 'auditoria-vinculo-' + U().hoje() + PEP.exportar.FORMATOS[formato].extensao, tipo = PEP.exportar.FORMATOS[formato].tipo;
+      if (formato === 'csv') PEP.exportar.baixar(nome, PEP.exportar.csv(titulo, [tabela]), tipo);
+      if (formato === 'xlsx') PEP.exportar.baixar(nome, PEP.exportar.xlsx([tabela]), tipo);
+      if (formato === 'json') PEP.exportar.baixar(nome, PEP.exportar.json({ titulo: titulo, eventos: eventos }), tipo);
+      concluir('Auditoria exportada (' + eventos.length + ' eventos, ' + PEP.exportar.FORMATOS[formato].nome.toLowerCase() + ').',
+        'Exportou a trilha de auditoria (' + formato.toUpperCase() + ')', '—');
+    },
+    // Indicadores (com o filtro da tela) em planilha do Excel, CSV, JSON ou PDF. Só números agregados, sem
+    // nomes: é o que a direção, a técnica e a supervisão (dos seus grupos) já veem na tela.
+    'exportar-indicadores': function (b) {
+      var u = usuario(), formato = b.getAttribute('data-formato');
+      if (!R().podeVerIndicadores(u)) return negar();
+      if (!PEP.exportar.FORMATOS[formato]) return;
+      fecharMenus();
+      var filtro = PEP.telas._filtroIndicadores || {}, ind = PEP.telas.indicadoresAtuais(u, filtro);
+      if (!ind) return PEP.ui.toast('Os indicadores ainda estão carregando. Tente de novo em instantes.');
+      PEP.estado.registrarAuditoria('Exportou indicadores agregados (' + formato.toUpperCase() + ')', 'indicadores');
+      repo().salvar();
+      if (formato === 'pdf') {   // a impressão da tela: o navegador oferece "Salvar como PDF"
+        if (typeof window.print === 'function') window.print();
+        return;
+      }
+      var titulo = 'Vinculum · indicadores da clínica-escola · ' + PEP.telas.descricaoFiltro(u, filtro) + ' · gerado em ' + U().formatarData(U().agora());
+      var tabelas = PEP.telas.tabelasIndicadores(ind, u);
+      var nome = 'indicadores-vinculum-' + U().hoje() + PEP.exportar.FORMATOS[formato].extensao, tipo = PEP.exportar.FORMATOS[formato].tipo;
+      if (formato === 'xlsx') {
+        // Primeira aba: de onde vêm os números (filtro, data, aviso de que não há dados pessoais)
+        var sobre = { nome: 'Sobre', colunas: ['Vinculum · indicadores da clínica-escola'], linhas: [[PEP.telas.descricaoFiltro(u, filtro)],
+          ['Gerado em ' + U().formatarData(U().agora()) + ' por ' + u.nome], ['Dados agregados, sem identificação de pacientes.']] };
+        PEP.exportar.baixar(nome, PEP.exportar.xlsx([sobre].concat(tabelas)), tipo);
+      }
+      if (formato === 'csv') PEP.exportar.baixar(nome, PEP.exportar.csv(titulo, tabelas), tipo);
+      // JSON: o mesmo formato que app.indicadores() devolve no banco, com o filtro e a data
+      if (formato === 'json') PEP.exportar.baixar(nome, PEP.exportar.json({ sistema: 'Vinculum', geradoEm: U().agora(), filtro: { meses: Number(filtro.meses) || null, grupo: filtro.grupo || null },
+        observacao: 'Dados agregados, sem identificação de pacientes.', indicadores: ind }), tipo);
+      PEP.ui.toast('Indicadores exportados: ' + PEP.exportar.FORMATOS[formato].nome.toLowerCase() + '.');
     },
     'limpar-filtro-auditoria': function () { PEP.telas._filtroAuditoria = null; PEP.app.renderizar(); },
 
@@ -948,8 +982,11 @@ window.PEP = PEP;
     'nova-dupla': function (b) {
       var g = repo().porId('grupos', b.getAttribute('data-grupo'));
       if (!g || g.supervisorId !== usuario().id) return negar();
-      var n = R().subgruposDoGrupo(g.id).length + 1;
-      repo().inserir('subgrupos', { grupoId: g.id, nome: 'Dupla/Trio/Quarteto ' + n });
+      // Nome "Dupla N" com o próximo número livre do grupo (antes, "Dupla/Trio/Quarteto N"). "Dupla" é o nome
+      // de sempre da equipe de estagiários, tenha ela 2, 3 ou 4 pessoas; quem está nela aparece ao lado do nome.
+      var usados = R().subgruposDoGrupo(g.id).map(function (s) { var m = /^(?:Dupla|Trio|Quarteto) (\d+)$/.exec(s.nome); return m ? Number(m[1]) : 0; });
+      var n = Math.max.apply(null, [0].concat(usados)) + 1;
+      repo().inserir('subgrupos', { grupoId: g.id, nome: 'Dupla ' + n });
       concluir('Nova dupla, trio ou quarteto criado.', 'Criou dupla/trio', g.id);
     },
     'atribuir-caso': function (b) {
@@ -1519,6 +1556,12 @@ window.PEP = PEP;
   });
   document.addEventListener('change', function (ev) {
     if (ev.target.id === 'f-semcpf') { var cpf = el('f-cpf'); cpf.disabled = ev.target.checked; if (ev.target.checked) cpf.value = ''; }
+    // Indicadores: trocar o período ou o grupo redesenha a tela (com o banco ligado, busca os números de novo)
+    if ((ev.target.id === 'ind-periodo' || ev.target.id === 'ind-grupo') && el('ind-periodo')) {
+      PEP.telas._filtroIndicadores = { meses: el('ind-periodo').value, grupo: el('ind-grupo') ? el('ind-grupo').value : '' };
+      PEP.app.renderizar();
+      if (el(ev.target.id)) el(ev.target.id).focus();   // o foco continua no filtro que a pessoa mexeu
+    }
     // Triagem: os campos de risco e de encaminhamento aparecem só quando se aplicam
     if (ev.target.id === 'tr-risco' && el('tr-risco-detalhes')) el('tr-risco-detalhes').hidden = ev.target.value !== 'risco';
     if (ev.target.id === 'tr-destino' && el('tr-encaminhado-linha')) {

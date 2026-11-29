@@ -178,8 +178,11 @@ PEP.app = (function () {
         function () { PEP.ui.toast('Não foi possível carregar a lista de acessos.'); });
     }
     var precisa = rota.nome === 'indicadores' || (rota.nome === 'painel' && u.perfil === 'direcao');
-    if (!precisa || PEP.telas._indicadoresRemotos) return;
-    ad.indicadores().then(function (ind) { PEP.telas._indicadoresRemotos = ind; renderizar(); },
+    // O painel usa os números sem filtro; a tela Indicadores, o filtro escolhido (cada um guarda a sua chave)
+    var filtro = rota.nome === 'indicadores' ? (PEP.telas._filtroIndicadores || {}) : {};
+    var chave = PEP.telas.chaveFiltro(filtro);
+    if (!precisa || (PEP.telas._indicadoresRemotos && PEP.telas._indicadoresRemotosChave === chave)) return;
+    ad.indicadores(filtro).then(function (ind) { PEP.telas._indicadoresRemotos = ind; PEP.telas._indicadoresRemotosChave = chave; renderizar(); },
       function () { PEP.ui.toast('Não foi possível carregar os indicadores do servidor.'); });
   }
 
