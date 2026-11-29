@@ -13,6 +13,31 @@
 var PEP = window.PEP || {};
 window.PEP = PEP;
 
+// ---------- Contra "clickjacking" ----------
+// Um site malicioso poderia abrir o Vinculum escondido dentro dele (numa moldura, o iframe) e induzir
+// cliques. O jeito certo de proibir é o cabeçalho "frame-ancestors" da CSP, que só vale no cabeçalho HTTP
+// (na <meta> do index.html o navegador ignora) e o GitHub Pages não deixa configurar. Então o próprio
+// site confere: dentro de uma moldura, esconde tudo (CSS: html.emoldurado) e oferece abrir direto.
+// Com o banco em produção, o servidor manda o cabeçalho e isto vira só uma segunda camada.
+(function protegerContraMoldura() {
+  var emoldurado;
+  try { emoldurado = window.top !== window.self; } catch (e) { emoldurado = true; }   // moldura de outro site: nem dá para comparar
+  if (!emoldurado) return;
+  document.documentElement.classList.add('emoldurado');
+  var aviso = document.createElement('div');
+  aviso.className = 'aviso-moldura';
+  var texto = document.createElement('p');
+  texto.textContent = 'Por segurança, o Vinculum não abre dentro de outro site.';
+  var link = document.createElement('a');
+  link.href = window.location.href;   // pelo DOM (textContent/href), nunca montando HTML com o endereço
+  link.target = '_top';
+  link.rel = 'noopener';
+  link.textContent = 'Abrir o Vinculum';
+  aviso.appendChild(texto);
+  aviso.appendChild(link);
+  document.body.appendChild(aviso);
+})();
+
 PEP.seguranca = (function () {
   // ---------- SHA-256 (síncrono, sem depender de https) ----------
   var K = [

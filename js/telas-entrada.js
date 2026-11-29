@@ -67,13 +67,13 @@ PEP.telas = PEP.telas || {};
       '<h2>Contas de demonstração</h2>' +
       '<p class="suave pequeno" style="margin:0">Contas fictícias: toque numa conta e depois em <strong>Entrar</strong>. Senha de todas: <strong>' + esc(meta.senhaDemonstracao || '') + '</strong>.</p>' +
       '<div class="contas-demo">' + contas + '</div>' +
-      '<div class="cartao"><h2>Quer atendimento?</h2><p class="suave">Entre na fila de espera da clínica-escola. Leva 2 minutos.</p>' +
-      '<a class="botao secundario largo" href="#/inscricao">Entrar na fila de espera</a></div>' +
-      '<section class="cartao equipe-projeto" aria-labelledby="titulo-equipe"><h2 id="titulo-equipe">Quem fez o Vinculum</h2>' +
-      '<ul>' + PEP.telas.GRUPO.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
-      '<p class="suave pequeno" style="margin:0">Projeto Integrador de Curso (PIC) · Análise e Desenvolvimento de Sistemas · Faculdade de Ciências Médicas da Santa Casa de São Paulo, 2º semestre de 2026. ' +
-      '<a href="#/sobre">Sobre o projeto</a></p></section>' +
-      '<button class="botao secundario pequeno" data-acao="restaurar">Restaurar dados de demonstração</button></div>';
+      // Minimalismo (29/11): o resto da entrada em linhas discretas, sem um cartão para cada coisa
+      '<div class="entrada-fila"><span><strong>Quer atendimento?</strong> <span class="suave">Leva 2 minutos.</span></span>' +
+      '<a class="botao secundario" href="#/inscricao">Entrar na fila de espera</a></div>' +
+      '<section class="equipe-projeto" aria-labelledby="titulo-equipe"><h2 id="titulo-equipe" class="sr-only">Quem fez o Vinculum</h2>' +
+      '<p class="suave pequeno">Feito por</p><ul>' + PEP.telas.GRUPO.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
+      '<p class="suave pequeno">PIC · Análise e Desenvolvimento de Sistemas · FCMSCSP, 2026 · <a href="#/sobre">Sobre o projeto</a></p></section>' +
+      '<button class="link-discreto" data-acao="restaurar">Restaurar dados de demonstração</button></div>';
   };
 
   // "Esqueci minha senha": tela curta, por perfil. No protótipo não há envio de e-mail: quem cuida

@@ -225,11 +225,13 @@ PEP.ui = (function () {
     var r = el('rodape');
     if (!r || r.innerHTML) return;
     var g = PEP.telas.GRUPO;
-    r.innerHTML = '<div class="rodape-dentro">' + PEP.telas.logoFaculdade(32, true) +
-      '<p class="grupo">Feito por ' + esc(g.slice(0, -1).join(', ') + ' e ' + g.slice(-1)) + ' · Projeto Integrador de Curso, Análise e Desenvolvimento de Sistemas, 2026</p>' +
+    // Rodapé enxuto: marca da Faculdade e quem fez numa linha, os links e o contato do encarregado (LGPD).
+    // Fica sempre no fim da tela (CSS: body em coluna), mesmo quando a página é curta.
+    r.innerHTML = '<div class="rodape-dentro"><div class="rodape-marca">' + PEP.telas.logoFaculdade(28, true) +
+      '<p class="grupo">' + esc(g.slice(0, -1).join(', ') + ' e ' + g.slice(-1)) + ' <span>· PIC · Análise e Desenvolvimento de Sistemas · 2026</span></p></div>' +
       '<nav aria-label="Informações do site"><a href="#/sobre">Sobre o projeto</a><a href="#/privacidade">Privacidade</a>' +
       '<a href="#/termos">Termos de uso</a><a href="#/acessibilidade">Acessibilidade</a><a href="#/regras">Regras e leis</a></nav>' +
-      '<p>Protótipo acadêmico com dados fictícios. Dúvidas sobre seus dados: <a href="#/privacidade#encarregado">fale com o encarregado</a>.</p></div>';
+      '<p class="rodape-nota">Protótipo acadêmico · dados fictícios · <a href="#/privacidade#encarregado">fale com o encarregado</a></p></div>';
   }
 
   function definirTitulo(texto) {

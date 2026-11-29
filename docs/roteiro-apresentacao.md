@@ -5,7 +5,7 @@ Duração sugerida: 12 minutos de site + o diagnóstico de viabilidade nos slide
 ## Antes de começar
 
 1. Abra o site pelo link: https://isaacjesusjj.github.io/prontuario-eletronico/
-2. Na tela de login, clique em **"Restaurar dados de demonstração"** (rodapé). Isso também ajusta as datas: a sessão "de hoje" cai no dia da apresentação.
+2. Na tela de login, clique em **"Restaurar dados de demonstração"** (link discreto no fim da tela). Isso também ajusta as datas: a sessão "de hoje" cai no dia da apresentação.
 3. Navegador em tela cheia, zoom entre 100% e 125%.
 4. Para trocar de perfil, toque no botão da conta (a letra no canto superior direito) → **Sair**. Senha de todas as contas: **demonstracao2026**.
 5. Para mostrar no celular: abra o mesmo link no telefone, ou no computador use a ferramenta de desenvolvedor (F12 → ícone de celular). A navegação fica na barra de baixo.
@@ -100,16 +100,17 @@ Escolha dois ou três, conforme o tempo.
 - **Console (como Bia):** `PEP.regras.podeVerCaso(PEP.estado.usuarioAtual(), PEP.util.porId(PEP.db.casos, 'c04'))` → `false`.
 - **Console (como Ana):** `PEP.db.auditoria[1].acao = 'apaguei'` → **Auditoria** → **Verificar integridade** → "Cadeia quebrada no evento 2".
 - **Console:** `PEP.validar.cpf('123.456.789-00')` → `false`.
-- **Application:** `sessionStorage` tem a sessão (some ao fechar a aba); `localStorage` tem a cópia dos dados.
+- **Application:** `sessionStorage` tem a sessão (some ao fechar a aba). Em `localStorage`, a cópia dos dados (`vinculo-dados-v2`) aparece só como `{"cofre":1,"alg":"AES-GCM-256",...}`: nenhum nome, nenhum texto clínico. A chave fica no IndexedDB (`vinculo-cofre`), e nem o próprio site consegue lê-la.
 
 ## Perguntas prováveis
 
 - **Quais as stacks?** Hoje: HTML, CSS e JavaScript puros no GitHub Pages. Banco: PostgreSQL no Supabase (região São Paulo), com Supabase Auth e Storage. A troca é `js/config-banco.js`.
 - **O banco aguenta?** ~109 MB por ano no cenário atual (2,1 GB em 20 anos, mais 2,9 GB de anexos); ~21 GB em 20 anos no cenário ×10. O pico é de ~47 pessoas ao mesmo tempo. Cabe no plano Pro do Supabase (US$ 25/mês, 8 GB de banco); quem mais cresce é a auditoria (registro de quem abriu cada prontuário). Detalhes em `docs/banco-de-dados.md`.
 - **Por que não MySQL?** Também aguentaria, mas não tem regra de acesso por linha: o sigilo ficaria só no código.
-- **Como provam que funciona?** 497 verificações automáticas no site (79 telas conferidas no teste de acessibilidade), 222 no banco (PostgreSQL de verdade, quase metade tentando burlar as regras) e o validador do JSON. Os três rodam sozinhos no GitHub a cada envio (aba **Actions**).
+- **Como provam que funciona?** 510 verificações automáticas no site (79 telas conferidas no teste de acessibilidade), 222 no banco (PostgreSQL de verdade, quase metade tentando burlar as regras) e o validador do JSON. Os três rodam sozinhos no GitHub a cada envio (aba **Actions**).
 - **E se alguém chamar a API direto?** O banco aplica as mesmas regras (RLS e triggers): a estagiária só recebe as linhas dos casos dela e não consegue, por exemplo, gravar uma evolução já "validada".
 - **E se roubarem a senha?** Com a verificação em duas etapas, a senha sozinha não abre nada, nem no banco. Em produção, ela é obrigatória para a equipe.
+- **E se alguém copiar os dados do navegador?** A cópia guardada no aparelho é cifrada (AES-GCM de 256 bits) com uma chave que não sai do navegador, e uma cópia alterada fora do site não abre. A criptografia protege o que fica guardado, não a tela aberta: quem entra vê só o que o perfil dele pode ver. Com o banco ligado, os dados ficam no Supabase (disco cifrado, tráfego por HTTPS), não no aparelho.
 - **E se o paciente estiver em risco?** O risco é registrado no caso, a supervisão precisa dar ciência, a notificação obrigatória tem órgão e prazo à vista e o plano de segurança fica com o paciente. O sistema não é canal de crise: mostra CVV 188 e SAMU 192.
 - **A técnica vê tudo?** Vê a parte operacional de todos os casos; o conteúdo clínico de um caso que não é da equipe dela só com o motivo registrado, e o paciente vê quem acessou.
 - **E quando o estagiário sai no fim do semestre?** Ele escreve o resumo de transferência, a supervisão valida, e o caso passa para a nova dupla com registro. A dupla anterior perde o acesso na hora; o prontuário continua inteiro.

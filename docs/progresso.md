@@ -1,6 +1,8 @@
 # Progresso do trabalho
 
-**29/11/2026, documentos da banca em dia (branch `claude/vibrant-mendel-bw3ucp`):** o roteiro da apresentação ganhou os passos das sugestões do grupo e do aplicativo no celular, os números atuais dos testes, perguntas sobre aplicativo, notificações e quartetos e o plano B sem internet; o relatório final ganhou os números de hoje, as rodadas de 08/11 a 29/11 (linhas 10 a 15) e o que entrou no JSON; este arquivo, como retomar pela `main`. Nenhuma mudança no site. Testes: site 497 de 497 (as 2 do Libras ao vivo só rodam com acesso ao vlibras.gov.br; sem ele, 495); banco 222 de 222; JSON 0 problemas.
+**29/11/2026, documentos da banca em dia (branch `claude/vibrant-mendel-bw3ucp`, com o `minimalismo-e-seguranca` já juntado):** o roteiro da apresentação ganhou os passos das sugestões do grupo e do aplicativo no celular, a prova ao vivo da cópia cifrada no navegador, os números atuais dos testes, perguntas sobre aplicativo, notificações, quartetos e dados no navegador e o plano B sem internet; o relatório final ganhou os números de hoje, as rodadas de 08/11 a 29/11 (linhas 10 a 16) e o que entrou no JSON; este arquivo, como retomar pela `main`. Nenhuma mudança no site. Testes: site 510 de 510 (as 2 do Libras ao vivo só rodam com acesso ao vlibras.gov.br; sem ele, 508); banco 222 de 222; JSON 0 problemas.
+
+**29/11/2026, minimalismo, rodapé, boas-vindas e segurança (branch `minimalismo-e-seguranca`):** rodapé enxuto e sempre no fim da tela, design mais limpo (cartões, avisos, entrada, tabelas no celular), animação ao abrir o site e ao entrar, teste de segurança (XSS em 26 telas: nada vazou) e criptografia AES-GCM do que fica no navegador, mais proteção contra moldura. Site: 508 de 508; banco: 222 de 222. Sugestão que ficou para o grupo decidir: recolher "Consentimentos" e "Passagem do caso" no Resumo do caso (a tela ainda é longa no celular).
 
 **29/11/2026, jeito de app e animações por navegação:** análise com o Lighthouse, JSON baixado junto com os scripts, "Carregando" com os anéis, animação conforme o tipo de navegação, atalhos e capturas no manifesto, selo no ícone, toque sem atraso e sem "puxar para recarregar" no aplicativo instalado; estudo das notificações no celular em `docs/notificacoes.md`. Site: 495 de 495; banco: 222 de 222.
 
@@ -10,7 +12,7 @@
 
 **29/11/2026, teste do banco corrigido (branch `claude/friendly-faraday-ggkr0r`, juntado à `main` no mesmo dia):** falhava desde 18/11 por causa da data: a sessão `s32` do JSON é de 18/11/2026 ("futura" para a `dataBase` 06/11) e o `migrar_json.py` não deslocava as datas como o site, então em 18/11 ela virou passado e o banco passou a recusar o aviso de falta do paciente. Correção: o `migrar_json.py` anda as datas pela mesma regra de `js/dados.js` (diferença entre hoje, no fuso de São Paulo, e `_meta.dataBase`; a data de nascimento não anda). O resultado é igual ao do site, e o teste passa com a data de hoje e simulando outras (virada do ano às 22h30 de São Paulo, 01/03/2027, 29/02/2028). Consequência: o `dados-demo.sql` sai com as datas do dia em que é gerado (gere no dia de carregar no Supabase; commite só quando o JSON ou a migração mudar).
 
-Última atualização: 29/11/2026 (aplicativo, sugestões do grupo, correção da data do banco e jeito de app, tudo publicado na `main`; depois, os documentos da banca). Antes: 14/11/2026 (revisão técnica e visual sem "cara de IA" publicados na `main`; para voltar ao estado anterior: commit `31bd555`) e 09/11/2026 (etapas A, B, D e os blocos 1 a 4 da etapa E concluídos e publicados). Pausa anterior: 06/11/2026, 22h30.
+Última atualização: 29/11/2026 (aplicativo, sugestões do grupo, correção da data do banco, jeito de app e minimalismo e segurança, tudo publicado na `main`; depois, os documentos da banca, no branch `claude/vibrant-mendel-bw3ucp`). Antes: 14/11/2026 (revisão técnica e visual sem "cara de IA" publicados na `main`; para voltar ao estado anterior: commit `31bd555`) e 09/11/2026 (etapas A, B, D e os blocos 1 a 4 da etapa E concluídos e publicados). Pausa anterior: 06/11/2026, 22h30.
 
 **Publicado em 08/11/2026:** o branch `andamento-06-11` foi juntado à `main`, e o site no ar tem todas as melhorias.
 
@@ -37,7 +39,7 @@ Depois, rode os três testes (comandos no `CLAUDE.md`) antes de mexer em qualque
 | Teste | Comando | Resultado |
 |---|---|---|
 | Validador do JSON | `python ferramentas/validar_json.py` | **0 problemas**. 1 aviso de propósito: a sessão s40 do caso c03 está sem evolução, para mostrar o alerta de 48 h |
-| Site | `python testes/testar_site.py` | **497 de 497** (79 telas conferidas com axe-core, WCAG 2.2 AA). Sem acesso ao vlibras.gov.br, as 2 verificações do Libras ao vivo são puladas e dá 495 |
+| Site | `python testes/testar_site.py` | **510 de 510** (79 telas conferidas com axe-core, WCAG 2.2 AA). Sem acesso ao vlibras.gov.br, as 2 verificações do Libras ao vivo são puladas e dá 508 |
 | Banco | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | **222 de 222** |
 
 Antes deste trabalho eram 154 verificações no site e 56 no banco.

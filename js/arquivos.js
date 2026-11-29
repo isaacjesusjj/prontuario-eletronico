@@ -1,9 +1,9 @@
 /* =========================================================
    arquivos.js — upload real de anexos. O conteúdo do arquivo
    fica no IndexedDB do navegador (o localStorage não aguenta
-   arquivos); o registro do anexo (nome, tipo, tamanho, hash)
-   fica na coleção "anexos". No banco, o conteúdo vai para o
-   Supabase Storage, num bucket privado.
+   arquivos), cifrado com AES-GCM (js/cofre.js); o registro do
+   anexo (nome, tipo, tamanho, hash) fica na coleção "anexos".
+   No banco, o conteúdo vai para o Supabase Storage, num bucket privado.
    ========================================================= */
 var PEP = window.PEP || {};
 window.PEP = PEP;
@@ -50,16 +50,23 @@ PEP.arquivos = (function () {
       if (erro) return { erro: erro };
       var hash = PEP.seguranca.sha256Bytes(bytes);
       var id = casoId + '/' + PEP.util.novoId('arq');
-      var blob = new Blob([bytes], { type: file.type });
       var ad = PEP.repo.adaptador();
-      var gravar = ad.guardarArquivo ? ad.guardarArquivo(blob, id) : operar('readwrite', function (loja) { return loja.put(blob, id); });
+      // No navegador, o arquivo é guardado cifrado: { cofre, tipo, iv, dados } no lugar do arquivo aberto
+      var gravar = ad.guardarArquivo ? ad.guardarArquivo(new Blob([bytes], { type: file.type }), id)
+        : PEP.cofre.cifrarBytes(bytes).then(function (p) {
+          return operar('readwrite', function (loja) { return loja.put({ cofre: 1, tipo: file.type, iv: p.iv, dados: p.dados }, id); });
+        });
       return gravar.then(function () { return { arquivoId: id, hash: hash }; });
     });
   }
 
   function obter(id) {
     var ad = PEP.repo.adaptador();
-    return ad.obterArquivo ? ad.obterArquivo(id) : operar('readonly', function (loja) { return loja.get(id); });
+    if (ad.obterArquivo) return ad.obterArquivo(id);
+    return operar('readonly', function (loja) { return loja.get(id); }).then(function (guardado) {
+      if (!guardado || !guardado.cofre) return guardado;   // anexo antigo (de antes da criptografia) ou inexistente
+      return PEP.cofre.decifrarBytes(guardado).then(function (b) { return new Blob([b], { type: guardado.tipo }); });
+    });
   }
   function limparTudo() { return operar('readwrite', function (loja) { return loja.clear(); }).catch(function () {}); }
 

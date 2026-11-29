@@ -9,6 +9,7 @@
    4) A cor da barra do celular acompanha o alto contraste.
    5) Caixas de texto crescem com o texto (a evolução não fica presa numa caixinha).
    6) Selo no ícone do aplicativo com o número de pendências (sem nome nem conteúdo).
+   7) Tabelas que viram lista no celular (cada dado com o nome da coluna).
    O resto do "jeito de app" fica no manifesto (atalhos no ícone, telas da instalação,
    abrir na janela já aberta) e na seção "Jeito de app" do css/estilo.css.
    ========================================================= */
@@ -99,6 +100,25 @@ PEP.aplicativo = (function () {
     var caixas = document.querySelectorAll('#app textarea');
     for (var i = 0; i < caixas.length; i++) if (caixas[i].value) crescer(caixas[i]);
   }
+  // ---------- 7) Tabelas que viram lista no celular ----------
+  // Cada dado ganha o nome da coluna (data-rotulo): no celular, o CSS mostra a linha como um bloco, com o
+  // nome em cima de cada dado (seção "Tabelas no celular" do css/estilo.css). No computador nada muda.
+  // Fica de fora o calendário do mês (table.mes), que é uma grade de verdade.
+  function rotularTabelas() {
+    var tabelas = document.querySelectorAll('#app table:not(.mes):not(.empilhavel)');
+    for (var t = 0; t < tabelas.length; t++) {
+      var tab = tabelas[t], cab = tab.querySelectorAll('thead th');
+      if (!cab.length) continue;
+      var nomes = Array.prototype.map.call(cab, function (th) { return th.textContent.trim(); });
+      Array.prototype.forEach.call(tab.querySelectorAll('tbody tr'), function (tr) {
+        Array.prototype.forEach.call(tr.children, function (celula, i) {
+          if (celula.tagName === 'TD' && nomes[i] !== undefined) celula.setAttribute('data-rotulo', nomes[i]);
+        });
+      });
+      tab.classList.add('empilhavel');
+    }
+  }
+
   // ---------- 6) Selo no ícone do aplicativo (número de pendências) ----------
   // Com o Vinculum instalado, o ícone mostra quantas coisas esperam a pessoa, como um app nativo:
   // o mesmo primeiro número do painel. Só o número: nunca nome nem conteúdo clínico (o ícone fica
@@ -131,7 +151,7 @@ PEP.aplicativo = (function () {
   window.addEventListener('DOMContentLoaded', function () {
     var app = document.getElementById('app');
     // Depois de cada desenho da tela: caixas de texto do tamanho do texto e o selo do ícone em dia
-    if (app) new MutationObserver(function () { crescerTodas(); atualizarSelo(); }).observe(app, { childList: true });
+    if (app) new MutationObserver(function () { crescerTodas(); rotularTabelas(); atualizarSelo(); }).observe(app, { childList: true });
   });
 
   return { podeInstalar: podeInstalar, instalar: instalar, mostrarConexao: mostrarConexao, contarParaOSelo: contarParaOSelo };

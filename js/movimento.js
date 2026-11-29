@@ -3,6 +3,8 @@
    Regras (para não atrapalhar quem está escrevendo um prontuário):
    - Só anima o que mudou por ação da pessoa: trocar de tela, abrir o menu da conta,
      abrir um "Ver mais" (<details>) e trocar o alto contraste.
+   - Ao abrir o site e ao entrar (login), uma pequena boas-vindas: os anéis do Vinculum giram e se
+     encaixam, o topo e a barra chegam e os blocos do painel sobem em sequência.
    - A animação depende do tipo de navegação: outra tela ou outro paciente, a tela entra inteira;
      outra aba do mesmo caso (ou outra visão da agenda), só o conteúdo; semana ou mês seguinte
      na agenda, o conteúdo desliza do lado certo. Quando a tela é
@@ -75,14 +77,75 @@ PEP.movimento = (function () {
     if (aba) animar(aba, [{ transform: 'scale(.92)' }, { transform: 'none' }], { duration: 260, easing: MOLA });
   }
 
+  // ---------- Entrar no aplicativo (depois do login) ----------
+  // Uma pequena "cerimônia" de boas-vindas: o topo e a barra de navegação chegam, os anéis do Vinculum
+  // giram e se encaixam, os blocos do painel sobem em sequência e os números dão um pulinho.
+  // Telas de antes do aplicativo (entrada, termo, troca de senha provisória, duas etapas):
+  var TELAS_DE_ENTRADA = { '': 1, entrar: 1, 'esqueci-senha': 1, termo: 1, 'trocar-senha': 1, 'configurar-mfa': 1 };
+  function encaixarAneis(aneis, atraso) {
+    if (aneis) animar(aneis, [{ opacity: 0, transform: 'rotate(-160deg) scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: atraso || 0, easing: MOLA, fill: 'backwards' });
+  }
+  function entrarNoApp() {
+    if (!ligado()) return;
+    var topo = document.getElementById('topo'), menu = document.getElementById('menu');
+    if (topo) animar(topo, [{ opacity: 0, transform: 'translateY(-12px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: CURVA });
+    if (menu && menu.children.length) {
+      var largo = window.matchMedia('(min-width: 960px)').matches;   // computador: coluna à esquerda; celular: barra embaixo
+      animar(menu, [{ opacity: 0, transform: largo ? 'translateX(-24px)' : 'translateY(100%)' }, { opacity: 1, transform: 'none' }],
+        { duration: 420, delay: 120, easing: CURVA, fill: 'backwards' });
+    }
+    encaixarAneis(document.querySelector('.marca-topo .aneis'), 150);
+    lista('#app > *').slice(0, 8).forEach(function (bloco, n) {
+      animar(bloco, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 180 + n * 60, easing: CURVA, fill: 'backwards' });
+    });
+    lista('#app .numeros strong').forEach(function (numero, n) {
+      animar(numero, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 320 + n * 80, easing: MOLA, fill: 'backwards' });
+    });
+    lista('#app .grafico-pilha').forEach(function (coluna, n) {
+      animar(coluna, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 520, delay: 450 + n * 45, easing: CURVA, fill: 'backwards' });
+    });
+  }
+  // A tela de entrada: os anéis grandes giram e se encaixam, a faixa verde e o cartão do login sobem
+  function abrirEntrada() {
+    if (!ligado()) return;
+    encaixarAneis(document.querySelector('.faixa-entrada .marca-grande .aneis'), 0);
+    lista('.faixa-entrada > *').concat(lista('#app .entrada > *').slice(0, 5)).forEach(function (bloco, n) {
+      animar(bloco, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 80 + n * 55, easing: CURVA, fill: 'backwards' });
+    });
+  }
+
   // O inicio.js desenha a tela nova no "hashchange"; o requestAnimationFrame espera o desenho terminar.
   // Mesma tela = mesma rota e mesmo registro (o caso c01 nas suas abas) ou a agenda em qualquer visão.
-  // Outro paciente ou outra tela: a entrada completa.
+  // Outro paciente ou outra tela: a entrada completa. Da entrada para dentro do aplicativo: as boas-vindas.
   window.addEventListener('hashchange', function (ev) {
     var antes = partes(ev.oldURL), depois = partes(ev.newURL);
     var mesmaTela = antes[0] === depois[0] && (antes[1] === depois[1] || depois[0] === 'agenda');
-    window.requestAnimationFrame(function () { if (mesmaTela) outraParte(antes, depois); else entrarNaTela(); });
+    var entrou = TELAS_DE_ENTRADA[antes[0]] && !TELAS_DE_ENTRADA[depois[0]];
+    window.requestAnimationFrame(function () {
+      if (entrou) entrarNoApp();
+      else if (depois[0] === 'entrar' && antes[0] !== 'entrar') abrirEntrada();   // saiu da conta
+      else if (mesmaTela) outraParte(antes, depois);
+      else entrarNaTela();
+    });
   });
+
+  // ---------- Primeira tela, depois do "Carregando" ----------
+  // Quando o site abre, o "Carregando" (anéis pulsando) dá lugar à primeira tela: a entrada, com os anéis
+  // se encaixando, ou, se a sessão continua aberta, as boas-vindas do aplicativo.
+  (function primeiraTela() {
+    var app = document.getElementById('app');
+    if (!app || !window.MutationObserver) return;
+    var vigia = new MutationObserver(function () {
+      if (app.querySelector('.carregando')) return;
+      vigia.disconnect();
+      window.requestAnimationFrame(function () {
+        var logado = false;
+        try { logado = !!PEP.estado.usuarioAtual(); } catch (e) { logado = false; }
+        if (logado && !TELAS_DE_ENTRADA[document.body.getAttribute('data-tela') || '']) entrarNoApp(); else abrirEntrada();
+      });
+    });
+    vigia.observe(app, { childList: true });
+  })();
 
   // ---------- Menu da conta ----------
   // Ao abrir, desce do botão. Envolve a função do ui.js (ela continua fazendo tudo o que fazia).

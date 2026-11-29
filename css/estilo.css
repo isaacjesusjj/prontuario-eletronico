@@ -76,7 +76,7 @@ body {
 a { color: var(--verde); text-underline-offset: 3px; }
 h1, h2, h3 { font-weight: 700; line-height: 1.25; margin: 0 0 .6rem; color: var(--texto); letter-spacing: -.012em; }
 h1 { font-size: 1.6rem; letter-spacing: -.02em; }
-h2 { font-size: 1.12rem; }
+h2 { font-size: 1.06rem; }
 h3 { font-size: 1rem; }
 p { margin: 0 0 .75rem; }
 img { max-width: 100%; height: auto; }
@@ -224,27 +224,41 @@ body.com-barra { padding-bottom: calc(var(--barra-altura) + env(safe-area-inset-
   h1 { font-size: 1.85rem; }
 }
 
-/* ---------- Rodapé (verde-escuro, com o logotipo branco da Faculdade e o grupo) ---------- */
-.rodape { background: var(--verde-rodape); color: #cfe5d7; padding: 1.4rem 1rem 1.5rem; font-size: .88rem; }
+/* ---------- Rodapé: enxuto e sempre no fim da tela ----------
+   O corpo da página é uma coluna: o conteúdo (.layout) cresce e empurra o rodapé para o fim, mesmo
+   quando a página é curta (antes o rodapé ficava no meio da tela, com uma faixa vazia embaixo). */
+body { display: flex; flex-direction: column; }
+body > .layout { flex: 1 0 auto; }
+.rodape { flex-shrink: 0; background: var(--verde-rodape); color: #cfe5d7; padding: 1rem var(--pad-lado) 1.1rem; font-size: .82rem; line-height: 1.45; }
 .rodape a { color: #fff; }
 .conteudo > .logo-inst { margin: 0 0 1rem; }
-.rodape-dentro { max-width: 1100px; margin: 0 auto; display: grid; gap: .9rem; }
-.rodape nav { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; }
-.rodape nav a { font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; }
+.rodape-dentro { max-width: 1100px; margin: 0 auto; display: grid; gap: .5rem; }
+.rodape-marca { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.rodape-marca .logo-inst { height: 28px; }
+.rodape nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.rodape nav a { font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; text-decoration: none; }
+.rodape nav a:hover { text-decoration: underline; }
 .rodape p { margin: 0; }
-.rodape .grupo { color: #fff; }
+.rodape .grupo { color: #fff; font-weight: 600; }
+.rodape .grupo span { color: #cfe5d7; font-weight: 400; }
+.rodape-nota { color: #b9d6c4; }
+@media (min-width: 960px) {
+  .rodape-dentro { grid-template-columns: auto 1fr; align-items: center; column-gap: 2rem; }
+  .rodape nav { justify-content: flex-end; }
+  .rodape-nota { grid-column: 1 / -1; }
+}
 .logo-inst { display: block; height: 32px; width: auto; }
 
 /* ---------- Componentes ---------- */
 .cartao {
   background: var(--superficie);
-  border: 1px solid var(--borda);
+  border: 1px solid transparent;   /* minimalismo: sem contorno; a sombra leve separa do fundo (no alto contraste, contorno branco) */
   border-radius: var(--raio);
-  box-shadow: var(--sombra);
-  padding: 1rem 1.1rem;
-  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(16, 40, 28, .07);
+  padding: 1.1rem 1.15rem;
+  margin-bottom: 1.15rem;
 }
-@media (min-width: 600px) { .cartao { padding: 1.2rem 1.35rem; } }
+@media (min-width: 600px) { .cartao { padding: 1.3rem 1.45rem; } }
 .cartao > h2:first-child, .cartao > h3:first-child { margin-top: 0; }
 .grade { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
 .grade-2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
@@ -255,7 +269,7 @@ body.com-barra { padding-bottom: calc(var(--barra-altura) + env(safe-area-inset-
 .suave { color: var(--texto-suave); }
 .pequeno { font-size: .86rem; }
 .vazio { color: var(--texto-suave); padding: .4rem 0; margin: 0; }
-.subtitulo { color: var(--texto-suave); margin: -.3rem 0 1rem; }
+.subtitulo { color: var(--texto-suave); margin: -.3rem 0 1.15rem; font-size: .95rem; }
 .voltar { display: inline-flex; align-items: center; gap: .2rem; min-height: 32px; font-weight: 600; text-decoration: none; font-size: .92rem; }
 
 /* Números em destaque: uma linha só, com divisórias (no celular cabe tudo sem rolar) */
@@ -305,10 +319,11 @@ a.etiqueta { display: inline-flex; align-items: center; min-height: 28px; paddin
 .etiqueta.perigo { background: var(--perigo-fundo); color: var(--perigo); }
 
 .aviso {
-  border-radius: var(--raio);
-  padding: .8rem 1rem;
+  border-radius: var(--raio-pequeno);
+  padding: .75rem 1rem;
   margin-bottom: 1rem;
-  border: 1px solid;
+  border: 0 solid;
+  border-left-width: 4px;   /* minimalismo: só uma faixa de cor marca o tipo do aviso */
 }
 .aviso.info { background: var(--info-fundo); border-color: var(--info-borda); color: #1f3a5e; }
 .aviso.alerta { background: var(--alerta-fundo); border-color: var(--alerta-borda); color: #5e3a00; }
@@ -429,10 +444,17 @@ tbody tr:hover td { background: #f8faf9; }
 .faixa-entrada .logo-inst { height: 32px; }
 .faixa-entrada + .entrada > :first-child { position: relative; margin-top: -2.4rem; }
 .link-senha { display: inline-flex; align-items: center; min-height: 32px; font-size: .9rem; font-weight: 600; margin-top: .2rem; }
-.equipe-projeto ul { list-style: none; margin: .2rem 0 .6rem; padding: 0; }
-.equipe-projeto li { padding: .3rem 0; font-weight: 600; }
-.equipe-projeto li + li { border-top: 1px solid var(--borda); }
-.descricao-aba { margin: -.4rem 0 1.1rem; color: var(--texto-suave); font-size: .92rem; }
+/* Entrada (minimalismo): fila de espera numa linha, quem fez numa linha discreta, restaurar como link */
+.entrada-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem;
+  padding: 1rem 0; margin: .4rem 0; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
+.equipe-projeto { text-align: center; margin: 1.2rem 0 .4rem; }
+.equipe-projeto p { margin: 0; }
+.equipe-projeto ul { list-style: none; margin: .15rem 0 .25rem; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .9rem; }
+.equipe-projeto li { font-weight: 600; font-size: .92rem; }
+.link-discreto { display: block; margin: .6rem auto 0; min-height: 32px; padding: 0 .4rem; background: none; border: 0; font: inherit; font-size: .84rem;
+  color: var(--texto-suave); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-discreto:hover { color: var(--verde-escuro); }
+.descricao-aba { margin: -.4rem 0 1.1rem; color: var(--texto-suave); font-size: .88rem; }
 .lista-mais .descricao { display: block; font-size: .84rem; color: var(--texto-suave); font-weight: 400; margin-top: .1rem; }
 .contas-demo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0 1rem; }
 .perfil-cartao {
@@ -471,7 +493,7 @@ body.com-barra .toast { bottom: calc(var(--barra-altura) + env(safe-area-inset-b
 /* ---------- Impressão (PDF do prontuário) ---------- */
 @media print {
   .faixa-aviso, .topo, .menu, .toast, .nao-imprimir, .rodape, .pular, .aviso-sessao, .aviso-conexao { display: none !important; }
-  body, body.com-barra { background: #fff; padding: 0; }
+  body, body.com-barra { background: #fff; padding: 0; display: block; }
   .layout { display: block; }
   .conteudo { padding: 0; max-width: none; }
   .cartao { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
@@ -699,6 +721,8 @@ html.contraste input, html.contraste select, html.contraste textarea { backgroun
 html.contraste .etiqueta, html.contraste .mini, html.contraste .contador { background: #000 !important; color: #fff !important; border: 1px solid #fff !important; }
 html.contraste .seletor a.ativo, html.contraste .abas a.ativa, html.contraste .item-conta[aria-pressed="true"] .estado { background: #ffeb3b; color: #000; }
 html.contraste .aviso { background: #000; color: #fff; border-color: #fff; }
+html.contraste .aviso { border-width: 1px 1px 1px 4px; }   /* minimalismo: no alto contraste, o contorno inteiro volta */
+html.contraste .cartao { border-color: #fff; box-shadow: none; }
 /* Quadros de destaque têm fundo claro fixo: no alto contraste ficavam com letra branca em fundo claro */
 html.contraste .destaque-alerta, html.contraste .destaque-sucesso { background: #000; border-color: #ffeb3b; }
 html.contraste .barra > span { background: #ffeb3b; }
@@ -725,6 +749,25 @@ html.contraste .dialogo::backdrop { background: rgba(0, 0, 0, .8); }
 }
 .aviso-conexao[hidden] { display: none; }
 html.contraste .aviso-conexao { background: #000; color: #ffeb3b; border-bottom: 1px solid #ffeb3b; }
+
+/* ---------- Tabelas no celular: cada linha vira um bloco (js/aplicativo.js põe o nome da coluna em cada dado) ----------
+   Antes, as tabelas espremiam três ou quatro colunas em 360 px e o texto quebrava palavra por palavra.
+   O cabeçalho continua no código (leitor de tela) e cada dado mostra o nome da coluna em cima. */
+@media (max-width: 599px) {
+  table.empilhavel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.empilhavel, table.empilhavel tbody, table.empilhavel tr, table.empilhavel td, table.empilhavel tbody th { display: block; width: 100%; }
+  table.empilhavel { min-width: 0; }
+  table.empilhavel tr { padding: .65rem 0; border-bottom: 1px solid var(--borda); }
+  table.empilhavel tr:last-child { border-bottom: 0; }
+  table.empilhavel td, table.empilhavel tbody th { border: 0; padding: .12rem 0; }
+  table.empilhavel tbody th { font-size: 1rem; }
+  table.empilhavel td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: .76rem; font-weight: 600; color: var(--texto-suave); }
+  table.empilhavel td[data-rotulo=""]::before { content: none; }
+}
+
+/* ---------- Contra "clickjacking" (js/seguranca.js): dentro da moldura de outro site, só o aviso aparece ---------- */
+html.emoldurado body > *:not(.aviso-moldura) { display: none !important; }
+.aviso-moldura { max-width: 26rem; margin: 3rem auto; padding: 1.2rem; text-align: center; }
 
 /* ---------- Jeito de app (toque e rolagem) ----------
    - Toque sem o atraso do "toque duplo para dar zoom" (o zoom com dois dedos continua: WCAG 1.4.4)

@@ -48,6 +48,8 @@ Operador: provedor do banco em nuvem (Supabase, região São Paulo), sob contrat
 | Arquivo malicioso nos anexos | Baixa | Médio | Só PDF/JPG/PNG até 2 MB, conferindo o conteúdo; bucket privado | Baixo |
 | Perda de dados | Baixa | Alto | Plano Pro com backup diário (7 dias) + exportação periódica; teste de restauração | Baixo |
 | Texto clínico ir para o tradutor de Libras | Baixa | Médio | VLibras só carrega quando a pessoa pede; aviso na hora e na declaração de acessibilidade para não traduzir texto do prontuário; estatístico de uso do VLibras bloqueado pela CSP | Baixo |
+| Dado guardado no navegador lido fora do site (ferramentas do navegador, cópia da pasta do perfil) | Baixa | Alto | Cópia de trabalho e anexos cifrados com AES-GCM de 256 bits; chave não exportável, uma por navegador; dado adulterado não decifra (`js/cofre.js`). Com o banco ligado, os dados ficam no Supabase (disco cifrado, HTTPS) | Baixo |
+| Site aberto escondido dentro de outro (clickjacking) | Baixa | Médio | Dentro de uma moldura, o Vinculum esconde tudo e só oferece abrir direto (`js/seguranca.js`); em produção, também o cabeçalho `frame-ancestors` | Baixo |
 | Adulteração da auditoria | Baixa | Alto | Cadeia de hash; tabela só de inserção; verificação no banco e na tela | Baixo |
 
 **Conclusão:** com as medidas acima e a ativação do MFA obrigatório para a equipe e do backup no plano de produção, o risco residual é aceitável para iniciar um piloto com dados reais, após aprovação da coordenação, do encarregado e do jurídico.

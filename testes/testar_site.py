@@ -139,15 +139,20 @@ class Sessao:
         if not self.p.evaluate("typeof window.axe !== 'undefined'"):
             self.p.add_script_tag(path=str(AXE))
         opcoes = {"runOnly": {"type": "rule", "values": regras}} if regras else {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
-        # Confere a tela parada, como a pessoa lê: espera as animações de entrada (js/movimento.js) terminarem.
-        # No meio delas o texto ainda está esmaecendo, e o axe-core mediria um contraste que ninguém lê.
-        # (animação sem fim, como um "carregando" girando, fica de fora para o teste não esperar para sempre)
-        self.p.evaluate("""() => Promise.all(document.getAnimations()
-            .filter(a => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
-            .map(a => a.finished.catch(() => null)))""")
+        # Confere a tela parada e do começo: espera as animações (js/movimento.js) terminarem e volta ao topo.
+        # No meio de uma animação o texto ainda está esmaecendo (contraste que ninguém lê), e com a página rolada
+        # o axe-core acusa como "coberto" o que só passou por baixo do topo fixo naquele instante.
+        self.esperar_animacoes()
+        self.p.evaluate("() => window.scrollTo(0, 0)")
         violacoes = self.p.evaluate("async (o) => (await axe.run(document, o)).violations.map(v => v.id + ' (' + v.nodes.length + '): ' + v.nodes[0].target.join(' '))", opcoes)
         axe_resumo.append((self.grupo, nome, violacoes))
         conferir("Acessibilidade", f"{self.grupo} · {nome}: sem violações WCAG A/AA", not violacoes, "; ".join(violacoes)[:300])
+
+    def esperar_animacoes(self):
+        # Espera as animações em andamento terminarem (as sem fim, como um "carregando" girando, ficam de fora)
+        self.p.evaluate("""() => Promise.all(document.getAnimations()
+            .filter(a => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
+            .map(a => a.finished.catch(() => null)))""")
 
     def fechar(self):
         self.ctx.close()
@@ -745,6 +750,7 @@ def navegacao_e_identidade(nav, base):
     s.p.keyboard.press("Escape")
     s.p.keyboard.press("Escape")
     s.entrar("bia.estagiaria")
+    s.esperar_animacoes()   # a barra chega subindo nas boas-vindas do login: mede depois que ela parou
     barra = s.p.locator("#menu")
     conferir("Celular", "barra de navegação fixa embaixo, com 4 itens e o atual marcado (aria-current)",
              barra.evaluate("m => getComputedStyle(m).position") == "fixed" and barra.evaluate("m => Math.round(m.getBoundingClientRect().bottom) === window.innerHeight")
@@ -2052,6 +2058,102 @@ def regras_nas_acoes(nav, base):
     s.fechar()
 
 
+def seguranca_e_criptografia(nav, base):
+    # Revisão de segurança de 29/11: dados do navegador cifrados (AES-GCM), proteção contra moldura
+    # (clickjacking) e varredura de XSS em todas as telas, com dados maliciosos em todos os campos de texto
+    s = Sessao(nav, base, "Segurança")
+    s.entrar("bia.estagiaria")
+    s.p.wait_for_timeout(300)
+    bruto = s.js("localStorage.getItem('vinculo-dados-v2')") or ""
+    evolucao = next(e["texto"] for e in DADOS["evolucoes"] if len(e.get("texto", "")) > 40)
+    conferir("Criptografia", "a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto",
+             bruto.startswith('{"cofre":1,"alg":"AES-GCM-256"') and "Paciente Exemplo" not in bruto and evolucao[:30] not in bruto, bruto[:60])
+    chave = s.js("() => PEP.cofre.chave().then(k => ({ extraivel: k.extractable, alg: k.algorithm.name, bits: k.algorithm.length }))")
+    exportar = s.js("() => PEP.cofre.chave().then(k => crypto.subtle.exportKey('raw', k)).then(() => 'exportou', e => 'recusado')")
+    conferir("Criptografia", "a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave)",
+             chave == {"extraivel": False, "alg": "AES-GCM", "bits": 256} and exportar == "recusado", f"{chave} {exportar}")
+    s.js("() => { PEP.db.lembretes.push({ id: 'lembrete-teste-cofre', casoId: 'c01' }); return PEP.estado.salvar(); }")
+    s.p.reload()
+    s.p.wait_for_selector("#app h1")
+    conferir("Criptografia", "o que foi gravado volta igual depois de recarregar (decifra certo)", s.js("PEP.db.lembretes.some(l => l.id === 'lembrete-teste-cofre')"))
+    iv1 = s.js("JSON.parse(localStorage.getItem('vinculo-dados-v2')).iv")
+    s.js("() => PEP.estado.salvar()")
+    conferir("Criptografia", "cada gravação usa um vetor de inicialização (IV) novo", s.js("JSON.parse(localStorage.getItem('vinculo-dados-v2')).iv") != iv1)
+    # Cópia antiga em texto aberto (de antes da criptografia): é lida e regravada cifrada
+    s.js("() => localStorage.setItem('vinculo-dados-v2', JSON.stringify(PEP.db))")
+    s.p.reload()
+    s.p.wait_for_selector("#app h1")
+    s.p.wait_for_timeout(300)
+    conferir("Criptografia", "cópia antiga em texto aberto é aproveitada e regravada cifrada",
+             s.js("PEP.db.lembretes.some(l => l.id === 'lembrete-teste-cofre')") and (s.js("localStorage.getItem('vinculo-dados-v2')") or "").startswith('{"cofre":1'))
+    # Anexo cifrado no IndexedDB, devolvido igual
+    s.ir("#/caso/c01/documentos")
+    conteudo = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF segredo-do-anexo"
+    s.p.set_input_files("#ax-arquivo", files=[{"name": "teste cofre.pdf", "mimeType": "application/pdf", "buffer": conteudo}])
+    s.p.fill("#ax-desc", "Anexo de teste da criptografia")
+    s.clicar('[data-acao="anexar"]')
+    s.p.wait_for_timeout(600)
+    anexo = s.js("PEP.db.anexos[PEP.db.anexos.length - 1]")
+    guardado = s.js("""(id) => new Promise(ok => { const r = indexedDB.open('vinculo-arquivos', 1); r.onsuccess = () => {
+        const g = r.result.transaction('arquivos').objectStore('arquivos').get(id);
+        g.onsuccess = () => { const v = g.result; ok({ cofre: v && v.cofre, aberto: v && v.dados ? new TextDecoder('latin1').decode(v.dados).includes('segredo-do-anexo') : true }); }; }; })""", anexo["arquivoId"])
+    devolvido = s.js("(id) => PEP.arquivos.obter(id).then(b => b.arrayBuffer()).then(a => PEP.seguranca.sha256Bytes(new Uint8Array(a)))", anexo["arquivoId"])
+    conferir("Criptografia", "anexo guardado cifrado no navegador e devolvido igual (mesmo hash SHA-256)",
+             guardado == {"cofre": 1, "aberto": False} and devolvido == anexo["hash"], f"{guardado} {devolvido == anexo['hash']}")
+    # Adulteração: AES-GCM confere a integridade; o site descarta a cópia e recomeça, sem quebrar
+    s.js("""() => { const p = JSON.parse(localStorage.getItem('vinculo-dados-v2'));
+        p.dados = p.dados.slice(0, 10) + (p.dados[10] === 'A' ? 'B' : 'A') + p.dados.slice(11); localStorage.setItem('vinculo-dados-v2', JSON.stringify(p)); }""")
+    s.p.reload()
+    s.p.wait_for_selector("#app h1")
+    conferir("Criptografia", "cópia adulterada fora do site não decifra: o site recomeça com os dados de demonstração",
+             not s.js("PEP.db.lembretes.some(l => l.id === 'lembrete-teste-cofre')") and s.js("PEP.db.usuarios.length") == len(DADOS["usuarios"]))
+    s.fechar()
+
+    # ---------- Clickjacking: o Vinculum não abre dentro da moldura de outro site ----------
+    s = Sessao(nav, base, "Segurança")
+    s.p.goto(base + "#/entrar")
+    s.p.set_content(f'<iframe id="m" src="{base}#/entrar" style="width:400px;height:500px"></iframe>')
+    s.p.wait_for_timeout(1500)
+    moldura = s.p.frame_locator("#m")
+    conferir("Segurança", "dentro de uma moldura (iframe), o site esconde tudo e só oferece abrir direto (contra clickjacking)",
+             moldura.locator(".aviso-moldura a").count() == 1 and not moldura.locator("#lg-usuario").is_visible() and moldura.locator(".aviso-moldura a").get_attribute("target") == "_top")
+    s.fechar()
+
+    # ---------- XSS: texto malicioso em todos os campos de texto, em todas as telas ----------
+    # (a CSP já bloqueia script embutido; aqui se confere a outra camada: todo texto passa por PEP.util.esc)
+    VENENO = """() => {
+      const P = ' <img src=x data-xss="1">"><svg data-xss="1"></svg>';
+      const campos = ['nome', 'nomeSocial', 'resumo', 'texto', 'comentarioSupervisor', 'demanda', 'objetivos', 'queixa', 'sintomas',
+                      'descricao', 'titulo', 'conteudo', 'destinatario', 'responsavelNome', 'emergenciaNome', 'encerramentoNota', 'registro'];
+      Object.keys(PEP.db).forEach(c => Array.isArray(PEP.db[c]) && c !== 'usuarios' && c !== 'auditoria' && PEP.db[c].forEach(o =>
+        campos.forEach(k => { if (typeof o[k] === 'string') o[k] += P; })));
+      PEP.app.renderizar();
+    }"""
+    rotas = {
+        "ana.tecnica": ["#/painel", "#/fila", "#/triagem/i01", "#/casos", "#/caso/c01", "#/caso/c01/evolucoes", "#/caso/c01/risco", "#/caso/c01/documentos", "#/paciente/p01", "#/auditoria", "#/solicitacoes"],
+        "bia.estagiaria": ["#/painel", "#/casos", "#/caso/c01/resumo", "#/caso/c01/evolucoes", "#/caso/c01/sessoes", "#/caso/c01/supervisao", "#/agenda"],
+        "helena.supervisora": ["#/painel", "#/supervisao", "#/caso/c01/evolucoes", "#/alocacao"],
+        "paciente01": ["#/painel", "#/meu-prontuario", "#/meus-dados", "#/agenda"],
+    }
+    injetados, telas, viu_texto = [], 0, False
+    for login, lista in rotas.items():
+        s = Sessao(nav, base, "Segurança")
+        s.entrar(login)
+        if login == "ana.tecnica":
+            s.justificar("c01")
+        s.js(VENENO)
+        for rota in lista:
+            s.ir(rota)
+            telas += 1
+            n = s.js("document.querySelectorAll('[data-xss]').length")
+            if n:
+                injetados.append(f"{login} {rota}: {n}")
+            viu_texto = viu_texto or 'data-xss="1"' in s.p.locator("#app").inner_text()
+        s.fechar()
+    conferir("Segurança", f"nenhum texto malicioso vira HTML em {telas} telas de 4 perfis (todo texto é escapado)", not injetados, "; ".join(injetados)[:250])
+    conferir("Segurança", "o texto malicioso aparece como texto comum na tela (escapado, não apagado)", viu_texto)
+
+
 def jeito_de_app(nav, base):
     # Melhorias de 29/11: JSON baixado mais cedo, "Carregando", animação por tipo de navegação,
     # atalhos e capturas no manifesto, toque sem atraso e selo no ícone
@@ -2071,6 +2173,9 @@ def jeito_de_app(nav, base):
              s.p.is_visible("#app .carregando") and "Carregando" in s.p.inner_text("#app") and s.p.get_attribute("#app .carregando", "role") == "status")
     s.p.wait_for_selector("#app h1")
     conferir("Jeito de app", "quando a tela chega, o \"Carregando\" some", s.p.locator("#app .carregando").count() == 0)
+    conferir("Movimento", "ao abrir o site, os anéis do Vinculum giram e se encaixam e o cartão da entrada sobe",
+             s.js("() => document.getAnimations().some(a => a.effect.target.closest && a.effect.target.closest('.marca-grande'))")
+             and s.js("() => document.getAnimations().some(a => a.effect.target.closest && a.effect.target.closest('.entrada'))"))
     conferir("Jeito de app", "o JSON é baixado uma vez só ao abrir o site (o download começa junto com os scripts)", len(pedidos) == 1, str(len(pedidos)))
     s.ctx.unroute("**/dados/dados-iniciais.json")
     conferir("Jeito de app", "botões e links sem o atraso do toque duplo (touch-action: manipulation)",
@@ -2078,6 +2183,10 @@ def jeito_de_app(nav, base):
 
     # ---------- Animação conforme a navegação ----------
     s.entrar("bia.estagiaria")
+    alvos = s.js("""() => document.getAnimations().filter(a => a.constructor.name === 'Animation').map(a => {
+        const e = a.effect.target; return e.id || (e.closest('.marca-topo') ? 'aneis-do-topo' : '') || (e.closest('.numeros') ? 'numero' : ''); })""")
+    conferir("Movimento", "ao entrar (login), as boas-vindas: o topo e a barra chegam, os anéis giram e os números do painel dão um pulinho",
+             all(x in alvos for x in ["topo", "menu", "aneis-do-topo", "numero"]), str(sorted(set(alvos)))[:200])
     s.ir("#/caso/c01/resumo")
     s.p.wait_for_timeout(600)
     s.js("() => { location.hash = '#/caso/c01/sessoes'; }")
@@ -2394,6 +2503,7 @@ def aplicativo_e_movimento(nav, base):
     # "Reduzir movimento" ligado no aparelho: nada anima, e o menu mostra o estado certo
     s = Sessao(nav, base, "Movimento", reduced_motion="reduce")
     s.entrar("bia.estagiaria")
+    conferir("Movimento", "com \"reduzir movimento\" ligado no aparelho, entrar (login) não anima", s.js(ANIMACOES) == 0)
     s.js("() => { location.hash = '#/agenda'; }")
     s.p.wait_for_timeout(40)
     conferir("Movimento", "com \"reduzir movimento\" ligado no aparelho, trocar de tela não anima", s.js(ANIMACOES) == 0)
@@ -2415,7 +2525,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

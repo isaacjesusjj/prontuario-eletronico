@@ -6,7 +6,7 @@ Este relatório resume o que mudou no prontuário, por quê, como mostrar na ban
 
 ## Onde está o trabalho
 
-- **Tudo publicado na `main`**, que publica o site: https://isaacjesusjj.github.io/prontuario-eletronico/. As linhas 1 a 9 da tabela abaixo foram feitas no branch `andamento-06-11` (juntado em 08/11/2026); as linhas 10 a 15 são as rodadas seguintes, até 29/11/2026, cada uma com uma seção no `README.md`.
+- **Tudo publicado na `main`**, que publica o site: https://isaacjesusjj.github.io/prontuario-eletronico/. As linhas 1 a 9 da tabela abaixo foram feitas no branch `andamento-06-11` (juntado em 08/11/2026); as linhas 10 a 16 são as rodadas seguintes, até 29/11/2026, cada uma com uma seção no `README.md`.
 - Quem já tinha aberto o site recebe os dados novos sozinho (a versão do JSON mudou). Se algo parecer estranho, use "Restaurar dados de demonstração" na tela de entrada.
 - Para rodar no computador: `python -m http.server 8000` na pasta do projeto (detalhes no `CLAUDE.md`).
 
@@ -14,13 +14,13 @@ Este relatório resume o que mudou no prontuário, por quê, como mostrar na ban
 
 | | Antes (06/11) | 08/11 | Agora (29/11) |
 |---|---|---|---|
-| Verificações automáticas do site | 154 | 287 | **497** |
+| Verificações automáticas do site | 154 | 287 | **510** |
 | Telas conferidas no teste de acessibilidade (WCAG 2.2 AA) | 45 | 59 | **79** |
 | Verificações do banco (PostgreSQL de verdade) | 56 | 150 | **222**, quase metade tentando burlar as regras |
 | Tabelas do banco | 25 | 30 | **32** |
 | Problemas no validador do JSON | 0 | 0 | **0** |
 
-As 497 do site contam as 2 verificações do Libras ao vivo, que só rodam quando o computador alcança o site do VLibras (no GitHub Actions, rodam); sem ele, são 495.
+As 510 do site contam as 2 verificações do Libras ao vivo, que só rodam quando o computador alcança o site do VLibras (no GitHub Actions, rodam); sem ele, são 508.
 
 ## O que mudou, na ordem problema → o que fizemos → como mostrar
 
@@ -41,6 +41,7 @@ As 497 do site contam as 2 verificações do Libras ao vivo, que só rodam quand
 | 13 | Algumas ações conferiam quem pedia, mas não em que estado o caso estava (por exemplo, encerrar por abandono sem as faltas ou trocar a dupla sem a passagem), e podiam ser chamadas pelo console | Revisão técnica independente: 54 achados, todos os defeitos corrigidos com teste; as ações repetem as condições da tela, e o banco ganhou os gatilhos que faltavam | "Provas ao vivo (F12)"; relatório em [`revisao-tecnica.md`](revisao-tecnica.md) |
 | 14 | No celular, o Vinculum abria sempre pelo navegador e não abria sem internet | Instala na tela inicial como aplicativo e abre sem internet (a cópia guarda só os arquivos do próprio site); o ícone mostra o número de pendências; animações curtas, com "Reduzir movimento" | Passo 9: Aplicativo no celular |
 | 15 | A supervisão só via quem a direção já tinha posto no grupo; a técnica não tinha como cadastrar quem chegava sem passar pela fila, e no celular a busca dela ficava escondida em "Mais" | Sugestões do grupo: a supervisão também cadastra estudantes e monta duplas vendo todos (até quarteto); a técnica cadastra fora da fila pela mesma triagem e localiza o paciente pelo painel | Passo 9: Sugestões do grupo |
+| 16 | A cópia de trabalho com os prontuários e os anexos ficava em texto aberto no navegador; o site podia ser aberto dentro de uma moldura de outro site; no celular, ainda havia contorno demais e tabelas largas | A cópia e os anexos são cifrados com AES-GCM de 256 bits (chave que não sai do navegador, vetor novo a cada gravação, cópia adulterada não abre); dentro de uma moldura, o site se esconde; teste com texto malicioso em todos os campos (26 telas de 4 perfis: nada virou HTML); visual mais limpo, rodapé sempre no fim da tela e tabelas que viram lista no celular | "Provas ao vivo (F12)": Application |
 
 As mensagens dos commits no GitHub explicam cada mudança em detalhe e servem de cola para as perguntas.
 
@@ -90,6 +91,7 @@ Nada disso impede a apresentação, mas precisa ser confirmado antes de uso com 
 Diga isso na banca antes que perguntem: mostra maturidade.
 
 - **O modo de hoje (dados no navegador) é protótipo e não serve para dados reais.** Para uso de verdade, é preciso ligar o Supabase (passo a passo em [`../banco/README.md`](../banco/README.md)).
+- A cópia guardada no navegador é cifrada, mas isso protege o dado guardado, não a tela aberta (quem está logado vê o que o perfil dele pode ver). Não muda o item acima: dado real, só com o banco ligado.
 - O banco foi testado num PostgreSQL de verdade (PGlite), e o adaptador, contra um servidor simulado. Ainda falta rodar contra um projeto Supabase criado.
 - Ficam para funções no servidor (*Edge Functions*): o link de leitura do paciente, o convite por e-mail e desligar o MFA de quem perdeu o celular.
 - A verificação em duas etapas está pronta, mas desligada como obrigatória no protótipo, para a demonstração não exigir celular.
