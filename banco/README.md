@@ -5,8 +5,8 @@ O site já está pronto para trocar o JSON pelo banco. Esta pasta tem tudo o que
 | Arquivo | Para que serve |
 |---|---|
 | `schema.sql` | Cria as 32 tabelas (mais as partições da auditoria), validações, regras de transição, imutabilidade, auditoria encadeada, verificação em duas etapas e as políticas de acesso (RLS). |
-| `migrar_json.py` | Lê `dados/dados-iniciais.json` e gera `dados-demo.sql`: cada coleção vira uma tabela, cada campo vira uma coluna. |
-| `dados-demo.sql` | Os dados fictícios prontos para inserir (gerado pelo script acima). |
+| `migrar_json.py` | Lê `dados/dados-iniciais.json` e gera `dados-demo.sql`: cada coleção vira uma tabela, cada campo vira uma coluna. As datas andam como no site, para `_meta.dataBase` virar o dia de hoje. |
+| `dados-demo.sql` | Os dados fictícios prontos para inserir (gerado pelo script acima, com as datas do dia em que foi gerado). |
 | `testar_banco.mjs` | Roda schema + migração num PostgreSQL 18 (PGlite) e faz 201 verificações, quase metade negativas (o banco tem de recusar). Resultado em `resultado-teste.md`. |
 | `teste_stub_supabase.sql` | Simula o que o Supabase já traz (login, papéis, segundo fator e Storage), só para o teste. **Não rodar no Supabase.** |
 | `projecao.py` | Projeção de volume por ano e em 20 anos, em três cenários, contando as 32 tabelas (tamanho de linha medido no banco de teste). Resultado explicado em `docs/banco-de-dados.md`. |
@@ -24,7 +24,7 @@ O site já está pronto para trocar o JSON pelo banco. Esta pasta tem tudo o que
 
 1. **Criar o projeto** em supabase.com → *New project* → região **South America (São Paulo)**. Guarde a senha do banco.
 2. **Criar as tabelas:** *SQL Editor* → colar `banco/schema.sql` → *Run*.
-3. **Gerar e carregar os dados:** no computador, `python banco/migrar_json.py`; no *SQL Editor*, colar `banco/dados-demo.sql` → *Run*.
+3. **Gerar e carregar os dados:** no computador, `python banco/migrar_json.py`; no *SQL Editor*, colar `banco/dados-demo.sql` → *Run*. Gere no mesmo dia em que for carregar: o script anda as datas para o dia de hoje (como o site faz), e um arquivo de dias atrás traz sessões "futuras" que já passaram.
 4. **Criar as contas de login:** *Authentication* → *Users* → *Invite user* com o e-mail de cada usuário (os e-mails estão na tabela `usuarios`). Quando a conta é criada, o trigger `vinculo_ligar_conta` liga o login ao usuário de mesmo e-mail.
 5. **Arquivos:** *Storage* → *New bucket* → nome `anexos`, **privado**. O caminho de cada arquivo começa pelo caso (`<caso>/<arquivo>`): é o que a política do Storage confere.
 6. **Verificação em duas etapas:** em *Authentication*, na configuração de MFA, confira se o **TOTP** (aplicativo autenticador) está ligado; nos projetos novos ele já vem ligado. Para exigir da equipe (produção), troque `app.mfa_obrigatoria()` para `select true` e `regras.mfaObrigatoria` para `true` no JSON.

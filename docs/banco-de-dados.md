@@ -44,6 +44,7 @@ Tudo sobre os dados do Vinculum num lugar só: como estão organizados hoje (JSO
    - as senhas: quem guarda o hash é o Supabase Auth;
    - o segredo da verificação em duas etapas;
    - os hashes da auditoria: o banco recalcula a corrente.
+4. **As datas andam como no site.** O JSON foi escrito como se hoje fosse `_meta.dataBase` (06/11/2026). A migração anda todas as datas o mesmo número de dias para esse dia virar o dia em que o `dados-demo.sql` é gerado (a data de nascimento não anda). Sem isso, a demonstração do banco "envelhece": a sessão futura do JSON vira passado e o paciente já não pode avisar que vai faltar. Por isso, gere o arquivo no dia em que for carregar.
 
 ### Exemplo lado a lado (dados fictícios)
 
@@ -54,7 +55,7 @@ No JSON:
   "status": "validada", "texto": "Sessão 1. Acolhimento e contrato terapêutico...", "comentarioSupervisor": "", "tipo": "sessao" }
 ```
 
-No banco (gerado por `banco/migrar_json.py`):
+No banco (gerado por `banco/migrar_json.py` no dia 06/11/2026, quando `dataBase` é hoje; em outro dia, a `data` anda como no item 4):
 
 ```sql
 insert into evolucoes (id, caso_id, sessao_id, autor_id, data, status, texto, comentario_supervisor, tipo)
