@@ -129,13 +129,11 @@ PEP.telas = PEP.telas || {};
     PEP.lista('motivosAcessoTecnico').forEach(function (m) { motivos[m.id] = m.nome; });
     return '<div class="cartao">' + titulo + '<p class="suave pequeno">Cada acesso e cada registro da equipe ficam guardados. Quando a psicóloga técnica abre o seu prontuário ' +
       'sem ser da sua equipe, ela registra o motivo, e ele aparece aqui.</p>' +
-      (lista.length ? '<div class="tabela-rolagem"><table><caption class="sr-only">Acessos ao seu prontuário, do mais recente para o mais antigo</caption>' +
-        '<thead><tr><th scope="col">Quando</th><th scope="col">Quem</th><th scope="col">O quê</th></tr></thead><tbody>' +
-        lista.slice(0, 30).map(function (a) {
-          return '<tr><td>' + data(a.quando) + '</td><td>' + esc(a.quem) +
-            (a.papel && a.quem !== 'Você' ? '<br><span class="suave pequeno">' + esc(PEP.regras.nomePerfil(a.papel)) + '</span>' : '') + '</td><td>' + esc(a.acao) +
-            (a.motivo ? '<br><span class="suave pequeno">Motivo: ' + esc(motivos[a.motivo] || a.motivo) + (a.detalhe ? ' · ' + esc(a.detalhe) : '') + '</span>' : '') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="vazio">Nenhum acesso registrado.</p>') + '</div>';
+      (lista.length ? '<ul class="lista-itens">' + lista.slice(0, 30).map(function (a) {
+          return '<li><span class="resto"><strong>' + esc(a.quem) + '</strong>' +
+            (a.papel && a.quem !== 'Você' ? ' <span class="suave">(' + esc(PEP.regras.nomePerfil(a.papel)) + ')</span>' : '') + ' · ' + esc(a.acao) +
+            '<small>' + data(a.quando) + (a.motivo ? ' · Motivo: ' + esc(motivos[a.motivo] || a.motivo) + (a.detalhe ? ' · ' + esc(a.detalhe) : '') : '') + '</small></span></li>';
+        }).join('') + '</ul>' : '<p class="vazio">Nenhum acesso registrado.</p>') + '</div>';
   }
 
   // ---------- Paciente: meus dados (LGPD) ----------
@@ -153,40 +151,56 @@ PEP.telas = PEP.telas || {};
     var consent = caso ? PEP.lista('finalidadesConsentimento').map(function (f) {
       var c = PEP.regras.consentimentoAtual(caso, f.id);
       var sim = c && c.concedido;
-      var botao = f.obrigatoria ? '<span class="suave pequeno">necessário para o atendimento</span>' :
+      var botao = f.obrigatoria ? '' :
         '<button class="botao secundario pequeno" data-acao="paciente-consentimento" data-caso="' + caso.id + '" data-fin="' + f.id + '" data-valor="' + (sim ? 'nao' : 'sim') + '">' + (sim ? 'Revogar' : 'Autorizar') + '</button>';
-      return '<tr><td>' + esc(f.nome) + '</td><td>' + (sim ? '<span class="etiqueta validada">autorizado</span>' : '<span class="etiqueta rascunho">não autorizado</span>') + '</td><td>' + botao + '</td></tr>';
+      var partes = f.nome.match(/^(.*?)\s*\((.*)\)\s*$/);   // "Contrato terapêutico (horários, faltas...)": nome curto e explicação
+      return '<li><span class="resto"><strong>' + esc(partes ? partes[1] : f.nome) + '</strong> ' +
+        (sim ? '<span class="etiqueta validada">autorizado</span>' : '<span class="etiqueta rascunho">não autorizado</span>') +
+        (partes || f.obrigatoria ? '<small>' + (partes ? esc(partes[2]) + '. ' : '') + (f.obrigatoria ? 'Necessária para o atendimento.' : '') + '</small>' : '') +
+        '</span>' + botao + '</li>';
     }).join('') : '';
 
-    return '<h1>Meus dados (LGPD)</h1>' +
-      '<p class="suave">Seus direitos como titular dos dados estão no art. 18 da LGPD. A resposta vem em até ' + PEP.regra('prazoRespostaTitularDias') + ' dias.</p>' +
-      '<div class="cartao"><h2>Dados cadastrais que a clínica guarda</h2><p><strong>Nome:</strong> ' + esc(p.nome) + (p.nomeSocial ? ' (' + esc(p.nomeSocial) + ')' : '') +
-      '<br><strong>Nascimento:</strong> ' + data(p.dataNascimento) + '<br><strong>CPF:</strong> ' + esc(PEP.validar.ocultarCpf(p.cpf)) +
-      '<br><strong>Telefone:</strong> ' + esc(PEP.validar.formatarTelefone(p.telefone)) + '<br><strong>E-mail:</strong> ' + esc(p.email || 'não informado') +
-      (p.responsavelNome ? '<br><strong>Responsável legal:</strong> ' + esc(p.responsavelNome) : '') +
-      (p.emergenciaNome ? '<br><strong>Contato de emergência:</strong> ' + esc(p.emergenciaNome) + (p.emergenciaVinculo ? ' (' + esc(p.emergenciaVinculo) + ')' : '') +
-        ', ' + esc(PEP.validar.formatarTelefone(p.emergenciaTelefone)) : '') + '</p>' +
-      '<p class="suave pequeno">O conteúdo clínico (evoluções, anamnese) fica no prontuário: peça a cópia em <a href="#/meu-prontuario">Meu prontuário</a>.</p></div>' +
-      (function () {   // LGPD, art. 18, VII: com quem a clínica compartilhou dados seus
+    var prazo = PEP.regra('prazoRespostaTitularDias');
+    function item(rotulo, valor) { return '<div><dt>' + rotulo + '</dt><dd>' + valor + '</dd></div>'; }
+    // Texto para o paciente: linguagem simples na tela; os artigos de lei ficam no "Saiba mais" do fim
+    return '<h1>Meus dados</h1>' +
+      '<p class="suave">O que a clínica guarda sobre você, o que você autoriza e com quem seus dados foram compartilhados. Você pode fazer pedidos sobre seus dados: a resposta vem em até ' + prazo + ' dias.</p>' +
+      '<div class="cartao"><h2>O que a clínica guarda</h2><dl class="ficha">' +
+      item('Nome', esc(p.nome) + (p.nomeSocial ? ' (' + esc(p.nomeSocial) + ')' : '')) + item('Nascimento', data(p.dataNascimento)) +
+      item('CPF', esc(PEP.validar.ocultarCpf(p.cpf))) + item('Telefone', esc(PEP.validar.formatarTelefone(p.telefone))) +
+      item('E-mail', esc(p.email || 'não informado')) +
+      (p.responsavelNome ? item('Responsável legal', esc(p.responsavelNome)) : '') +
+      (p.emergenciaNome ? item('Contato de emergência', esc(p.emergenciaNome) + (p.emergenciaVinculo ? ' (' + esc(p.emergenciaVinculo) + ')' : '') +
+        ', ' + esc(PEP.validar.formatarTelefone(p.emergenciaTelefone))) : '') + '</dl>' +
+      '<p class="suave pequeno">O que é registrado do seu atendimento fica no prontuário. Para ler, peça a cópia em <a href="#/meu-prontuario">Meu prontuário</a>.</p></div>' +
+      (caso ? '<div class="cartao"><h2>O que você autoriza</h2><p class="suave pequeno">Se você retirar uma autorização, ela deixa de valer daqui para a frente. ' +
+        'O que já foi feito antes continua como estava.</p><ul class="lista-itens">' + consent + '</ul></div>' : '') +
+      (function () {   // com quem a clínica compartilhou dados seus
         var l = PEP.regras.comunicacoesVisiveisAoPaciente(u);
         return '<div class="cartao" id="compartilhamentos"><h2>Com quem seus dados foram compartilhados</h2>' + (l.length ? '<ul>' + l.map(function (x) {
           var t = PEP.regras.tipoComunicacao(x.tipo);
           return '<li>' + data(x.data) + ' · ' + esc(t ? t.nome : x.tipo) + ' · para <strong>' + esc(x.destinatario) + '</strong> · ' + esc(x.finalidade) + '</li>';
         }).join('') + '</ul>' : '<p class="vazio">Nenhum compartilhamento registrado.</p>') +
-          '<p class="suave pequeno">Você tem direito de saber com quem seus dados foram compartilhados (LGPD, art. 18, VII). Dúvidas: faça um pedido abaixo.</p></div>';
+          '<p class="suave pequeno">Ficou com dúvida sobre algum? Faça um pedido logo abaixo.</p></div>';
       })() +
-      (caso ? '<div class="cartao"><h2>Minhas autorizações</h2><div class="tabela-rolagem"><table><thead><tr><th scope="col">Finalidade</th><th scope="col">Situação</th><th scope="col"></th></tr></thead><tbody>' + consent +
-        '</tbody></table></div><p class="suave pequeno">Revogar não apaga o que foi feito antes com a sua autorização (LGPD, art. 8º, § 5º); vale daqui para frente.</p></div>' : '') +
-      '<div class="cartao" id="form-titular"><h2>Fazer um pedido sobre meus dados</h2>' +
+      '<details class="cartao secao" id="form-titular"><summary><h2>Fazer um pedido sobre meus dados</h2></summary>' +
       '<div class="campo"><label for="pt-tipo">O que você quer?</label><select id="pt-tipo">' + tipos + '</select></div>' +
-      '<div class="campo"><label for="pt-desc">Explique (sem precisar contar nada do atendimento)</label><textarea id="pt-desc" style="min-height:80px" maxlength="500"></textarea></div>' +
-      '<p class="suave pequeno">Pedidos de eliminação têm um limite: o prontuário precisa ser guardado por pelo menos ' + PEP.regra('guardaMinimaCfpAnos') + ' anos (Res. CFP 05/2025, art. 18) e a instituição adota ' + PEP.regra('guardaProntuarioAnos') + ' anos (Lei 13.787/2018). Dados que não são do prontuário podem ser eliminados.</p>' +
-      '<button class="botao" data-acao="pedido-titular">Enviar pedido</button></div>' +
+      '<div class="campo"><label for="pt-desc">Explique (não precisa contar nada do atendimento)</label><textarea id="pt-desc" style="min-height:80px" maxlength="500"></textarea></div>' +
+      '<p class="suave pequeno">O prontuário não pode ser apagado antes de ' + PEP.regra('guardaProntuarioAnos') + ' anos: a lei manda guardar. Os outros dados (como um telefone antigo) podem ser apagados.</p>' +
+      '<button class="botao" data-acao="pedido-titular">Enviar pedido</button></details>' +
       (meus.length ? '<div class="cartao"><h2>Meus pedidos</h2><ul>' + meus.map(function (x) {
         return '<li>' + data(x.em) + ' · ' + esc(nomesTipo[x.tipo] || x.tipo) + ': ' + (x.status === 'respondido' ? '<strong>respondido</strong>. ' + esc(x.resposta) : 'em análise') + '</li>';
       }).join('') + '</ul></div>' : '') +
       cartaoAcessos(u) +
-      '<p class="pequeno">Encarregado de dados: ' + esc(PEP.config().instituicao.encarregado.nome) + ' · ' + esc(PEP.config().instituicao.encarregado.email) + '</p>';
+      '<div class="cartao"><details class="ver-completa"><summary>Saiba mais: o que diz a lei</summary><ul class="pequeno">' +
+      '<li>Seus direitos sobre os seus dados (confirmar, ver, corrigir, saber com quem foram compartilhados, retirar autorização): LGPD, art. 18.</li>' +
+      '<li>Prazo de resposta de ' + prazo + ' dias: LGPD, art. 19, II.</li>' +
+      '<li>Os dados de saúde são usados para o seu atendimento: LGPD, art. 11, II, "f".</li>' +
+      '<li>Retirar uma autorização vale daqui para a frente: LGPD, art. 8º, § 5º.</li>' +
+      '<li>Ver quem acessou o seu prontuário: LGPD, arts. 9º e 18.</li>' +
+      '<li>Guarda do prontuário: pelo menos ' + PEP.regra('guardaMinimaCfpAnos') + ' anos pela Res. CFP 05/2025, art. 18; a instituição guarda por ' + PEP.regra('guardaProntuarioAnos') + ' anos (Lei 13.787/2018).</li>' +
+      '<li>Se a clínica não responder, você pode reclamar à ANPD (Autoridade Nacional de Proteção de Dados): LGPD, art. 18, § 1º.</li></ul></details></div>' +
+      '<p class="pequeno">Dúvidas sobre seus dados: fale com o encarregado, ' + esc(PEP.config().instituicao.encarregado.nome) + ' (' + esc(PEP.config().instituicao.encarregado.email) + ').</p>';
   };
 
   // ---------- Leitura do prontuário por link temporário ----------

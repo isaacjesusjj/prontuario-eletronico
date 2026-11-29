@@ -163,14 +163,75 @@ PEP.form = (function () {
     erros.forEach(function (e) { erro(e[0], e[1]); });
     if (erros.length) {
       var primeiro = document.getElementById(erros[0][0]);
-      // Formulário em etapas (triagem): se o campo com erro está numa etapa escondida, mostra essa etapa antes
-      var etapa = primeiro && primeiro.closest('#form-triagem section.etapa[hidden]');
-      if (etapa) PEP.telas.mostrarEtapaTriagem(Number(etapa.getAttribute('data-etapa')), { animar: true });
+      // Formulário em etapas: se o campo com erro está numa etapa escondida, mostra essa etapa antes
+      var etapa = primeiro && primeiro.closest('.em-etapas section.etapa[hidden]');
+      if (etapa) mostrarEtapa(etapa.closest('.em-etapas'), Number(etapa.getAttribute('data-etapa')), { animar: true });
       if (primeiro) primeiro.focus();
       PEP.ui.toast(erros.length === 1 ? 'Corrija o campo destacado.' : 'Corrija os ' + erros.length + ' campos destacados.');
     }
     return erros.length === 0;
   }
 
-  return { limpar: limpar, erro: erro, aplicar: aplicar };
+  // ---------- Formulário em etapas (triagem e inscrição) ----------
+  // Todas as etapas ficam no mesmo formulário (class "em-etapas"; data-etapa diz a etapa atual) e só a atual
+  // aparece: o envio final continua vendo todos os campos. Cada etapa é uma <section class="etapa" data-etapa="n">;
+  // a faixa .etapas tem um botão por etapa. Os botões usam data-acao (cada formulário tem a sua ação, que
+  // confere a permissão) e data-para (a etapa de destino).
+  function botaoEtapa(acao, para, texto, secundario) {
+    return '<button type="button" class="botao' + (secundario ? ' secundario' : '') + '" data-acao="' + acao + '" data-para="' + para + '">' + texto + '</button>';
+  }
+  function faixaEtapas(acao, nomes, rotulo) {
+    return '<ol class="etapas" aria-label="' + rotulo + '">' + nomes.map(function (nome, k) {
+      return '<li><button type="button" data-acao="' + acao + '" data-para="' + (k + 1) + '"' + (k === 0 ? ' aria-current="step"' : '') + '>' +
+        '<span class="etapa-num" aria-hidden="true">' + (k + 1) + '</span><span class="etapa-nome"><span class="sr-only">Etapa ' + (k + 1) + ': </span>' + nome + '</span></button></li>';
+    }).join('') + '</ol>';
+  }
+  // Uma etapa: o título "Etapa n de N" (recebe o foco ao trocar de etapa, para o leitor de tela anunciar), o conteúdo e os botões
+  function etapa(prefixo, n, nomes, conteudo, botoes) {
+    return '<section class="etapa" data-etapa="' + n + '" aria-labelledby="' + prefixo + '-etapa-' + n + '"' + (n > 1 ? ' hidden' : '') + '>' +
+      '<h2 id="' + prefixo + '-etapa-' + n + '" tabindex="-1"><span class="etapa-de">Etapa ' + n + ' de ' + nomes.length + '</span> ' + nomes[n - 1] + '</h2>' +
+      conteudo + '<div class="linha etapa-botoes">' + botoes + '</div></section>';
+  }
+  function etapaAtual(form) {
+    form = form || document.querySelector('.em-etapas');
+    return form ? Number(form.getAttribute('data-etapa')) || 1 : 0;
+  }
+  // Mostra a etapa n e esconde as outras. opcoes.focar: foco no título da etapa; opcoes.animar: a etapa nova
+  // desliza do lado certo (js/movimento.js). Avisa com o evento "etapa" (a triagem monta o resumo e guarda o rascunho).
+  function mostrarEtapa(form, n, opcoes) {
+    if (!form) return;
+    opcoes = opcoes || {};
+    var secoes = form.querySelectorAll('section.etapa'), antes = etapaAtual(form), secao = null;
+    n = Math.max(1, Math.min(secoes.length, Number(n) || 1));
+    form.setAttribute('data-etapa', n);
+    Array.prototype.forEach.call(secoes, function (s) {
+      var esta = Number(s.getAttribute('data-etapa')) === n;
+      s.hidden = !esta;
+      if (esta) secao = s;
+    });
+    Array.prototype.forEach.call(form.querySelectorAll('.etapas button'), function (b) {
+      var k = Number(b.getAttribute('data-para'));
+      if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      b.classList.toggle('feita', k < n);
+    });
+    form.dispatchEvent(new CustomEvent('etapa', { bubbles: true, detail: n }));
+    if (opcoes.animar && n !== antes) PEP.movimento.trocarEtapa(secao, n > antes ? 1 : -1);
+    if (opcoes.focar) {
+      window.scrollTo(0, 0);
+      var titulo = secao && secao.querySelector('h2');
+      if (titulo) titulo.focus({ preventScroll: true });
+    }
+  }
+  // Ir para outra etapa. Para a frente, confere cada etapa do caminho (conferir(k) devolve os erros da etapa k)
+  // e para na primeira com erro (o aplicar mostra essa etapa e põe o foco no campo). Para trás, só volta.
+  function irParaEtapa(form, para, conferir) {
+    for (var k = etapaAtual(form); k < para; k++) {
+      if (!aplicar(form, conferir(k))) return false;
+    }
+    mostrarEtapa(form, para, { focar: true, animar: true });
+    return true;
+  }
+
+  return { limpar: limpar, erro: erro, aplicar: aplicar,
+    botaoEtapa: botaoEtapa, faixaEtapas: faixaEtapas, etapa: etapa, etapaAtual: etapaAtual, mostrarEtapa: mostrarEtapa, irParaEtapa: irParaEtapa };
 })();

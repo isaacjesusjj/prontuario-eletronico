@@ -409,7 +409,12 @@ PEP.telas = PEP.telas || {};
     var caso = PEP.util.porId(PEP.db.casos, casoId);
     if (!caso) return '<h1>Caso não encontrado</h1>';
     if (!R().podeVerCaso(u, caso)) {
-      return PEP.ui.semPermissao('Este caso não é da sua dupla ou trio. Estagiários só acessam os casos da própria dupla ou trio, enquanto o vínculo de estágio estiver ativo; supervisores, os casos dos seus grupos.');
+      return PEP.ui.semPermissao({
+        supervisor: 'Este caso não é de um dos seus grupos.',
+        estagiario: 'Este caso não é da sua dupla ou trio (ou o seu estágio nela terminou).',
+        paciente: 'O seu prontuário é lido pela cópia, em Meu prontuário.',
+        direcao: 'Este perfil não abre prontuários.'
+      }[u.perfil]);
     }
     if (rotasPermitidas(u, caso).indexOf(aba) === -1) aba = 'resumo';
     // Técnica fora da equipe do caso: o conteúdo clínico só abre com o motivo do acesso registrado
@@ -439,7 +444,7 @@ PEP.telas = PEP.telas || {};
 
   // Lista de casos (filtrada pela permissão)
   PEP.telas.casos = function (u) {
-    if (u.perfil === 'direcao' || u.perfil === 'paciente') return PEP.ui.semPermissao('Este perfil não navega em prontuários.');
+    if (u.perfil === 'direcao' || u.perfil === 'paciente') return PEP.ui.semPermissao('Este perfil não abre prontuários.');
     var casos = PEP.regras.casosVisiveis(u);
     var titulo = u.perfil === 'estagiario' ? 'Meus casos' : (u.perfil === 'supervisor' ? 'Casos dos meus grupos' : 'Todos os casos');
     var html = '<h1>' + titulo + '</h1>' + (u.perfil === 'tecnico' ? '' : '<p class="subtitulo">' +

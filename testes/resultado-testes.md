@@ -1,19 +1,21 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 29/11/2026 22:03, no Chrome (Playwright), com axe-core 4.14.0.
 
-**543 de 543 verificações passaram.** Acessibilidade: 85 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**556 de 556 verificações passaram.** Acessibilidade: 87 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
 | Público | 7 | 0 |
-| Acessibilidade | 95 | 0 |
-| LGPD | 14 | 0 |
+| Acessibilidade | 97 | 0 |
+| Inscrição | 5 | 0 |
 | Validadores | 11 | 0 |
+| LGPD | 16 | 0 |
 | CPF | 6 | 0 |
 | Auditoria | 8 | 0 |
 | Senha | 15 | 0 |
 | Permissões | 10 | 0 |
+| Mensagens | 1 | 0 |
 | Evolução | 8 | 0 |
 | Anamnese | 1 | 0 |
 | Sessões | 6 | 0 |
@@ -27,7 +29,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | Cadastro | 6 | 0 |
 | Alocação | 1 | 0 |
 | Acesso do paciente | 4 | 0 |
-| Paciente | 1 | 0 |
+| Paciente | 3 | 0 |
 | Indicadores | 1 | 0 |
 | Importação | 3 | 0 |
 | Rodízio | 4 | 0 |
@@ -71,7 +73,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | Jeito de app | 9 | 0 |
 | Criptografia | 7 | 0 |
 | Segurança | 3 | 0 |
-| Celular (metas) | 14 | 0 |
+| Celular (metas) | 15 | 0 |
 | Proteção de dados | 8 | 0 |
 | Console | 1 | 0 |
 
@@ -96,17 +98,25 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Público | na matriz de regras, a coluna sem teste diz "Não se aplica" em vez de "—" |  |
 | ✓ | Público | a tela "Regras e leis" só cita caminhos de menu que existem |  |
 | ✓ | Público | nenhum recurso de terceiros carregado na abertura | fontes servidas pelo próprio site |
-| ✓ | LGPD | formulário público avisa que é protótipo (nenhuma clínica recebe a inscrição) e indica a rede |  |
-| ✓ | Validadores | fila: enviar vazio marca os campos obrigatórios | 6 campos |
+| ✓ | Inscrição | no topo da inscrição, só o aviso de urgência, em uma linha (CVV 188 e SAMU 192) | 49 px |
+| ✓ | Inscrição | a inscrição tem 2 etapas (Seus dados, O atendimento) e começa na primeira |  |
+| ✓ | Validadores | fila: continuar vazio marca os campos obrigatórios da etapa e não avança | 4 campos |
 | ✓ | Acessibilidade | erro ligado ao campo por aria-describedby |  |
 | ✓ | Acessibilidade | o foco vai para o primeiro campo com erro |  |
+| ✓ | Inscrição | adulto: o campo do responsável legal não aparece |  |
 | ✓ | Validadores | CPF com dígito verificador errado é recusado |  |
 | ✓ | Validadores | telefone incompleto é recusado |  |
 | ✓ | Validadores | máscara de CPF aplicada na digitação |  |
+| ✓ | Inscrição | com os dados certos, vai para a etapa 2 e o foco vai ao título dela |  |
+| ✓ | LGPD | formulário público avisa que é protótipo (nenhuma clínica recebe a inscrição) e indica a rede, antes de enviar |  |
+| ✓ | Acessibilidade | Visitante · Inscrição · etapa 2: sem violações WCAG A/AA |  |
+| ✓ | Inscrição | sem marcar o aviso de privacidade, a mensagem diz o que fazer |  |
 | ✓ | CPF | CPF já cadastrado: o formulário público mostra a mesma mensagem de sucesso (não revela) |  |
 | ✓ | CPF | a duplicidade fica marcada só para a equipe | {"tipo": "paciente", "id": "p05"} |
-| ✓ | LGPD | menor de 18: exige responsável e autorização dele |  |
+| ✓ | LGPD | menor de 18: o campo do responsável legal aparece |  |
+| ✓ | LGPD | menor de 18: sem o responsável, a etapa 1 não avança |  |
 | ✓ | Validadores | 'Não tenho CPF' desativa o campo de CPF |  |
+| ✓ | LGPD | menor de 18: exige a autorização do responsável |  |
 | ✓ | LGPD | menor com responsável autorizado entra na fila |  |
 | ✓ | Auditoria | inscrição registrada na auditoria sem nome (só o id) |  |
 | ✓ | Senha | nenhuma senha guardada em texto; todas como hash PBKDF2 com 600 mil iterações |  |
@@ -121,6 +131,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Acessibilidade | Estagiária Bia · Painel: sem violações WCAG A/AA |  |
 | ✓ | Permissões | estagiária vê só os casos da própria dupla |  |
 | ✓ | Permissões | caso de outra dupla: acesso negado |  |
+| ✓ | Mensagens | acesso negado diz o próximo passo (estagiária: falar com o supervisor) |  |
 | ✓ | Auditoria | tentativa negada fica na auditoria |  |
 | ✓ | Acessibilidade | Estagiária Bia · Caso · resumo: sem violações WCAG A/AA |  |
 | ✓ | Acessibilidade | Estagiária Bia · Caso · evolucoes: sem violações WCAG A/AA |  |
@@ -157,7 +168,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 2 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:45169/d9a94360-956f-43a8-85ab-61f34fa8 |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:41545/6f26f5f3-5fba-4756-94b9-ab74b120 |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -191,7 +202,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Triagem | a triagem abre na etapa 1 de 4 (Identificação), com a faixa das quatro etapas |  |
 | ✓ | Validadores | triagem: CPF com dígitos repetidos é recusado ao continuar (a etapa não avança) |  |
 | ✓ | Triagem | "Continuar" leva à etapa 2 e o foco vai ao título dela (o leitor de tela anuncia "Etapa 2 de 4") |  |
-| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 378.000.205-17 Telefone (11) 90000-1001 Acolhimento e risco Alte |
+| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 213.744.973-04 Telefone (11) 90000-1001 Acolhimento e risco Alte |
 | ✓ | Acessibilidade | Técnica Ana · Triagem · etapa 4 com o resumo: sem violações WCAG A/AA |  |
 | ✓ | LGPD | triagem: alocar sem contrato terapêutico é recusado, e a triagem volta à etapa do erro com o foco no campo |  |
 | ✓ | Triagem | triagem cria paciente, caso ativo, anamnese v1 e um consentimento por finalidade |  |
@@ -219,8 +230,10 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Acessibilidade | Paciente · Painel: sem violações WCAG A/AA |  |
 | ✓ | Paciente | paciente confirma presença |  |
 | ✓ | Acessibilidade | Paciente · Meus dados: sem violações WCAG A/AA |  |
+| ✓ | Paciente | "Meus dados" em linguagem simples: os artigos de lei ficam só no "Saiba mais" (fechado) |  |
 | ✓ | LGPD | paciente revoga lembretes; vira novo registro (histórico preservado) |  |
 | ✓ | LGPD | contrato terapêutico não tem botão de revogar para o paciente |  |
+| ✓ | Paciente | "Fazer um pedido" fica recolhido e abre ao tocar no título |  |
 | ✓ | LGPD | paciente faz pedido de titular com prazo |  |
 | ✓ | Acessibilidade | Paciente · Minhas sessões: sem violações WCAG A/AA |  |
 | ✓ | Acessibilidade | Paciente · Meu prontuário: sem violações WCAG A/AA |  |
@@ -422,7 +435,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 18:46. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 19:01. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -468,7 +481,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Gráfico | o gráfico também aparece em Indicadores |  |
 | ✓ | Sala | o filtro da agenda mostra só a ocupação da sala escolhida | 10 sessões |
 | ✓ | Acessibilidade | Gráfico e salas · Agenda filtrada por sala: sem violações WCAG A/AA |  |
-| ✓ | Regras nas ações | antes de aceitar o termo de sigilo, as ações clínicas são negadas (RS-12) | Sem permissão. |
+| ✓ | Regras nas ações | antes de aceitar o termo de sigilo, as ações clínicas são negadas (RS-12) | Sem permissão por enquanto: antes, aceite o termo. |
 | ✓ | Regras nas ações | abandono: sem as faltas seguidas, contato e encerramento por abandono são negados (RS-01) |  |
 | ✓ | Regras nas ações | evolução só se liga a sessão do próprio caso, com presença e ainda sem evolução (RS-17) |  |
 | ✓ | Regras nas ações | adendo sem motivo da lista é negado (RS-18) |  |
@@ -478,7 +491,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Regras nas ações | supervisora não troca a dupla de um caso que já tem dupla sem a passagem (RS-02) | Este caso já tem dupla: use a "Passagem do caso", no Resumo. |
 | ✓ | Regras nas ações | supervisora não troca a dupla de quem já tem uma regravando o vínculo (RS-25) | Este estagiário já está numa dupla ou trio. |
 | ✓ | Regras nas ações | técnica não reabre caso encerrado nem realoca caso em andamento (RS-03) |  |
-| ✓ | Regras nas ações | técnica sem o motivo do acesso não abre anexo (conteúdo clínico) (RS-06) | Sem permissão. |
+| ✓ | Regras nas ações | técnica sem o motivo do acesso não abre anexo (conteúdo clínico), e a mensagem diz o próximo passo (RS-06) | Sem permissão por enquanto: abra o caso e registre o motivo do acesso ao conteúdo clínico. |
 | ✓ | Regras nas ações | resposta a pedido do titular já respondido não é sobrescrita (RS-15) |  |
 | ✓ | Regras nas ações | inscrição já triada não cria paciente e caso de novo nem vira duplicada (RS-16) |  |
 | ✓ | Regras nas ações | paciente com pedido de cópia em aberto não abre outro (RS-14) |  |
@@ -488,7 +501,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Regras nas ações | helena.supervisora: nenhuma ação estoura erro com id que não existe (RS-31) |  |
 | ✓ | Regras nas ações | bia.estagiaria: nenhuma ação estoura erro com id que não existe (RS-31) |  |
 | ✓ | Regras nas ações | paciente01: nenhuma ação estoura erro com id que não existe (RS-31) |  |
-| ✓ | Regras nas ações | autora sem vínculo com o caso não anula o documento (RS-04) | Sem permissão. |
+| ✓ | Regras nas ações | autora sem vínculo com o caso não anula o documento (RS-04) | Sem permissão para esta ação. Seus casos vêm da alocação na sua dupla: se falta algum, fale com o seu supervisor. |
 | ✓ | Textos | o menu da conta mostra o cargo da pessoa ("Estagiária"), não "Estagiário(a)" | Bia Estagiária |
 | ✓ | Visual | ficha de identificação em lista de rótulo e valor, em duas colunas no computador, sem linha em branco no meio | colunas=2 |
 | ✓ | Textos | valor vazio vira palavra: auditoria e caso recém-triado sem "—" sozinho | 0 / Paciente Exemplo 07 ‹ Casos  33 anos · sem grupo (ainda sem dupla) · supervisão: a definir  Aguardando alocação caso c07 · desde 26/11/2026 Cópia em PDF Res |
@@ -499,10 +512,10 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T21:47:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T22:02:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx2ddpaqinow |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx2dwr1n76te |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -550,13 +563,13 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
 | ✓ | Cadastro fora da fila | o resumo da etapa 4 mostra o texto digitado como texto (sem virar HTML) |  |
 | ✓ | Cadastro fora da fila | "Alterar" no resumo volta à etapa, com o que foi preenchido |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx2de6wqqdeh"} |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx2dx80h924b"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
-| ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão. |
+| ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão: entre com a sua conta para continuar. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx2de9inhgok', 'usu-mx2de9l6r9tl'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx2dxawrrkvw', 'usu-mx2dxazdgd9b'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -564,9 +577,9 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Duplas | com o quarto estagiário, a dupla vira quarteto |  |
 | ✓ | Duplas | quarteto completo sai das opções para incluir |  |
 | ✓ | Duplas | pelo console, o quinto estagiário não entra no quarteto | Dupla 1 já está completa (até 4 estagiários). |
-| ✓ | Duplas | a supervisora não inclui ninguém em dupla de outro grupo | Sem permissão. |
+| ✓ | Duplas | a supervisora não inclui ninguém em dupla de outro grupo | Sem permissão para esta ação. Se precisa deste acesso, fale com a psicóloga técnica da clínica. |
 | ✓ | Duplas | quem já está numa dupla de outro grupo não é puxado | Este estudante já está numa dupla ou em outro grupo. |
-| ✓ | Duplas | encerrar o estágio continua sendo só da direção | Sem permissão. |
+| ✓ | Duplas | encerrar o estágio continua sendo só da direção | Sem permissão para esta ação. Se precisa deste acesso, fale com a psicóloga técnica da clínica. |
 | ✓ | Estudantes | a direção continua com a importação e as contas da equipe |  |
 | ✓ | Duplas | a direção continua colocando estagiários sem grupo num grupo |  |
 | ✓ | Estudantes | estagiária não cria conta de estudante (nem pelo console) |  |
@@ -584,7 +597,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
 | ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
 | ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
-| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"r2JvabVRlVULwuDF","dado |
+| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"c1DHlwGh7Q1nMnVV","dado |
 | ✓ | Criptografia | a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave) | {'extraivel': False, 'alg': 'AES-GCM', 'bits': 256} recusado |
 | ✓ | Criptografia | o que foi gravado volta igual depois de recarregar (decifra certo) |  |
 | ✓ | Criptografia | cada gravação usa um vetor de inicialização (IV) novo |  |
@@ -612,6 +625,8 @@ Gerado por `testes/testar_site.py` em 29/11/2026 21:48, no Chrome (Playwright), 
 | ✓ | Celular (metas) | triagem em 4 etapas: cada etapa cabe em até 2,5 telas no celular (antes, a página única tinha 3,6) | 2.3 · 1.1 · 1.5 · 1.9 telas |
 | ✓ | Celular (metas) | triagem no celular: a faixa mostra só os números, sem rolar para o lado (o nome da etapa está no título) |  |
 | ✓ | Acessibilidade | Celular (metas) · Celular · Triagem (etapa 4, resumo): sem violações WCAG A/AA |  |
+| ✓ | Celular (metas) | inscrição em 2 etapas: cada uma cabe em até 2,5 telas no celular | 1.7 · 1.7 telas |
+| ✓ | Acessibilidade | Celular (metas) · Celular · Inscrição (etapa 2): sem violações WCAG A/AA |  |
 | ✓ | Proteção de dados | o que a outra aba grava chega a esta aba na hora, com aviso | Atualizado com o que foi salvo em outra aba. |
 | ✓ | Proteção de dados | gravar nesta aba não apaga o que a outra aba fez (antes, a última aba a gravar vencia) |  |
 | ✓ | Proteção de dados | enquanto se digita, a gravação da outra aba atualiza os dados sem apagar o texto da tela | Outra aba salvou mudanças: os dados desta aba já estão em dia; a tela se atualiza na próxima ação. |

@@ -110,7 +110,7 @@ PEP.telas = PEP.telas || {};
     });
     // Risco e destino mostram ou escondem campos: avisa a troca, como se a técnica tivesse escolhido de novo
     ['tr-risco', 'tr-destino'].forEach(function (x) { var c = document.getElementById(x); if (c) c.dispatchEvent(new Event('change', { bubbles: true })); });
-    if (dados._etapa > 1) PEP.telas.mostrarEtapaTriagem(dados._etapa);   // volta para a etapa em que parou
+    if (dados._etapa > 1) PEP.form.mostrarEtapa(f, dados._etapa);   // volta para a etapa em que parou
     var aviso = document.getElementById('tr-rascunho');
     if (aviso) aviso.hidden = false;
   }
@@ -139,26 +139,18 @@ PEP.telas = PEP.telas || {};
       '<label class="check"><input type="checkbox" id="tr-semcpf"> <span>A pessoa não tem CPF</span></label>' +
       '<label class="check"><input type="checkbox" id="tr-aviso"> <span>Expliquei à pessoa o aviso de privacidade (versão ' + esc(PEP.config().termos.privacidade) + '): para que os dados servem e quem vê *</span></label>' : '';
     window.setTimeout(function () { restaurarRascunhoTriagem(i.id); }, 0);   // depois que a tela for desenhada
-    // Triagem em 4 etapas. Todas ficam no mesmo formulário (só a etapa atual aparece): o "Concluir" e o rascunho
-    // continuam vendo todos os campos. "Continuar" confere a etapa antes de seguir (acoes.js, "etapa-triagem").
-    function botaoEtapa(para, texto, secundario) {
-      return '<button type="button" class="botao' + (secundario ? ' secundario' : '') + '" data-acao="etapa-triagem" data-para="' + para + '">' + texto + '</button>';
-    }
-    function etapa(n, conteudo, botoes) {
-      return '<section class="etapa" data-etapa="' + n + '" aria-labelledby="tr-etapa-' + n + '"' + (n > 1 ? ' hidden' : '') + '>' +
-        '<h2 id="tr-etapa-' + n + '" tabindex="-1"><span class="etapa-de">Etapa ' + n + ' de ' + ETAPAS_TRIAGEM.length + '</span> ' + ETAPAS_TRIAGEM[n - 1] + '</h2>' +
-        conteudo + '<div class="linha etapa-botoes">' + botoes + '</div></section>';
-    }
-    var indicador = '<ol class="etapas" aria-label="Etapas da triagem">' + ETAPAS_TRIAGEM.map(function (nome, k) {
-      return '<li><button type="button" data-acao="etapa-triagem" data-para="' + (k + 1) + '"' + (k === 0 ? ' aria-current="step"' : '') + '>' +
-        '<span class="etapa-num" aria-hidden="true">' + (k + 1) + '</span><span class="etapa-nome"><span class="sr-only">Etapa ' + (k + 1) + ': </span>' + nome + '</span></button></li>';
-    }).join('') + '</ol>';
+    // Triagem em 4 etapas (PEP.form, em validadores.js). Todas ficam no mesmo formulário (só a etapa atual aparece):
+    // o "Concluir" e o rascunho continuam vendo todos os campos. "Continuar" confere a etapa antes de seguir
+    // (acoes.js, "etapa-triagem").
+    function botaoEtapa(para, texto, secundario) { return PEP.form.botaoEtapa('etapa-triagem', para, texto, secundario); }
+    function etapa(n, conteudo, botoes) { return PEP.form.etapa('tr', n, ETAPAS_TRIAGEM, conteudo, botoes); }
+    var indicador = PEP.form.faixaEtapas('etapa-triagem', ETAPAS_TRIAGEM, 'Etapas da triagem');
     return '<a href="#/fila" class="voltar">‹ Fila de espera</a><h1>' + (novo ? 'Cadastrar paciente' : 'Triagem e cadastro') + '</h1>' +
       (dup ? '<div class="aviso alerta" role="note"><strong>' + esc(descreverDuplicidade(dup)) + '.</strong> ' +
         (dup.tipo === 'paciente' ? 'Ao concluir, o novo caso fica ligado ao cadastro existente (não cria paciente duplicado). Os campos abaixo vêm do cadastro.' :
           'Confira se é a mesma pessoa. Se for, marque esta inscrição como duplicada.' +
           '<div class="linha"><button class="botao secundario" data-acao="marcar-duplicada" data-id="' + i.id + '">Marcar como duplicada</button></div>') + '</div>' : '') +
-      '<div class="cartao" id="form-triagem" data-inscricao="' + esc(i.id) + '" data-etapa="1">' +
+      '<div class="cartao em-etapas" id="form-triagem" data-inscricao="' + esc(i.id) + '" data-etapa="1">' +
       '<div class="aviso info pequeno" id="tr-rascunho" role="status" hidden>Continuando de onde você parou. O rascunho fica só nesta sessão e some ao sair. ' +
       '<button type="button" class="botao-texto" data-acao="descartar-rascunho-triagem" data-id="' + esc(i.id) + '">Descartar rascunho</button></div>' +
       indicador +
@@ -200,40 +192,12 @@ PEP.telas = PEP.telas || {};
   function campo(id) { return document.getElementById(id); }
   function valor(id) { var c = campo(id); return c ? String(c.value || '').trim() : ''; }
   function textoDaOpcao(id) { var c = campo(id); return c && c.selectedIndex >= 0 ? c.options[c.selectedIndex].text : ''; }
-  // Etapa em que o formulário está (0 se a triagem não está na tela)
-  PEP.telas.etapaTriagem = function () {
-    var f = campo('form-triagem');
-    return f ? Number(f.getAttribute('data-etapa')) || 1 : 0;
-  };
-  // Mostra a etapa n e esconde as outras. opcoes.focar: leva o foco ao título (quem usa leitor de tela ouve
-  // "Etapa 2 de 4, Acolhimento e risco"); opcoes.animar: a etapa nova desliza do lado certo (js/movimento.js).
-  PEP.telas.mostrarEtapaTriagem = function (n, opcoes) {
-    var f = campo('form-triagem');
-    if (!f) return;
-    opcoes = opcoes || {};
-    var antes = PEP.telas.etapaTriagem();
-    n = Math.max(1, Math.min(ETAPAS_TRIAGEM.length, Number(n) || 1));
-    f.setAttribute('data-etapa', n);
-    var secao = null;
-    Array.prototype.forEach.call(f.querySelectorAll('section.etapa'), function (s) {
-      var esta = Number(s.getAttribute('data-etapa')) === n;
-      s.hidden = !esta;
-      if (esta) secao = s;
-    });
-    Array.prototype.forEach.call(f.querySelectorAll('.etapas button'), function (b) {
-      var k = Number(b.getAttribute('data-para'));
-      if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-      b.classList.toggle('feita', k < n);
-    });
-    if (n === ETAPAS_TRIAGEM.length) campo('tr-resumo').innerHTML = resumoDaTriagem();
-    guardarFormTriagem(f);   // o rascunho lembra a etapa: ao voltar, a técnica continua nela
-    if (opcoes.animar && n !== antes && PEP.movimento.trocarEtapa) PEP.movimento.trocarEtapa(secao, n > antes ? 1 : -1);
-    if (opcoes.focar) {
-      window.scrollTo(0, 0);
-      var titulo = campo('tr-etapa-' + n);
-      if (titulo) titulo.focus({ preventScroll: true });
-    }
-  };
+  // A cada troca de etapa (evento "etapa" do PEP.form): na última, monta o resumo; em todas, o rascunho lembra a etapa
+  document.addEventListener('etapa', function (ev) {
+    if (ev.target.id !== 'form-triagem') return;
+    if (ev.detail === ETAPAS_TRIAGEM.length) campo('tr-resumo').innerHTML = resumoDaTriagem();
+    guardarFormTriagem(ev.target);
+  });
   // Conferência antes de concluir: o que foi preenchido nas etapas 1 a 3, com "Alterar" para voltar à etapa.
   // Tudo passa por esc() (é texto digitado).
   function resumoDaTriagem() {

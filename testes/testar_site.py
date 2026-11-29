@@ -93,14 +93,14 @@ class Sessao:
         return self.p.evaluate(codigo, arg)
 
     def mostrar(self, seletor):
-        # Formulário em etapas (triagem): se o alvo está numa etapa escondida, vai até ela pela faixa de etapas,
+        # Formulário em etapas (triagem, inscrição): se o alvo está numa etapa escondida, vai até ela pela faixa de etapas,
         # como a pessoa faria. Para a frente, o site confere as etapas do caminho e para na primeira com erro:
         # aí o alvo continua escondido (devolve False).
         alvo = self.p.locator(seletor).first
         if alvo.count():
-            n = alvo.evaluate("e => { const s = e.closest('section.etapa[hidden]'); return s ? s.dataset.etapa : null; }")
+            n = alvo.evaluate("e => { const s = e.closest('.em-etapas section.etapa[hidden]'); return s ? [s.closest('.em-etapas').id, s.dataset.etapa] : null; }")
             if n:
-                self.p.click('#form-triagem .etapas [data-para="%s"]' % n)
+                self.p.click('#%s .etapas [data-para="%s"]' % tuple(n))
                 self.p.wait_for_timeout(100)
                 return alvo.is_visible()
         return True
@@ -118,11 +118,11 @@ class Sessao:
             (self.p.locator(seletor).first.check if sim else self.p.locator(seletor).first.uncheck)()
 
     def etapa(self):
-        return self.js("PEP.telas.etapaTriagem()")
+        return self.js("PEP.form.etapaAtual()")
 
     def continuar(self):
         # "Continuar" (ou "Concluir") da etapa que está à vista
-        self.clicar('#form-triagem section.etapa:not([hidden]) .etapa-botoes > :last-child')
+        self.clicar('.em-etapas section.etapa:not([hidden]) .etapa-botoes > :last-child')
 
     def clicar(self, seletor, confirmar=True):
         alvo = self.p.locator(seletor).first
@@ -240,25 +240,37 @@ def publico(nav, base):
 
     # ---------- Fila de espera e validadores ----------
     s.ir("#/inscricao")
-    conferir("LGPD", "formulário público avisa que é protótipo (nenhuma clínica recebe a inscrição) e indica a rede",
-             "Nenhuma clínica recebe esta inscrição" in s.p.locator("#app").inner_text() and "CAPS" in s.p.locator("#app").inner_text())
-    s.clicar('#form-inscricao button[type="submit"]')
-    conferir("Validadores", "fila: enviar vazio marca os campos obrigatórios", s.p.locator('[aria-invalid="true"]').count() >= 5, f"{s.p.locator('[aria-invalid=true]').count()} campos")
+    topo = s.p.locator("#app > .aviso")
+    conferir("Inscrição", "no topo da inscrição, só o aviso de urgência, em uma linha (CVV 188 e SAMU 192)",
+             topo.count() == 1 and "188" in topo.inner_text() and "192" in topo.inner_text() and topo.bounding_box()["height"] < 60, str(round(topo.bounding_box()["height"])) + " px")
+    conferir("Inscrição", "a inscrição tem 2 etapas (Seus dados, O atendimento) e começa na primeira",
+             s.etapa() == 1 and s.p.locator("#form-inscricao .etapas button").count() == 2 and s.p.is_visible("#f-nome") and not s.p.is_visible("#f-resumo"))
+    s.continuar()
+    conferir("Validadores", "fila: continuar vazio marca os campos obrigatórios da etapa e não avança",
+             s.p.locator('[aria-invalid="true"]').count() >= 4 and s.etapa() == 1, f"{s.p.locator('[aria-invalid=true]').count()} campos")
     conferir("Acessibilidade", "erro ligado ao campo por aria-describedby", "f-nome-erro" in (s.p.get_attribute("#f-nome", "aria-describedby") or ""))
     conferir("Acessibilidade", "o foco vai para o primeiro campo com erro", s.js("document.activeElement.id") == "f-nome")
     s.p.fill("#f-nome", "Maria Teste")
     s.p.fill("#f-nasc", "1990-05-10")
+    conferir("Inscrição", "adulto: o campo do responsável legal não aparece", not s.p.is_visible("#f-resp"))
     s.p.fill("#f-cpf", "123.456.789-00")
     s.p.fill("#f-tel", "(11) 1234-5")
-    s.p.fill("#f-resumo", "Ansiedade")
-    s.p.check("#f-ciente")
-    s.clicar('#form-inscricao button[type="submit"]')
+    s.p.press("#f-tel", "Enter")   # Enter na etapa 1 = "Continuar" (confere a etapa)
     conferir("Validadores", "CPF com dígito verificador errado é recusado", "CPF inválido" in s.p.locator("#f-cpf-erro").inner_text())
-    conferir("Validadores", "telefone incompleto é recusado", s.p.locator("#f-tel-erro").count() == 1)
+    conferir("Validadores", "telefone incompleto é recusado", s.p.locator("#f-tel-erro").count() == 1 and s.etapa() == 1)
     conferir("Validadores", "máscara de CPF aplicada na digitação", s.p.input_value("#f-cpf") == "123.456.789-00")
     p05 = next(p for p in DADOS["pacientes"] if p["id"] == "p05")
     s.p.fill("#f-cpf", p05["cpf"])
     s.p.fill("#f-tel", "11912345678")
+    s.continuar()
+    conferir("Inscrição", "com os dados certos, vai para a etapa 2 e o foco vai ao título dela", s.etapa() == 2 and s.js("document.activeElement.id") == "f-etapa-2")
+    conferir("LGPD", "formulário público avisa que é protótipo (nenhuma clínica recebe a inscrição) e indica a rede, antes de enviar",
+             "Nenhuma clínica recebe esta inscrição" in s.p.locator("#app").inner_text() and "CAPS" in s.p.locator("#app").inner_text())
+    s.axe("Inscrição · etapa 2")
+    s.p.fill("#f-resumo", "Ansiedade")
+    s.clicar('#form-inscricao button[type="submit"]')
+    conferir("Inscrição", "sem marcar o aviso de privacidade, a mensagem diz o que fazer", "marque esta caixa" in s.p.locator("#f-ciente-erro").inner_text())
+    s.p.check("#f-ciente")
     antes = s.js("PEP.db.inscricoes.length")
     s.clicar('#form-inscricao button[type="submit"]')
     msg = s.p.locator("#app").inner_text()
@@ -270,12 +282,16 @@ def publico(nav, base):
     s.p.fill("#f-nasc", "2015-03-03")
     s.p.check("#f-semcpf")
     s.p.fill("#f-tel", "11912345678")
+    conferir("LGPD", "menor de 18: o campo do responsável legal aparece", s.p.is_visible("#f-resp"))
+    s.continuar()
+    conferir("LGPD", "menor de 18: sem o responsável, a etapa 1 não avança", s.p.locator("#f-resp-erro").count() == 1 and s.etapa() == 1)
+    conferir("Validadores", "'Não tenho CPF' desativa o campo de CPF", s.p.is_disabled("#f-cpf"))
+    s.p.fill("#f-resp", "Ana Responsavel")
+    s.continuar()
     s.p.fill("#f-resumo", "Adaptação na escola")
     s.p.check("#f-ciente")
     s.clicar('#form-inscricao button[type="submit"]')
-    conferir("LGPD", "menor de 18: exige responsável e autorização dele", s.p.locator("#f-resp-erro").count() == 1 and s.p.locator("#f-respok-erro").count() == 1)
-    conferir("Validadores", "'Não tenho CPF' desativa o campo de CPF", s.p.is_disabled("#f-cpf"))
-    s.p.fill("#f-resp", "Ana Responsavel")
+    conferir("LGPD", "menor de 18: exige a autorização do responsável", s.p.locator("#f-respok-erro").count() == 1)
     s.p.check("#f-respok")
     s.clicar('#form-inscricao button[type="submit"]')
     conferir("LGPD", "menor com responsável autorizado entra na fila", s.js("location.hash") == "#/inscricao-ok")
@@ -321,6 +337,7 @@ def estagiaria(nav, base):
     conferir("Permissões", "estagiária vê só os casos da própria dupla", s.p.locator("a.cartao-link").count() == 2)
     s.ir("#/caso/c04")
     conferir("Permissões", "caso de outra dupla: acesso negado", s.h1() == "Acesso não permitido")
+    conferir("Mensagens", "acesso negado diz o próximo passo (estagiária: falar com o supervisor)", "fale com o seu supervisor" in s.p.locator("#app .aviso.perigo").first.inner_text())
     conferir("Auditoria", "tentativa negada fica na auditoria", s.js("PEP.db.auditoria[PEP.db.auditoria.length-1].acao") == "Tentativa de acesso negada ao prontuário")
     for aba in ["resumo", "evolucoes", "sessoes", "documentos", "restrita", "supervisao", "encerramento"]:
         s.ir(f"#/caso/c01/{aba}")
@@ -654,10 +671,16 @@ def paciente(nav, base):
     conferir("Paciente", "paciente confirma presença", "Presença confirmada" in s.toast())
     s.ir("#/meus-dados")
     s.axe("Meus dados")
+    saiba = s.p.locator("details.ver-completa", has_text="o que diz a lei")
+    fora = s.js("(() => { const c = document.getElementById('app').cloneNode(true); c.querySelectorAll('details').forEach(d => d.remove()); return c.innerText; })()")
+    conferir("Paciente", "\"Meus dados\" em linguagem simples: os artigos de lei ficam só no \"Saiba mais\" (fechado)",
+             saiba.count() == 1 and not saiba.evaluate("d => d.open") and "art. 18" in saiba.text_content() and "art." not in fora and "LGPD" not in fora)
     s.clicar('[data-acao="paciente-consentimento"][data-fin="lembretes"]')
     conferir("LGPD", "paciente revoga lembretes; vira novo registro (histórico preservado)",
              s.js("PEP.regras.consentiu(PEP.util.porId(PEP.db.casos,'c01'),'lembretes')") is False and s.js("PEP.regras.historicoConsentimento(PEP.util.porId(PEP.db.casos,'c01'),'lembretes').length") == 2)
     conferir("LGPD", "contrato terapêutico não tem botão de revogar para o paciente", s.p.locator('[data-acao="paciente-consentimento"][data-fin="contrato"]').count() == 0)
+    conferir("Paciente", "\"Fazer um pedido\" fica recolhido e abre ao tocar no título", not s.p.is_visible("#pt-tipo"))
+    s.p.click("#form-titular > summary")
     s.p.select_option("#pt-tipo", "acesso")
     s.p.fill("#pt-desc", "Quero uma cópia dos meus dados cadastrais.")
     s.clicar('[data-acao="pedido-titular"]')
@@ -1173,15 +1196,16 @@ def faltas_e_urgencia(nav, base):
     s = Sessao(nav, base, "Faltas avisadas e urgência")
     # Visitante: relato com sinal de urgência mostra na hora os contatos de crise
     s.abrir("#/inscricao")
+    s.p.fill("#f-nome", "Pessoa Urgente Teste")
+    s.p.fill("#f-nasc", "1990-02-02")
+    s.p.fill("#f-cpf", cpf_novo())
+    s.p.fill("#f-tel", "11912345678")
+    s.continuar()
     s.p.fill("#f-resumo", "Não aguento mais, preciso de ajuda")
     conferir("Urgência", "relato com sinal de urgência mostra na hora CVV 188 e SAMU 192 (sem bloquear a inscrição)",
              s.p.is_visible("#f-urgencia") and "188" in s.p.locator("#f-urgencia").inner_text())
     s.p.fill("#f-resumo", "Ansiedade no trabalho")
     conferir("Urgência", "relato sem sinal de urgência não mostra o alerta", not s.p.is_visible("#f-urgencia"))
-    s.p.fill("#f-nome", "Pessoa Urgente Teste")
-    s.p.fill("#f-nasc", "1990-02-02")
-    s.p.fill("#f-cpf", cpf_novo())
-    s.p.fill("#f-tel", "11912345678")
     s.p.fill("#f-resumo", "Penso em me machucar, não sei o que fazer")
     s.p.check("#f-ciente")
     s.clicar('#form-inscricao button[type="submit"]')
@@ -2048,7 +2072,8 @@ def regras_nas_acoes(nav, base):
     conferir("Regras nas ações", "técnica não reabre caso encerrado nem realoca caso em andamento (RS-03)",
              caso(s, "c05", "status") == "encerrado" and caso(s, "c01", "grupoId") == "g-a" and caso(s, "c01", "subgrupoId") == "d-a1")
     r = burla(s, "abrir-anexo", {"id": s.js("(PEP.db.anexos.filter(a => a.casoId === 'c01')[0] || {}).id")})
-    conferir("Regras nas ações", "técnica sem o motivo do acesso não abre anexo (conteúdo clínico) (RS-06)", "Sem permissão" in r, r)
+    conferir("Regras nas ações", "técnica sem o motivo do acesso não abre anexo (conteúdo clínico), e a mensagem diz o próximo passo (RS-06)",
+             "Sem permissão" in r and "registre o motivo do acesso" in r, r)
     resp = s.js("PEP.util.porId(PEP.db.pedidosTitular, 'pt01').resposta")
     burla(s, "responder-titular", {"id": "pt01"}, {"resp-pt01": "RESPOSTA SOBRESCRITA"})
     conferir("Regras nas ações", "resposta a pedido do titular já respondido não é sobrescrita (RS-15)",
@@ -2192,6 +2217,19 @@ def telas_no_celular(nav, base):
              s.js("(() => { const o = document.querySelector('#form-triagem .etapas'); return o.scrollWidth <= o.clientWidth; })()")
              and s.p.locator("#form-triagem .etapas .etapa-nome").first.evaluate("e => e.getBoundingClientRect().width <= 1"))
     s.axe("Celular · Triagem (etapa 4, resumo)")
+    s.sair()
+
+    # ---------- Bloco 6: inscrição em 2 etapas ----------
+    s.ir("#/inscricao")
+    a1 = s.js(ALTURA)
+    s.p.fill("#f-nome", "Pessoa Exemplo Celular")
+    s.p.fill("#f-nasc", "1990-02-02")
+    s.p.fill("#f-cpf", cpf_novo())
+    s.p.fill("#f-tel", "11912345678")
+    s.continuar()
+    a2 = s.js(ALTURA) if s.etapa() == 2 else 99
+    conferir("Celular (metas)", "inscrição em 2 etapas: cada uma cabe em até 2,5 telas no celular", max(a1, a2) <= 2.5, f"{a1} · {a2} telas")
+    s.axe("Celular · Inscrição (etapa 2)")
     s.fechar()
 
 
@@ -2525,6 +2563,7 @@ def sugestoes_do_grupo(nav, base):
     s.p.fill("#f-nasc", "1992-08-20")
     s.p.fill("#f-cpf", cpf_novo())
     s.p.fill("#f-tel", "11912349999")
+    s.continuar()
     s.p.fill("#f-resumo", "Tristeza frequente")
     s.p.check("#f-ciente")
     s.clicar('#form-inscricao button[type="submit"]')

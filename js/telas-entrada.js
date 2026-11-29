@@ -110,37 +110,49 @@ PEP.telas = PEP.telas || {};
   }
 
   // Fila de espera online: poucos campos, aviso de urgência, aviso de privacidade e CPF validado
+  // Inscrição na fila em 2 etapas (PEP.form, em validadores.js): "Seus dados" e "O atendimento". No topo, só o
+  // aviso de urgência, em uma linha. O aviso de protótipo e o de privacidade ficam na etapa 2, antes de enviar.
+  var ETAPAS_INSCRICAO = ['Seus dados', 'O atendimento'];
   PEP.telas.inscricao = function () {
     var periodos = PEP.ui.opcoes(PEP.lista('periodos'));
+    function botao(para, texto, secundario) { return PEP.form.botaoEtapa('etapa-inscricao', para, texto, secundario); }
     return '<a href="#/entrar" class="voltar">‹ Voltar</a>' +
-      '<h1>Fila de espera da clínica-escola</h1>' + avisoPrototipo() +
-      '<div class="aviso perigo" role="note"><strong>É urgente?</strong> Se você está em risco ou pensando em se machucar, não espere a fila: ' +
-      'ligue <strong>192 (SAMU)</strong>, fale com o <strong>CVV pelo 188</strong> (24 horas, gratuito) ou procure a UPA ou o pronto-socorro mais próximo.</div>' +
-      '<form class="cartao" data-form="inscricao" id="form-inscricao" novalidate>' +
-      '<p class="suave pequeno">Campos com * são obrigatórios.</p>' +
-      '<div class="grade-2">' +
-      '<div class="campo"><label for="f-nome">Nome completo *</label><input id="f-nome" name="nome" type="text" required maxlength="80" autocomplete="name"></div>' +
-      '<div class="campo"><label for="f-social">Nome que prefere usar</label><input id="f-social" name="social" type="text" maxlength="80"><span class="dica">Opcional. Respeitamos o nome social.</span></div>' +
-      '<div class="campo"><label for="f-nasc">Data de nascimento *</label><input id="f-nasc" name="nascimento" type="date" required autocomplete="bday"></div>' +
-      '<div class="campo"><label for="f-cpf">CPF *</label><input id="f-cpf" name="cpf" type="text" inputmode="numeric" data-mascara="cpf" maxlength="14" placeholder="000.000.000-00" autocomplete="off">' +
-      '<label class="check pequeno" style="margin:.3rem 0 0"><input type="checkbox" id="f-semcpf" name="semcpf"> <span>Não tenho CPF (a equipe confirma a identidade no acolhimento)</span></label></div>' +
-      '<div class="campo"><label for="f-tel">Telefone para contato *</label><input id="f-tel" name="telefone" type="tel" data-mascara="telefone" maxlength="15" placeholder="(11) 90000-0000" autocomplete="tel"></div>' +
-      '<div class="campo"><label for="f-email">E-mail</label><input id="f-email" name="email" type="email" maxlength="254" autocomplete="email"><span class="dica">Opcional.</span></div>' +
-      '</div>' +
-      '<div class="campo"><label for="f-resp">Nome do responsável legal (obrigatório se menor de 18 anos)</label><input id="f-resp" name="responsavel" type="text" maxlength="80"></div>' +
-      '<div class="campo"><label for="f-resumo">Em poucas palavras, o que te traz aqui? *</label>' +
-      '<span class="dica" id="f-resumo-dica">Não precisa contar detalhes agora. Isso será conversado com cuidado no acolhimento. Até 140 caracteres.</span>' +
-      '<input id="f-resumo" name="resumo" type="text" required maxlength="140" aria-describedby="f-resumo-dica"></div>' +
-      // Aparece se o relato tiver sinal de urgência (_config.listas.sinaisUrgencia): urgência não espera a fila
-      '<div class="aviso perigo" id="f-urgencia" role="alert" hidden><strong>O que você escreveu pode ser urgente.</strong> Não espere a fila: ' +
-      'ligue <strong>188 (CVV, 24 horas)</strong>, <strong>192 (SAMU)</strong> ou vá à UPA mais próxima. Se quiser, termine a inscrição também: a equipe vai procurar você primeiro.</div>' +
-      '<div class="campo"><label for="f-periodo">Melhor período</label><select id="f-periodo" name="periodo">' + periodos + '</select></div>' +
-      '<div class="aviso info pequeno"><strong>Aviso de privacidade (resumo).</strong> Usamos estes dados só para organizar a fila, evitar inscrição em duplicidade (pelo CPF) e entrar em contato. ' +
-      'Quem vê é só a equipe técnica da clínica-escola. Você pode pedir para sair da fila, corrigir ou consultar seus dados a qualquer momento. ' +
-      '<a href="#/privacidade" target="_blank" rel="noopener">Ler o aviso completo</a> (abre em nova aba).</div>' +
-      '<label class="check"><input type="checkbox" name="ciente" id="f-ciente"> <span>Li o aviso de privacidade e quero entrar na fila. *</span></label>' +
-      '<label class="check" id="linha-resp-ok" hidden><input type="checkbox" name="responsavelOk" id="f-respok"> <span>Sou responsável legal e autorizo esta inscrição (obrigatório para menores de 18 anos). *</span></label>' +
-      '<button class="botao" type="submit">Enviar inscrição</button></form>';
+      '<h1>Fila de espera da clínica-escola</h1>' +
+      '<div class="aviso perigo" role="note"><strong>É urgente?</strong> Não espere a fila: CVV 188 (24 horas), SAMU 192 ou a UPA mais próxima.</div>' +
+      '<form class="cartao em-etapas" data-form="inscricao" id="form-inscricao" data-etapa="1" novalidate>' +
+      PEP.form.faixaEtapas('etapa-inscricao', ETAPAS_INSCRICAO, 'Etapas da inscrição') +
+      // 1. Quem é a pessoa e como falar com ela
+      PEP.form.etapa('f', 1, ETAPAS_INSCRICAO,
+        '<p class="suave pequeno">Campos com * são obrigatórios.</p>' +
+        '<div class="grade-2">' +
+        '<div class="campo"><label for="f-nome">Nome completo *</label><input id="f-nome" name="nome" type="text" required maxlength="80" autocomplete="name"></div>' +
+        '<div class="campo"><label for="f-social">Nome que prefere usar</label><input id="f-social" name="social" type="text" maxlength="80"><span class="dica">Opcional. Respeitamos o nome social.</span></div>' +
+        '<div class="campo"><label for="f-nasc">Data de nascimento *</label><input id="f-nasc" name="nascimento" type="date" required autocomplete="bday"></div>' +
+        '<div class="campo"><label for="f-cpf">CPF *</label><input id="f-cpf" name="cpf" type="text" inputmode="numeric" data-mascara="cpf" maxlength="14" placeholder="000.000.000-00" autocomplete="off">' +
+        '<label class="check pequeno" style="margin:.3rem 0 0"><input type="checkbox" id="f-semcpf" name="semcpf"> <span>Não tenho CPF (a equipe confirma quem você é no primeiro encontro)</span></label></div>' +
+        '<div class="campo"><label for="f-tel">Telefone para contato *</label><input id="f-tel" name="telefone" type="tel" data-mascara="telefone" maxlength="15" placeholder="(11) 90000-0000" autocomplete="tel"></div>' +
+        '<div class="campo"><label for="f-email">E-mail</label><input id="f-email" name="email" type="email" maxlength="254" autocomplete="email"><span class="dica">Opcional.</span></div>' +
+        '</div>' +
+        // Aparece só para menor de 18 anos (pela data de nascimento)
+        '<div class="campo" id="linha-resp" hidden><label for="f-resp">Nome do responsável legal *</label><input id="f-resp" name="responsavel" type="text" maxlength="80">' +
+        '<span class="dica">Quem tem menos de 18 anos se inscreve com a autorização do responsável.</span></div>',
+        botao(2, 'Continuar')) +
+      // 2. O que a pessoa procura, o período e o aviso de privacidade
+      PEP.form.etapa('f', 2, ETAPAS_INSCRICAO,
+        '<div class="campo"><label for="f-resumo">Em poucas palavras, o que te traz aqui? *</label>' +
+        '<span class="dica" id="f-resumo-dica">Não precisa contar detalhes. Vamos conversar com calma no primeiro encontro. Até 140 caracteres.</span>' +
+        '<input id="f-resumo" name="resumo" type="text" required maxlength="140" aria-describedby="f-resumo-dica"></div>' +
+        // Aparece se o relato tiver sinal de urgência (_config.listas.sinaisUrgencia): urgência não espera a fila
+        '<div class="aviso perigo" id="f-urgencia" role="alert" hidden><strong>O que você escreveu pode ser urgente.</strong> Não espere a fila: ' +
+        'ligue <strong>188 (CVV, 24 horas)</strong>, <strong>192 (SAMU)</strong> ou vá à UPA mais próxima. Se quiser, termine a inscrição também: a equipe vai procurar você primeiro.</div>' +
+        '<div class="campo"><label for="f-periodo">Melhor período</label><select id="f-periodo" name="periodo">' + periodos + '</select></div>' +
+        '<div class="aviso info pequeno"><strong>Seus dados.</strong> Servem só para organizar a fila e falar com você, e só a equipe da clínica vê. ' +
+        'Você pode sair da fila, corrigir ou consultar seus dados quando quiser. <a href="#/privacidade" target="_blank" rel="noopener">Ler o aviso completo</a> (abre em nova aba).</div>' +
+        '<label class="check"><input type="checkbox" name="ciente" id="f-ciente"> <span>Li o aviso de privacidade e quero entrar na fila. *</span></label>' +
+        '<label class="check" id="linha-resp-ok" hidden><input type="checkbox" name="responsavelOk" id="f-respok"> <span>Sou responsável legal e autorizo esta inscrição. *</span></label>' +
+        avisoPrototipo(),
+        botao(1, 'Voltar', true) + '<button class="botao" type="submit">Enviar inscrição</button>') +
+      '</form>';
   };
 
   PEP.telas.inscricaoConcluida = function () {

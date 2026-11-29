@@ -23,7 +23,7 @@ PEP.app = (function () {
     entrar: 'Entrar', 'esqueci-senha': 'Esqueci minha senha', inscricao: 'Fila de espera', 'inscricao-ok': 'Inscrição recebida', sobre: 'Sobre o projeto', privacidade: 'Aviso de privacidade',
     termos: 'Termos de uso', acessibilidade: 'Acessibilidade', regras: 'Regras e leis', acesso: 'Leitura do prontuário', painel: 'Início', casos: 'Casos',
     caso: 'Prontuário', imprimir: 'Cópia do prontuário', supervisao: 'Validação de evoluções', fila: 'Fila de espera', triagem: 'Triagem', alocacao: 'Alocação',
-    agenda: 'Agenda', indicadores: 'Indicadores', solicitacoes: 'Pedidos: cópia do prontuário', 'meu-prontuario': 'Meu prontuário', 'meus-dados': 'Meus dados (LGPD)',
+    agenda: 'Agenda', indicadores: 'Indicadores', solicitacoes: 'Pedidos: cópia do prontuário', 'meu-prontuario': 'Meu prontuário', 'meus-dados': 'Meus dados',
     'meu-plano': 'Meu plano de segurança',
     auditoria: 'Auditoria', 'pedidos-lgpd': 'Pedidos: direitos LGPD', conta: 'Minha conta', estudantes: 'Estudantes e contas', paciente: 'Editar cadastro',
     'trocar-senha': 'Primeiro acesso', termo: 'Termo de responsabilidade', 'configurar-mfa': 'Verificação em duas etapas', busca: 'Busca de paciente', documento: 'Documento psicológico',

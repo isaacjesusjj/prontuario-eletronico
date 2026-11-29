@@ -285,8 +285,20 @@ PEP.ui = (function () {
     }).join('') + '</ul></section>';
   }
 
+  // Acesso negado: além do motivo, o próximo passo, que depende do perfil (quem pode liberar o acesso)
+  function proximoPasso(u) {
+    if (!u) return 'Entre com a sua conta para continuar.';
+    return {
+      estagiario: 'Seus casos vêm da alocação na sua dupla: se falta algum, fale com o seu supervisor.',
+      supervisor: 'Se precisa deste acesso, fale com a psicóloga técnica da clínica.',
+      tecnico: 'Se precisa deste acesso, fale com a direção da clínica.',
+      direcao: 'A direção acompanha a clínica pelos indicadores, sem abrir prontuários.',
+      paciente: 'Pelo portal você vê o seu atendimento e os seus dados. Para outra coisa, fale com a clínica.'
+    }[u.perfil] || '';
+  }
   function semPermissao(motivo) {
-    return '<h1>Acesso não permitido</h1><div class="aviso perigo">' + esc(motivo || 'Seu perfil não tem acesso a esta área.') + '</div>' +
+    return '<h1>Acesso não permitido</h1><div class="aviso perigo">' + esc(motivo || 'Esta área não faz parte do seu perfil.') + ' ' +
+      esc(proximoPasso(PEP.estado.usuarioAtual())) + '</div>' +
       '<a class="botao secundario" href="#/painel">Voltar ao início</a>';
   }
 
@@ -346,7 +358,7 @@ PEP.ui = (function () {
     nomeUsuario: nomeUsuario, pacienteDoCaso: pacienteDoCaso, nomePacienteDoCaso: nomePacienteDoCaso, nomePaciente: nomePaciente, nomeInscricao: nomeInscricao, idade: idade,
     desenharTopo: desenharTopo, desenharMenu: desenharMenu, desenharRodape: desenharRodape, definirTitulo: definirTitulo, mostrarAbaAtual: mostrarAbaAtual,
     alternarConta: alternarConta, fecharConta: fecharConta, telaMais: telaMais, icone: icone, aneis: aneis,
-    etiquetaEvolucao: etiquetaEvolucao, etiquetaCaso: etiquetaCaso, numero: numero, numeros: numeros, listaPendencias: listaPendencias, semPermissao: semPermissao,
+    etiquetaEvolucao: etiquetaEvolucao, etiquetaCaso: etiquetaCaso, numero: numero, numeros: numeros, listaPendencias: listaPendencias, semPermissao: semPermissao, proximoPasso: proximoPasso,
     opcoes: opcoes, toast: toast
   };
 })();

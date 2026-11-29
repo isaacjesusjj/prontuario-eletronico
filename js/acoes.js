@@ -20,7 +20,22 @@ window.PEP = PEP;
   function usuario() { return PEP.estado.usuarioAtual(); }
   function caso(id) { return repo().porId('casos', id); }
   function evolucao(id) { return repo().porId('evolucoes', id); }
-  function negar() { PEP.ui.toast('Sem permissão.'); }
+  // Ação negada: o motivo e o próximo passo. A tela não mostra o botão nesses casos; chega aqui quem ficou com
+  // uma tela antiga aberta, perdeu o vínculo no meio do caminho ou chamou a ação pelo console.
+  var PRIMEIRO_ACESSO = { termo: 'aceite o termo', 'trocar-senha': 'troque a senha provisória', 'configurar-mfa': 'ligue a verificação em duas etapas' };
+  function negar(motivo) {
+    var u = usuario(), pendente = u && PEP.estado.pendenciaDeAcesso(u);
+    if (!u) return PEP.ui.toast('Sem permissão: entre com a sua conta para continuar.');
+    if (pendente) return PEP.ui.toast('Sem permissão por enquanto: antes, ' + PRIMEIRO_ACESSO[pendente] + '.');
+    PEP.ui.toast('Sem permissão' + (motivo ? ': ' + motivo : ' para esta ação') + '. ' + PEP.ui.proximoPasso(u), 7000);
+  }
+  // Conteúdo clínico: a técnica fora da equipe do caso precisa antes registrar o motivo do acesso
+  function negarClinico(u, c) {
+    if (u && c && u.perfil === 'tecnico' && R().podeVerCaso(u, c) && !R().podeVerConteudoClinico(u, c)) {
+      return PEP.ui.toast('Sem permissão por enquanto: abra o caso e registre o motivo do acesso ao conteúdo clínico.', 7000);
+    }
+    return negar();
+  }
 
   // Cada ação confere por conta própria o que a tela já confere para mostrar o botão (esconder o botão
   // não é defesa). Estes ajudantes servem para isso.
@@ -83,6 +98,34 @@ window.PEP = PEP;
       responsavelNome: val(p + '-resp'), responsavelTelefone: V().soDigitos(val(p + '-resptel')), canalLembrete: val(p + '-canal'),
       emergenciaNome: val(p + '-emnome'), emergenciaVinculo: val(p + '-emvinc'), emergenciaTelefone: V().soDigitos(val(p + '-emtel'))
     };
+  }
+
+  // ---------- Inscrição pública na fila (2 etapas) ----------
+  function lerInscricao(form) {
+    var f = form.elements;
+    return { nome: f.nome.value.trim(), social: f.social.value.trim(), nasc: f.nascimento.value, cpf: V().soDigitos(f.cpf.value), semCpf: f.semcpf.checked,
+      telefone: V().soDigitos(f.telefone.value), email: f.email.value.trim(), responsavel: f.responsavel.value.trim(), resumo: f.resumo.value.trim() };
+  }
+  // Etapa 1: dados da pessoa (e o responsável, se menor). Etapa 2: o motivo, o aviso lido e a autorização do responsável.
+  // As mensagens dizem o que fazer, em linguagem simples (quem lê é o paciente).
+  function errosInscricao(n) {
+    var form = el('form-inscricao'), f = form.elements, d = lerInscricao(form), erros = [];
+    var dn = V().dataNascimento(d.nasc), menor = dn.ok && U().idade(d.nasc) < 18;
+    if (n === 1) {
+      if (!V().nome(d.nome)) erros.push(['f-nome', 'Escreva seu nome completo, só com letras.']);
+      if (d.social && !V().nome(d.social)) erros.push(['f-social', 'Use só letras no nome que prefere usar.']);
+      if (!dn.ok) erros.push(['f-nasc', dn.msg]);
+      if (!d.semCpf && !V().cpf(d.cpf)) erros.push(['f-cpf', d.cpf ? 'CPF inválido: confira os números.' : 'Informe o CPF ou marque "Não tenho CPF".']);
+      if (!V().telefone(d.telefone)) erros.push(['f-tel', 'Telefone inválido: use DDD + número, ex.: (11) 91234-5678.']);
+      if (d.email && !V().email(d.email)) erros.push(['f-email', 'E-mail inválido: confira se tem @ e o endereço completo.']);
+      if (menor && !V().nome(d.responsavel)) erros.push(['f-resp', 'Quem tem menos de 18 anos precisa informar o responsável legal.']);
+    }
+    if (n === 2) {
+      if (d.resumo.length < 3) erros.push(['f-resumo', 'Conte em poucas palavras o que te traz aqui.']);
+      if (!f.ciente.checked) erros.push(['f-ciente', 'Para entrar na fila, leia o aviso de privacidade e marque esta caixa.']);
+      if (menor && !f.responsavelOk.checked) erros.push(['f-respok', 'O responsável precisa marcar que autoriza a inscrição.']);
+    }
+    return erros;
   }
 
   // ---------- Triagem em etapas ----------
@@ -583,13 +626,15 @@ window.PEP = PEP;
     },
     'imprimir-documento': function (b) {
       var u = usuario(), d = repo().porId('documentos', b.getAttribute('data-id')), c = d && caso(d.casoId);
-      if (!u || !c || !R().documentoValido(d) || !R().podeVerConteudoClinico(u, c)) return negar();
+      if (!u || !c || !R().documentoValido(d)) return negar();
+      if (!R().podeVerConteudoClinico(u, c)) return negarClinico(u, c);
       PEP.estado.registrarAuditoria('Gerou cópia de documento psicológico (impressão ou PDF)', d.casoId);
       if (typeof window.print === 'function') window.print();
     },
     anexar: function (b) {
       var u = usuario(), c = caso(b.getAttribute('data-caso'));
-      if (!c || !R().podeVerConteudoClinico(u, c) || c.status !== 'ativo') return negar();
+      if (!c || c.status !== 'ativo') return negar('o caso não está ativo');
+      if (!R().podeVerConteudoClinico(u, c)) return negarClinico(u, c);
       var input = el('ax-arquivo');
       var file = input && input.files && input.files[0];
       if (!file) { PEP.form.aplicar(document, [['ax-arquivo', 'Escolha um arquivo.']]); return; }
@@ -604,7 +649,8 @@ window.PEP = PEP;
     },
     'abrir-anexo': function (b) {
       var u = usuario(), a = repo().porId('anexos', b.getAttribute('data-id')), c = a && caso(a.casoId);
-      if (!c || !R().podeVerConteudoClinico(u, c)) return negar();
+      if (!c) return negar();
+      if (!R().podeVerConteudoClinico(u, c)) return negarClinico(u, c);
       PEP.arquivos.obter(a.arquivoId).then(function (blob) {
         if (!blob) return PEP.ui.toast('Arquivo não encontrado neste navegador.');
         PEP.estado.registrarAuditoria('Abriu anexo', c.id);
@@ -788,12 +834,15 @@ window.PEP = PEP;
     'etapa-triagem': function (b) {
       var f = el('form-triagem');
       if (!R().podeGerirFila(usuario()) || !f) return negar();
-      var para = Number(b.getAttribute('data-para')), atual = PEP.telas.etapaTriagem();
+      var para = Number(b.getAttribute('data-para'));
       if (!(para >= 1 && para <= 4)) return;
-      for (var k = atual; k < para; k++) {
-        if (!PEP.form.aplicar(f, errosEtapaTriagem(k, f.getAttribute('data-inscricao')))) return;
-      }
-      PEP.telas.mostrarEtapaTriagem(para, { focar: true, animar: true });
+      PEP.form.irParaEtapa(f, para, function (k) { return errosEtapaTriagem(k, f.getAttribute('data-inscricao')); });
+    },
+    // Inscrição pública: ir para outra etapa (para a frente, confere a etapa antes). Pública: é usada por visitantes.
+    'etapa-inscricao': function (b) {
+      var form = el('form-inscricao'), para = Number(b.getAttribute('data-para'));
+      if (!form || !(para >= 1 && para <= 2)) return;
+      PEP.form.irParaEtapa(form, para, errosInscricao);
     },
     'descartar-rascunho-triagem': function (b) {
       if (!R().podeGerirFila(usuario())) return negar();
@@ -1188,22 +1237,10 @@ window.PEP = PEP;
       });
     },
     inscricao: function (form) {
-      var f = form.elements, erros = [];
-      var d = { nome: f.nome.value.trim(), social: f.social.value.trim(), nasc: f.nascimento.value, cpf: V().soDigitos(f.cpf.value), semCpf: f.semcpf.checked,
-        telefone: V().soDigitos(f.telefone.value), email: f.email.value.trim(), responsavel: f.responsavel.value.trim(), resumo: f.resumo.value.trim() };
-      if (!V().nome(d.nome)) erros.push(['f-nome', 'Informe seu nome completo (só letras).']);
-      if (d.social && !V().nome(d.social)) erros.push(['f-social', 'Use só letras.']);
-      var dn = V().dataNascimento(d.nasc);
-      if (!dn.ok) erros.push(['f-nasc', dn.msg]);
-      if (!d.semCpf && !V().cpf(d.cpf)) erros.push(['f-cpf', d.cpf ? 'CPF inválido: confira os números.' : 'Informe o CPF ou marque "Não tenho CPF".']);
-      if (!V().telefone(d.telefone)) erros.push(['f-tel', 'Telefone inválido: use DDD + número, ex.: (11) 91234-5678.']);
-      if (d.email && !V().email(d.email)) erros.push(['f-email', 'E-mail inválido.']);
-      var menor = dn.ok && U().idade(d.nasc) < 18;
-      if (menor && !V().nome(d.responsavel)) erros.push(['f-resp', 'Menor de 18 anos: informe o responsável legal.']);
-      if (menor && !f.responsavelOk.checked) erros.push(['f-respok', 'O responsável precisa autorizar a inscrição.']);
-      if (d.resumo.length < 3) erros.push(['f-resumo', 'Conte em poucas palavras o motivo.']);
-      if (!f.ciente.checked) erros.push(['f-ciente', 'É preciso ler o aviso de privacidade para entrar na fila.']);
-      if (!PEP.form.aplicar(form, erros)) return;
+      // Enter numa etapa que não é a última funciona como "Continuar" (confere a etapa e segue)
+      if (PEP.form.etapaAtual(form) < 2) return PEP.form.irParaEtapa(form, PEP.form.etapaAtual(form) + 1, errosInscricao);
+      var f = form.elements, d = lerInscricao(form);
+      if (!PEP.form.aplicar(form, errosInscricao(1).concat(errosInscricao(2)))) return;
       // Duplicidade: fica sinalizada para a equipe, sem aparecer para quem preenche
       var dup = d.semCpf ? null : V().cpfJaCadastrado(d.cpf);
       var i = repo().inserir('inscricoes', { nome: d.nome, nomeSocial: d.social, dataNascimento: d.nasc, cpf: d.semCpf ? '' : d.cpf, semCpf: d.semCpf,
@@ -1409,7 +1446,7 @@ window.PEP = PEP;
   // 1) Sem login, só funcionam as ações públicas (entrada, fila, acessibilidade, leitura pelo link).
   // 2) No primeiro acesso (verificação em duas etapas obrigatória, senha provisória ou termo ainda não
   //    aceito), só funcionam as ações dessa etapa: antes a regra valia só para a navegação.
-  var PUBLICAS = { 'menu-conta': 1, 'fonte-menor': 1, 'fonte-maior': 1, 'alto-contraste': 1, 'reduzir-movimento': 1, 'instalar-app': 1, vlibras: 1, 'mostrar-senha': 1, 'preencher-login': 1,
+  var PUBLICAS = { 'etapa-inscricao': 1, 'menu-conta': 1, 'fonte-menor': 1, 'fonte-maior': 1, 'alto-contraste': 1, 'reduzir-movimento': 1, 'instalar-app': 1, vlibras: 1, 'mostrar-senha': 1, 'preencher-login': 1,
     restaurar: 1, imprimir: 1, sair: 1, 'cancelar-mfa': 1, 'descobrir-tela': 1, login: 1, inscricao: 1, 'recuperar-senha': 1, mfa: 1, 'abrir-link': 1 };
   var DO_PRIMEIRO_ACESSO = { sair: 1, 'aceitar-termo': 1, 'trocar-senha': 1, 'mfa-iniciar': 1, 'mfa-cancelar': 1, 'mfa-ativar': 1, 'mfa-fechar-codigos': 1,
     'modo-discreto': 1, 'cobrir-tela': 1, 'continuar-sessao': 1 };
@@ -1456,8 +1493,9 @@ window.PEP = PEP;
     }
     if (t.id === 'f-resumo' && el('f-urgencia')) el('f-urgencia').hidden = !R().temSinalDeUrgencia(t.value);
     if (t.id === 'f-nasc') {
-      var linha = el('linha-resp-ok');
-      if (linha) linha.hidden = !(t.value && U().idade(t.value) < 18);
+      // Menor de 18 anos: aparecem o nome do responsável (etapa 1) e a autorização dele (etapa 2)
+      var menor = !!(t.value && U().idade(t.value) < 18);
+      ['linha-resp', 'linha-resp-ok'].forEach(function (id) { if (el(id)) el(id).hidden = !menor; });
     }
     if (t.id === 'f-semcpf' || t.id === 'f-cpf') { var cpf = el('f-cpf'); if (cpf) cpf.disabled = el('f-semcpf').checked; }
     if (t.id === 'ts-nova') {
