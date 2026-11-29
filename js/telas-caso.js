@@ -50,13 +50,15 @@ PEP.telas = PEP.telas || {};
     var sg = R().subgrupoDoCaso(caso);
     var equipe = R().estagiariosDoCaso(caso).map(PEP.ui.nomeUsuario).join(', ') || 'ainda sem dupla';
     var podePdf = u.perfil === 'tecnico' || R().ehSupervisorDoCaso(u, caso);
-    return '<header class="cabecalho-caso"><a href="#/casos" class="voltar">‹ Casos</a>' +
-      '<h1>' + esc(PEP.ui.nomePacienteDoCaso(caso)) + '</h1>' +
-      '<p class="resumo-caso">' + esc(PEP.ui.idade(p)) + ' anos · ' + (g ? esc(g.nome) + (sg ? ', ' + esc(sg.nome) : '') : 'sem grupo') +
+    // Cabeçalho enxuto (minimalismo): quem é e quem atende numa linha; situação, risco, código e início em outra.
+    // Antes eram cinco linhas (a equipe numa linha só dela e a cópia em PDF como botão).
+    return '<header class="cabecalho-caso"><div class="titulo-caso"><h1>' + esc(PEP.ui.nomePacienteDoCaso(caso)) + '</h1>' +
+      '<a href="#/casos" class="voltar">‹ Casos</a></div>' +   // no código depois do nome (o título vem primeiro); na tela, antes
+      '<p class="resumo-caso">' + esc(PEP.ui.idade(p)) + ' anos · ' + (g ? esc(g.nome) + (sg ? ', ' + esc(sg.nome) : '') : 'sem grupo') + ' (' + esc(equipe) + ')' +
       ' · supervisão: ' + (R().supervisorDoCaso(caso) ? esc(PEP.ui.nomeUsuario(R().supervisorDoCaso(caso))) : 'a definir') + '</p>' +
-      '<div class="linha">' + PEP.ui.etiquetaCaso(caso) + seloRisco(caso) +
-      (podePdf ? '<a class="botao secundario pequeno" href="#/imprimir/' + caso.id + '">Cópia em PDF</a>' : '') + '</div>' +
-      '<p class="equipe">Caso ' + esc(caso.id) + ' · início ' + data(caso.inicio) + ' · estagiários: ' + esc(equipe) + '</p></header>';
+      '<div class="linha linha-caso">' + PEP.ui.etiquetaCaso(caso) + seloRisco(caso) +
+      '<span class="suave pequeno">caso ' + esc(caso.id) + ' · desde ' + data(caso.inicio) + '</span>' +
+      (podePdf ? '<a class="botao-texto" href="#/imprimir/' + caso.id + '">Cópia em PDF</a>' : '') + '</div></header>';
   }
 
   // Selo no cabeçalho: risco em aberto aparece em toda aba do caso (sem detalhes, com link para a aba)
@@ -101,9 +103,13 @@ PEP.telas = PEP.telas || {};
     var versoes = R().anamnesesDoCaso(caso);
     var html = '<div class="cartao"><div class="linha entre"><h2>Avaliação de demanda, objetivos e anamnese</h2>' +
       (a.versao ? '<span class="suave pequeno">Versão ' + a.versao + ' · ' + esc(PEP.ui.nomeUsuario(a.autorId)) + ' em ' + data(a.em) + '</span>' : '') + '</div>' +
-      '<div class="grade-2">' + CAMPOS_ANAMNESE.map(function (c) {
+      // Demanda e objetivos à vista (o que guia o atendimento); o resto da anamnese em "Ver anamnese completa"
+      '<div class="grade-2">' + CAMPOS_ANAMNESE.slice(0, 2).map(function (c) {
         return '<p><strong>' + c[1] + '</strong><br>' + esc(a[c[0]] || 'não registrado') + '</p>';
-      }).join('') + '</div>' + (a.id ? linhaAssinaturas('anamnese', a.id) : '');
+      }).join('') + '</div>' +
+      '<details class="ver-completa"><summary>Ver anamnese completa</summary><div class="grade-2">' + CAMPOS_ANAMNESE.slice(2).map(function (c) {
+        return '<p><strong>' + c[1] + '</strong><br>' + esc(a[c[0]] || 'não registrado') + '</p>';
+      }).join('') + '</div></details>' + (a.id ? linhaAssinaturas('anamnese', a.id) : '');
 
     if (a.id && R().podeAssinarAnamnese(u, caso) && !R().assinadoPeloSupervisor('anamnese', a.id)) {
       html += '<button class="botao pequeno" style="margin-top:.6rem" data-acao="assinar-anamnese" data-id="' + a.id + '">Assinar versão ' + a.versao + ' (supervisão)</button>';
@@ -128,7 +134,13 @@ PEP.telas = PEP.telas || {};
   }
 
   function blocoConsentimentos(u, caso) {
-    var html = '<div class="cartao"><h2>Consentimentos (um por finalidade)</h2><div class="tabela-rolagem"><table>' +
+    // Seção recolhível (minimalismo): abre sozinha quando falta um consentimento obrigatório (ex.: o contrato)
+    var finalidades = PEP.lista('finalidadesConsentimento');
+    var concedidos = finalidades.filter(function (f) { var c = R().consentimentoAtual(caso, f.id); return c && c.concedido; }).length;
+    var falta = finalidades.some(function (f) { var c = R().consentimentoAtual(caso, f.id); return f.obrigatoria && !(c && c.concedido); });
+    var html = '<details class="cartao secao" id="consentimentos"' + (falta ? ' open' : '') + '><summary><h2>Consentimentos</h2> ' +
+      '<span class="suave pequeno">' + concedidos + ' de ' + finalidades.length + ' concedidos' + (falta ? ' · falta um obrigatório' : '') + '</span></summary>' +
+      '<p class="suave pequeno" style="margin:.4rem 0 0">Um por finalidade.</p><div class="tabela-rolagem"><table>' +
       '<caption class="sr-only">Situação de cada consentimento do caso</caption><thead><tr><th scope="col">Finalidade</th><th scope="col">Situação</th><th scope="col">Registro</th><th scope="col"></th></tr></thead><tbody>';
     PEP.lista('finalidadesConsentimento').forEach(function (f) {
       var c = R().consentimentoAtual(caso, f.id);
@@ -144,7 +156,7 @@ PEP.telas = PEP.telas || {};
         '<td class="pequeno">' + (c ? data(c.em) + ' · ' + esc(PEP.ui.nomeUsuario(c.registradoPor)) + ' · termo ' + esc(c.termoVersao) : 'não registrado') + '</td><td>' + acao + '</td></tr>';
     });
     return html + '</tbody></table></div><p class="suave pequeno">Todo meio de registro ou observação precisa ser informado ao paciente desde o início (Código de Ética, art. 14). ' +
-      'Revogar é um direito do paciente (LGPD, art. 8º, § 5º) e vira um novo registro: o histórico não se apaga.</p></div>';
+      'Revogar é um direito do paciente (LGPD, art. 8º, § 5º) e vira um novo registro: o histórico não se apaga.</p></details>';
   }
 
   // Acesso do paciente ao portal (técnica): confirmar sessões, avisar falta, plano de segurança, cópia, LGPD
@@ -187,7 +199,18 @@ PEP.telas = PEP.telas || {};
   function blocoPassagem(u, caso) {
     var passa = R().podePassarCaso(u, caso), daEquipe = R().ehEstagiarioDoCaso(u, caso), historico = R().transferenciasDoCaso(caso);
     if (!historico.length && !(caso.status === 'ativo' && (passa || daEquipe))) return '';
-    var html = '<div class="cartao" id="passagem"><h2>Passagem do caso</h2>';
+    // Seção recolhível (minimalismo): abre sozinha quando a passagem está em andamento (a dupla não tem mais
+    // estagiário ativo, ou já existe um resumo de transferência em andamento ou validado para usar)
+    var emAndamento = caso.status === 'ativo' && (R().semDuplaAtiva(caso) || PEP.db.evolucoes.some(function (e) {
+      return e.casoId === caso.id && e.tipo === 'transferencia' && (e.status !== 'validada' || e.id === (R().resumoValidado(caso) || {}).id);
+    }));
+    // Fechada, a seção já diz de onde o caso veio (o que a nova dupla precisa saber de cara)
+    var ultima = historico[historico.length - 1];
+    var resumoDaSecao = emAndamento ? 'em andamento'
+      : ultima ? 'veio de ' + esc(nomeDupla(ultima.deSubgrupoId)) + ' em ' + data(ultima.em) + (ultima.resumoId ? ' · com resumo de transferência validado' : ' · sem resumo de transferência')
+      : 'troca de dupla no fim do semestre';
+    var html = '<details class="cartao secao" id="passagem"' + (emAndamento ? ' open' : '') + '><summary><h2>Passagem do caso</h2> ' +
+      '<span class="suave pequeno">' + resumoDaSecao + '</span></summary>';
     if (caso.status === 'ativo' && R().semDuplaAtiva(caso)) {
       html += '<div class="aviso perigo" role="note">A dupla deste caso não tem mais estagiário com vínculo ativo (o estágio terminou). ' +
         (passa ? 'Passe o caso para outra dupla para o atendimento continuar.' : 'A supervisão passa o caso para outra dupla.') + '</div>';
@@ -207,11 +230,11 @@ PEP.telas = PEP.telas || {};
           (t.resumoId ? ' · com resumo de transferência validado' : ' · sem resumo: ' + esc(t.justificativa)) + '</li>';
       }).join('') + '</ul>';
     }
-    return html + '</div>';
+    return html + '</details>';
   }
 
   // Um par rótulo/valor da ficha (o valor já vem escapado)
-  function item(rotulo, valor) { return '<div><dt>' + rotulo + '</dt><dd>' + valor + '</dd></div>'; }
+  function item(rotulo, valor, largo) { return '<div' + (largo ? ' class="largo"' : '') + '><dt>' + rotulo + '</dt><dd>' + valor + '</dd></div>'; }
 
   function abaResumo(u, caso) {
     var p = PEP.ui.pacienteDoCaso(caso);
@@ -227,10 +250,10 @@ PEP.telas = PEP.telas || {};
       item('Nascimento', data(p.dataNascimento) + ' (' + esc(PEP.ui.idade(p)) + ' anos)') +
       item('CPF', esc(PEP.validar.ocultarCpf(p.cpf))) +
       item('Telefone', disc ? oculto : esc(PEP.validar.formatarTelefone(p.telefone))) +
-      item('E-mail', disc ? oculto : esc(p.email || 'não informado')) +
+      item('E-mail', disc ? oculto : esc(p.email || 'não informado'), true) +
       (p.responsavelNome ? item('Responsável legal', disc ? esc(PEP.privacidade.iniciais(p.responsavelNome)) : esc(p.responsavelNome)) : '') +
       item('Contato de emergência', !p.emergenciaNome ? 'não informado' : disc ? oculto : esc(p.emergenciaNome) +
-        (p.emergenciaVinculo ? ' (' + esc(p.emergenciaVinculo) + ')' : '') + ', ' + esc(PEP.validar.formatarTelefone(p.emergenciaTelefone))) +
+        (p.emergenciaVinculo ? ' (' + esc(p.emergenciaVinculo) + ')' : '') + ', ' + esc(PEP.validar.formatarTelefone(p.emergenciaTelefone)), true) +
       item('Lembretes', esc(canal ? canal.nome : 'não escolhido')) +
       item('Guarda mínima do prontuário até', data(R().guardaAte(caso))) +
       '</dl>' +

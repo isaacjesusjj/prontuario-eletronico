@@ -422,6 +422,15 @@ tbody tr:hover td { background: #f8faf9; }
 .cabecalho-caso h1 { margin: .2rem 0 .15rem; }
 .cabecalho-caso .resumo-caso { color: var(--texto-suave); margin: 0 0 .5rem; }
 .cabecalho-caso .equipe { font-size: .88rem; color: var(--texto-suave); margin: .2rem 0 0; }
+.cabecalho-caso .linha-caso { gap: .3rem .6rem; }
+/* "‹ Casos" na mesma linha do nome, como nos aplicativos de celular (antes ocupava uma linha só dele) */
+.titulo-caso { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .75rem; }
+.titulo-caso .voltar { order: -1; }
+/* Seção recolhível do Resumo (Consentimentos, Passagem): o título é o próprio "Ver mais" */
+details.secao > summary { cursor: pointer; display: list-item; }
+details.secao > summary h2 { display: inline; margin: 0; }
+details.secao[open] > summary { margin-bottom: .6rem; }
+details.ver-completa > summary { font-weight: 600; color: var(--verde-escuro); padding: .3rem 0; margin-bottom: .4rem; }
 
 /* ---------- Evoluções ---------- */
 .evolucao { border-left: 3px solid var(--borda-forte); }
@@ -653,10 +662,12 @@ dl.plano dd { margin: .15rem 0 0; white-space: pre-wrap; }
 .doc-titulo { text-align: center; letter-spacing: .02em; font-size: 1.15rem; margin: .4rem 0 1rem; }
 .doc-secao { font-size: 1rem; margin: 1rem 0 .3rem; }
 /* Ficha de identificação do caso (aba Resumo): rótulo pequeno em cima, valor embaixo */
-.ficha { display: grid; grid-template-columns: 1fr; gap: .75rem 1.5rem; margin: .4rem 0 .2rem; }
+/* Ficha em duas colunas também no celular (dados curtos: nascimento, CPF, telefone); dado longo ocupa a linha toda */
+.ficha { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: .7rem 1.2rem; margin: .4rem 0 .2rem; }
+.ficha .largo { grid-column: 1 / -1; }
 .ficha dt { font-size: .85rem; color: var(--texto-suave); }
 .ficha dd { margin: 0; overflow-wrap: anywhere; }
-@media (min-width: 600px) { .ficha { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 600px) { .ficha { grid-template-columns: 1fr 1fr; } .ficha .largo { grid-column: auto; } }
 .doc-identificacao { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .8rem; font-size: .92rem; margin: 0 0 1rem; }
 .doc-identificacao dt { font-weight: 600; }
 .doc-identificacao dd { margin: 0; overflow-wrap: anywhere; }

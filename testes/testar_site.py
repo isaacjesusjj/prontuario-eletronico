@@ -97,6 +97,12 @@ class Sessao:
         # Preferências e "Sair" ficam no menu da conta (botão do topo): abre o menu antes, como a pessoa faria
         if alvo.count() and not alvo.is_visible() and alvo.evaluate("e => !!e.closest('#menu-conta')"):
             self.p.click("#botao-conta")
+        # Dentro de uma seção recolhida ("Ver mais", <details> fechado): abre tocando no título, como a pessoa
+        # faria (se o alvo é o próprio título de um "Ver mais", abre só as seções de fora dele)
+        if alvo.count() and not alvo.is_visible():
+            alvo.evaluate("""e => { let d = (e.tagName === 'SUMMARY' ? e.parentElement.parentElement : e.parentElement);
+                d = d && d.closest('details:not([open])');
+                while (d) { d.querySelector(':scope > summary').click(); d = d.parentElement && d.parentElement.closest('details:not([open])'); } }""")
         alvo.click()
         self.p.wait_for_timeout(150)
         if confirmar is not None:
@@ -788,7 +794,7 @@ def navegacao_e_identidade(nav, base):
              s.p.is_visible("#menu-conta") and s.p.get_attribute('[data-acao="modo-discreto"]', "aria-pressed") == "true"
              and "ligado" in s.p.locator('[data-acao="modo-discreto"] .estado').inner_text())
     s.clicar('#menu-conta [data-acao="modo-discreto"]')
-    s.p.locator("#app h1").first.click(position={"x": 4, "y": 4})   # canto do título, fora do menu
+    s.p.click(".faixa-aviso")   # fora do menu (a faixa do topo nunca fica embaixo dele)
     s.p.wait_for_timeout(150)
     conferir("Menu da conta", "clicar fora fecha o menu", not s.p.is_visible("#menu-conta"))
     s.clicar("#botao-conta")
@@ -2085,8 +2091,8 @@ def telas_no_celular(nav, base):
     # ---------- Bloco 2: Evoluções e abas do caso ----------
     s.ir("#/caso/c01/evolucoes")
     altura = s.js(ALTURA)
-    # (a estagiária tem um rascunho aberto para edição, que é o trabalho dela; a meta de 2,5 fecha no Bloco 3, com o cabeçalho do caso em uma linha)
-    conferir("Celular (metas)", "Evoluções da estagiária com o rascunho aberto: até 2,8 telas (antes 5,4)", altura <= 2.8, f"{altura} telas")
+    # (a estagiária tem um rascunho aberto para edição, uns 600 px: é o próprio trabalho dela, por isso o limite é 2,6)
+    conferir("Celular (metas)", "Evoluções da estagiária com o rascunho aberto: até 2,6 telas (antes 5,4)", altura <= 2.6, f"{altura} telas")
     titulos = s.p.locator("#app .titulo-secao").all_inner_texts()
     anteriores = s.p.locator("details.evolucoes-anteriores")
     conferir("Celular (metas)", "Evoluções: \"Em andamento\" vem antes de \"Validadas\", só a última validada fica aberta e as anteriores ficam recolhidas",
@@ -2100,8 +2106,21 @@ def telas_no_celular(nav, base):
         return { visivel: ra.left >= rn.left - 1 && ra.right <= rn.right + 1, esq: n.classList.contains('tem-mais-esq') }; })()""")
     conferir("Celular (metas)", "abas do caso: a faixa rola até a aba atual (ex.: Documentos) e esmaece a ponta com abas escondidas", pontas == {"visivel": True, "esq": True}, str(pontas))
 
+    # ---------- Bloco 3: Resumo e cabeçalho do caso ----------
+    s.ir("#/caso/c01/resumo")
+    altura = s.js(ALTURA)
+    conferir("Celular (metas)", "Resumo do caso: até 2,5 telas no celular (antes 4,9)", altura <= 2.5, f"{altura} telas")
+    conferir("Celular (metas)", "Resumo: demanda e objetivos à vista; o resto da anamnese, consentimentos e passagem recolhidos quando não há pendência",
+             s.p.locator("details.ver-completa").count() == 1 and not s.p.locator("details.ver-completa").evaluate("d => d.open")
+             and not s.p.locator("#consentimentos").evaluate("d => d.open") and "concedidos" in s.p.locator("#consentimentos > summary").inner_text())
+    conferir("Celular (metas)", "cabeçalho do caso enxuto: quem atende na mesma linha da idade e do grupo (antes, cinco linhas)",
+             s.p.locator(".cabecalho-caso").bounding_box()["height"] <= 125 and "(Bia, Caio)" in s.p.locator(".cabecalho-caso .resumo-caso").inner_text(),
+             str(round(s.p.locator(".cabecalho-caso").bounding_box()["height"])) + " px")
+    s.axe("Celular · Resumo do caso")
+
     # ---------- Tabelas que viram lista no celular ----------
     s.ir("#/caso/c01/resumo")
+    s.p.click("#consentimentos > summary")   # a tabela dos consentimentos fica na seção recolhida
     celula = s.p.locator("table.empilhavel td[data-rotulo]").first
     conferir("Celular (metas)", "tabela no celular: rótulo e valor na mesma linha, e a tabela continua tabela para o leitor de tela (role)",
              celula.evaluate("td => parseFloat(getComputedStyle(td).paddingLeft) > 60 && td.getAttribute('role') === 'cell' && td.closest('table').getAttribute('role') === 'table'"))
