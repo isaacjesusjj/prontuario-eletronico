@@ -106,23 +106,52 @@ PEP.estado = (function () {
   // Usa a cópia guardada no navegador se for da mesma versão do JSON.
   // A cópia fica cifrada (js/cofre.js): abrir é assíncrono, por isso devolve uma promessa.
   // Uma cópia antiga em texto aberto (de antes da criptografia) ainda é lida uma vez e regravada cifrada.
+  // Quando a cópia guardada não pôde ser usada, a pessoa precisa saber (antes o site recomeçava calado)
+  var avisoCarga = '';
+  var AVISO_NAO_ABRIU = 'A cópia guardada neste navegador não pôde ser aberta (foi alterada fora do site ou a chave foi apagada). ' +
+    'O Vinculum recomeçou com os dados de demonstração.';
+  function avisoDeCarga() { var a = avisoCarga; avisoCarga = ''; return a; }
+
   function carregar() {
     // Com o banco ligado, os dados chegam depois do login (só o que o usuário pode ver)
     if (PEP.repo.adaptador().remoto) { PEP.db = PEP.repo.adaptador().estruturaVazia(); return Promise.resolve(); }
     var salvo = ler('localStorage', CHAVE_DADOS);
     var cifrada = PEP.cofre.ehCifrado(salvo);
+    var naoAbriu = false;
     var abrir = !salvo ? Promise.resolve(null) : (cifrada ? PEP.cofre.decifrarTexto(salvo) : Promise.resolve(salvo));
-    return abrir.then(function (texto) { return texto ? JSON.parse(texto) : null; }, function () { return null; })   // não decifra: recomeça
+    return abrir.then(function (texto) { return texto ? JSON.parse(texto) : null; }, function () { naoAbriu = true; return null; })   // não decifra: recomeça
       .then(function (dados) {
         if (dados && dados._meta && dados._meta.versao === versaoDoJson()) {
           PEP.db = dados;
           if (!cifrada) salvar();   // cópia antiga em texto aberto: regrava cifrada
           return;
         }
+        if (naoAbriu) avisoCarga = AVISO_NAO_ABRIU;
+        else if (dados && dados._meta) avisoCarga = 'Os dados de demonstração foram atualizados para a versão ' + versaoDoJson() + ': o que estava guardado neste navegador foi substituído.';
         PEP.db = PEP.criarDadosIniciais();
         salvar();
-      }, function () { PEP.db = PEP.criarDadosIniciais(); salvar(); });
+      }, function () { avisoCarga = AVISO_NAO_ABRIU; PEP.db = PEP.criarDadosIniciais(); salvar(); });
   }
+
+  // ---------- Duas abas abertas ----------
+  // Antes, a última aba a gravar vencia: a cópia velha de uma aba apagava o que tinha sido feito na outra.
+  // Agora, quando outra aba grava, esta abre a cópia nova na hora. Se a pessoa está digitando, a tela não é
+  // redesenhada (o texto não some), mas os dados por trás já estão em dia: a próxima gravação não apaga nada.
+  window.addEventListener('storage', function (ev) {
+    if (ev.key !== CHAVE_DADOS || !ev.newValue || !PEP.cofre.ehCifrado(ev.newValue)) return;
+    if (PEP.repo && PEP.repo.adaptador().remoto) return;
+    PEP.cofre.decifrarTexto(ev.newValue).then(function (texto) {
+      var dados = JSON.parse(texto);
+      if (!dados || !dados._meta || dados._meta.versao !== versaoDoJson()) return;
+      PEP.db = dados;
+      memoria.dados = texto;
+      var foco = document.activeElement;
+      var digitando = !!(foco && foco.closest && foco.closest('#app') && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName));
+      if (!digitando && PEP.app) PEP.app.renderizar();
+      if (PEP.ui) PEP.ui.toast(digitando ? 'Outra aba salvou mudanças: os dados desta aba já estão em dia; a tela se atualiza na próxima ação.'
+        : 'Atualizado com o que foi salvo em outra aba.');
+    }).catch(function () { /* cópia que não abre: a próxima carga avisa */ });
+  });
 
   // Gravação cifrada. A foto dos dados é tirada na hora (JSON.stringify) e as gravações entram numa fila:
   // a mais nova nunca é sobrescrita por uma mais antiga que terminou de cifrar depois.
@@ -398,7 +427,7 @@ PEP.estado = (function () {
   }
 
   return {
-    carregar: carregar, salvar: salvar, restaurar: restaurar,
+    carregar: carregar, avisoDeCarga: avisoDeCarga, salvar: salvar, restaurar: restaurar,
     usuarioAtual: usuarioAtual, marcarAtividade: marcarAtividade, tempoInativo: tempoInativo, entrar: entrar, sair: sair, lerMotivoSaida: lerMotivoSaida,
     autenticar: autenticar, pendenciaDeAcesso: pendenciaDeAcesso, lerMfaPendente: lerMfaPendente, cancelarMfa: cancelarMfa, confirmarMfa: confirmarMfa,
     precisaConfigurarMfa: precisaConfigurarMfa, mfaExigido: mfaExigido, lerUltimoAcesso: lerUltimoAcesso, dispensarUltimoAcesso: dispensarUltimoAcesso,

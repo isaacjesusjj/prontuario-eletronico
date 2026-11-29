@@ -726,6 +726,7 @@ window.PEP = PEP;
         // Encaminhamento externo: registra para onde a pessoa foi e se havia risco (sem abrir caso)
         if (val('tr-encaminhado').length < 3) { PEP.form.aplicar(el('form-triagem'), [['tr-encaminhado', 'Informe o serviço para onde a pessoa foi encaminhada.']]); return; }
         repo().atualizar('inscricoes', i.id, { status: 'encaminhado-externo', encaminhadoPara: val('tr-encaminhado'), riscoTriagem: risco ? val('tr-rk-nivel') : '' });
+        PEP.telas.descartarRascunhoTriagem(b.getAttribute('data-id'));   // triagem concluída: o rascunho some
         window.location.hash = '#/fila';
         return concluir('Encaminhamento externo registrado.', 'Triagem: encaminhamento externo' + (risco ? ' (risco sinalizado)' : ''), i.id);
       }
@@ -754,15 +755,23 @@ window.PEP = PEP;
         repo().inserir('riscos', { casoId: novo.id, registradoPor: u.id, em: U().agora(), tipo: val('tr-rk-tipo'), nivel: val('tr-rk-nivel'), descricao: val('tr-rk-desc'),
           condutas: [], cienciaEm: null, cienciaPor: null, encerradoEm: null, encerradoPor: null, encerramentoNota: '' });
       }
+      PEP.telas.descartarRascunhoTriagem(b.getAttribute('data-id'));   // triagem concluída: o rascunho some
       window.location.hash = '#/fila';
       concluir(risco ? 'Triagem salva com risco: acione o supervisor e a rede agora.' : (existente ? 'Triagem concluída: novo caso ligado ao cadastro existente.' : 'Triagem concluída e caso criado.'),
         'Concluiu triagem' + (risco ? ' (risco sinalizado)' : '') + (existente ? ' (paciente já cadastrado)' : ''), novo.id);
+    },
+    'descartar-rascunho-triagem': function (b) {
+      if (!R().podeGerirFila(usuario())) return negar();
+      PEP.telas.descartarRascunhoTriagem(b.getAttribute('data-id'));
+      PEP.app.renderizar();
+      PEP.ui.toast('Rascunho descartado.');
     },
     'marcar-duplicada': function (b) {
       if (!R().podeGerirFila(usuario())) return negar();
       var i = repo().porId('inscricoes', b.getAttribute('data-id'));
       if (!i || i.status !== 'aguardando') return PEP.ui.toast('Esta inscrição já foi triada ou saiu da fila.');
       repo().atualizar('inscricoes', i.id, { status: 'duplicada' });
+      PEP.telas.descartarRascunhoTriagem(i.id);
       window.location.hash = '#/fila';
       concluir('Inscrição marcada como duplicada e retirada da fila.', 'Marcou inscrição duplicada', i.id);
     },

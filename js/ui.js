@@ -300,12 +300,15 @@ PEP.ui = (function () {
   }
 
   var temporizador = null;
-  function toast(mensagem) {
+  // Aviso flutuante; "ms" é quanto tempo fica (padrão 3,5 s). Aviso com tempo próprio é importante:
+  // continua à vista mesmo se a tela mudar logo em seguida (o inicio.js só esconde os avisos comuns)
+  function toast(mensagem, ms) {
     var t = el('toast');
     t.textContent = mensagem;
     t.classList.add('visivel');
+    t.setAttribute('data-importante', ms ? '1' : '0');
     clearTimeout(temporizador);
-    temporizador = setTimeout(function () { t.classList.remove('visivel'); }, 3500);
+    temporizador = setTimeout(function () { t.classList.remove('visivel'); t.setAttribute('data-importante', '0'); }, ms || 3500);
   }
 
   // ---------- Diálogo de confirmação do próprio Vinculum (no lugar do window.confirm) ----------

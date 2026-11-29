@@ -191,7 +191,8 @@ PEP.app = (function () {
   window.addEventListener('hashchange', function () {
     navegou = true;
     PEP.ui.fecharConta(false);   // trocar de tela fecha o menu da conta
-    document.getElementById('toast').classList.remove('visivel');
+    var aviso = document.getElementById('toast');
+    if (aviso.getAttribute('data-importante') !== '1') aviso.classList.remove('visivel');   // aviso importante continua
     var rota = lerRota();
     if (rota.nome !== 'solicitacoes') PEP.telas._ultimoLink = null;
     if (rota.nome !== 'auditoria') PEP.telas._verificacao = null;
@@ -219,7 +220,11 @@ PEP.carregarDadosJson()
     var ad = PEP.repo.adaptador();
     return ad.remoto && ad.temSessao() ? ad.carregar() : null;
   })
-  .then(function () { PEP.app.renderizar(); })
+  .then(function () {
+    PEP.app.renderizar();
+    var aviso = PEP.estado.avisoDeCarga();   // cópia guardada que não pôde ser usada: diz o que aconteceu
+    if (aviso) PEP.ui.toast(aviso, 9000);
+  })
   .catch(function (erro) {
     document.getElementById('app').innerHTML =
       '<h1>Não foi possível abrir</h1><div class="aviso perigo"><strong>Não foi possível ler os dados (dados/dados-iniciais.json).</strong> ' +

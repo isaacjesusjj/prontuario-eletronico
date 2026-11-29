@@ -2132,6 +2132,77 @@ def telas_no_celular(nav, base):
     s.fechar()
 
 
+def protecao_de_dados(nav, base):
+    # Bloco 4 da auditoria: nada se perde calado (duas abas, cópia que não abre, triagem interrompida)
+    GRAVAR = "(id) => { PEP.db.lembretes.push({ id: id, casoId: 'c01' }); return PEP.estado.salvar(); }"
+    TEM = "(id) => PEP.db.lembretes.some(l => l.id === id)"
+
+    # ---------- Duas abas abertas ----------
+    s = Sessao(nav, base, "Proteção de dados")
+    s.entrar("bia.estagiaria")
+    b = s.ctx.new_page()   # segunda aba, no mesmo navegador
+    b.goto(base + "#/entrar")
+    b.wait_for_selector("#lg-usuario")
+    b.fill("#lg-usuario", "bia.estagiaria"); b.fill("#lg-senha", SENHA); b.click("#lg-entrar")
+    b.wait_for_function("() => location.hash !== '#/entrar'", timeout=15000)
+    b.evaluate(GRAVAR, "feito-na-aba-b")
+    s.p.wait_for_timeout(600)
+    conferir("Proteção de dados", "o que a outra aba grava chega a esta aba na hora, com aviso", s.js(TEM, "feito-na-aba-b") and "outra aba" in s.toast(), s.toast())
+    s.js(GRAVAR, "feito-na-aba-a")
+    s.p.wait_for_timeout(600)
+    s.p.reload()
+    s.p.wait_for_selector("#app h1")
+    conferir("Proteção de dados", "gravar nesta aba não apaga o que a outra aba fez (antes, a última aba a gravar vencia)",
+             s.js(TEM, "feito-na-aba-b") and s.js(TEM, "feito-na-aba-a") and b.evaluate(TEM, "feito-na-aba-a"))
+    # Digitando: a tela não é redesenhada (o texto continua), mas os dados por trás já estão em dia
+    s.ir("#/caso/c01/evolucoes")
+    s.p.click('summary:has-text("Nova evolução")')
+    s.p.fill("#nova-texto", "Texto que a estagiária está digitando agora.")
+    b.evaluate(GRAVAR, "feito-enquanto-digita")
+    s.p.wait_for_timeout(600)
+    conferir("Proteção de dados", "enquanto se digita, a gravação da outra aba atualiza os dados sem apagar o texto da tela",
+             s.p.input_value("#nova-texto") == "Texto que a estagiária está digitando agora." and s.js(TEM, "feito-enquanto-digita") and "próxima ação" in s.toast(), s.toast())
+    b.close()
+
+    # ---------- Cópia guardada que não pôde ser usada: a pessoa fica sabendo ----------
+    s.js("""() => { const p = JSON.parse(localStorage.getItem('vinculo-dados-v2'));
+        p.dados = p.dados.slice(0, 10) + (p.dados[10] === 'A' ? 'B' : 'A') + p.dados.slice(11); localStorage.setItem('vinculo-dados-v2', JSON.stringify(p)); }""")
+    s.p.reload()
+    s.p.wait_for_selector("#app h1")
+    conferir("Proteção de dados", "cópia que não abre (alterada fora do site): o site avisa que recomeçou com os dados de demonstração", "não pôde ser aberta" in s.toast(), s.toast())
+    s.js("""() => { const d = JSON.parse(JSON.stringify(PEP.db)); d._meta.versao = 'versao-antiga';
+        return PEP.cofre.cifrarTexto(JSON.stringify(d)).then(c => localStorage.setItem('vinculo-dados-v2', c)); }""")
+    s.p.reload()
+    s.p.wait_for_selector("#app h1")
+    conferir("Proteção de dados", "cópia de uma versão antiga dos dados: o site avisa que ela foi substituída", "foram atualizados para a versão" in s.toast(), s.toast())
+    s.fechar()
+
+    # ---------- Rascunho da triagem ----------
+    s = Sessao(nav, base, "Proteção de dados")
+    s.entrar("ana.tecnica")
+    s.ir("#/triagem/i01")
+    s.p.fill("#tr-demanda", "Rascunho da triagem: ansiedade no trabalho, procura atendimento à noite.")
+    s.p.select_option("#tr-risco", "risco")
+    s.ir("#/fila")
+    s.ir("#/triagem/i01")
+    s.p.wait_for_timeout(100)
+    conferir("Proteção de dados", "triagem interrompida: ao voltar, o que foi preenchido continua (e os campos que dependem da escolha também)",
+             s.p.input_value("#tr-demanda").startswith("Rascunho da triagem") and s.p.input_value("#tr-risco") == "risco"
+             and s.p.is_visible("#tr-risco-detalhes") and s.p.is_visible("#tr-rascunho"))
+    s.axe("Triagem com rascunho")
+    s.clicar('[data-acao="descartar-rascunho-triagem"]')
+    conferir("Proteção de dados", "\"Descartar rascunho\" volta a triagem ao começo", not s.p.input_value("#tr-demanda").startswith("Rascunho da triagem") and not s.p.is_visible("#tr-rascunho"))
+    s.p.fill("#tr-demanda", "Rascunho da triagem: segundo preenchimento.")
+    s.sair()
+    s.entrar("ana.tecnica")
+    s.ir("#/triagem/i01")
+    s.p.wait_for_timeout(100)
+    conferir("Proteção de dados", "o rascunho fica só na memória da sessão: ao sair da conta, some (dado pessoal não fica no aparelho)",
+             not s.p.input_value("#tr-demanda").startswith("Rascunho da triagem")
+             and "Rascunho da triagem" not in (s.js("JSON.stringify(Object.assign({}, localStorage, sessionStorage))") or ""))
+    s.fechar()
+
+
 def seguranca_e_criptografia(nav, base):
     # Revisão de segurança de 29/11: dados do navegador cifrados (AES-GCM), proteção contra moldura
     # (clickjacking) e varredura de XSS em todas as telas, com dados maliciosos em todos os campos de texto
@@ -2599,7 +2670,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

@@ -83,6 +83,35 @@ PEP.telas = PEP.telas || {};
       '</div></fieldset>';
   }
 
+  // ---------- Rascunho da triagem ----------
+  // O que a técnica preenche fica guardado por inscrição: se ela sair da tela no meio (para consultar outra
+  // coisa) e voltar, continua de onde parou. Fica só na memória da página (dado pessoal não vai para o
+  // aparelho) e some ao sair da conta ou trocar de pessoa (o inicio.js limpa PEP.telas._* nessa hora).
+  PEP.telas._rascunhosTriagem = null;
+  function camposDoFormulario(f) { return Array.prototype.slice.call(f.querySelectorAll('input[id], select[id], textarea[id]')); }
+  function guardarRascunhoTriagem(ev) {
+    var f = ev.target && ev.target.closest ? ev.target.closest('#form-triagem') : null;
+    if (!f) return;
+    var r = PEP.telas._rascunhosTriagem || (PEP.telas._rascunhosTriagem = {}), dados = {};
+    camposDoFormulario(f).forEach(function (c) { dados[c.id] = (c.type === 'checkbox' || c.type === 'radio') ? c.checked : c.value; });
+    r[f.getAttribute('data-inscricao')] = dados;
+  }
+  document.addEventListener('input', guardarRascunhoTriagem, true);
+  document.addEventListener('change', guardarRascunhoTriagem, true);
+  function restaurarRascunhoTriagem(id) {
+    var dados = PEP.telas._rascunhosTriagem && PEP.telas._rascunhosTriagem[id], f = document.getElementById('form-triagem');
+    if (!dados || !f || f.getAttribute('data-inscricao') !== id) return;
+    camposDoFormulario(f).forEach(function (c) {
+      if (!(c.id in dados)) return;
+      if (c.type === 'checkbox' || c.type === 'radio') c.checked = dados[c.id]; else c.value = dados[c.id];
+    });
+    // Risco e destino mostram ou escondem campos: avisa a troca, como se a técnica tivesse escolhido de novo
+    ['tr-risco', 'tr-destino'].forEach(function (x) { var c = document.getElementById(x); if (c) c.dispatchEvent(new Event('change', { bubbles: true })); });
+    var aviso = document.getElementById('tr-rascunho');
+    if (aviso) aviso.hidden = false;
+  }
+  PEP.telas.descartarRascunhoTriagem = function (id) { if (PEP.telas._rascunhosTriagem) delete PEP.telas._rascunhosTriagem[id]; };
+
   // ---------- Técnico: triagem e cadastro ----------
   PEP.telas.triagem = function (u, inscricaoId) {
     if (!PEP.regras.podeGerirFila(u)) return PEP.ui.semPermissao();
@@ -105,11 +134,15 @@ PEP.telas = PEP.telas || {};
       ['Manhã', 'Tarde', 'Noite'].map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div></div>' +
       '<label class="check"><input type="checkbox" id="tr-semcpf"> <span>A pessoa não tem CPF</span></label>' +
       '<label class="check"><input type="checkbox" id="tr-aviso"> <span>Expliquei à pessoa o aviso de privacidade (versão ' + esc(PEP.config().termos.privacidade) + '): para que os dados servem e quem vê *</span></label>' : '';
+    window.setTimeout(function () { restaurarRascunhoTriagem(i.id); }, 0);   // depois que a tela for desenhada
     return '<a href="#/fila" class="voltar">‹ Fila de espera</a><h1>' + (novo ? 'Cadastrar paciente' : 'Triagem e cadastro') + '</h1>' +
       (dup ? '<div class="aviso alerta" role="note"><strong>' + esc(descreverDuplicidade(dup)) + '.</strong> ' +
         (dup.tipo === 'paciente' ? 'Ao concluir, o novo caso fica ligado ao cadastro existente (não cria paciente duplicado). Os campos abaixo vêm do cadastro.' :
           'Confira se é a mesma pessoa. Se for, marque esta inscrição como duplicada.') + '</div>' : '') +
-      '<div class="cartao" id="form-triagem"><h2>Identificação</h2>' + camposIdentificacao('tr', ident) + soNovo +
+      '<div class="cartao" id="form-triagem" data-inscricao="' + esc(i.id) + '">' +
+      '<div class="aviso info pequeno" id="tr-rascunho" role="status" hidden>Continuando de onde você parou. O rascunho fica só nesta sessão e some ao sair. ' +
+      '<button type="button" class="botao-texto" data-acao="descartar-rascunho-triagem" data-id="' + esc(i.id) + '">Descartar rascunho</button></div>' +
+      '<h2>Identificação</h2>' + camposIdentificacao('tr', ident) + soNovo +
       '<h2>Acolhimento</h2>' +
       '<div class="campo"><label for="tr-demanda">Demanda identificada no acolhimento *</label><textarea id="tr-demanda" style="min-height:80px">' + esc(i.resumo) + '</textarea></div>' +
       '<div class="grade-2"><div class="campo"><label for="tr-risco">Avaliação de risco</label><select id="tr-risco">' +
