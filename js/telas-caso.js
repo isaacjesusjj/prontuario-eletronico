@@ -334,8 +334,10 @@ PEP.telas = PEP.telas || {};
       return true;
     }).sort(function (a, b) { return b.data.localeCompare(a.data); });
 
-    var html = '<div class="aviso info pequeno"><strong>Lembrete:</strong> o paciente pode pedir cópia do prontuário. Registre tema, intervenção e plano, sem o relato detalhado. ' +
+    // O lembrete de como escrever fica dentro de "Nova evolução" (onde se escreve), não no topo para todos
+    var lembrete = '<div class="aviso info pequeno"><strong>Lembrete:</strong> o paciente pode pedir cópia do prontuário. Registre tema, intervenção e plano, sem o relato detalhado. ' +
       'Depois de validada, a evolução fica bloqueada: correção só por adendo.</div>';
+    var html = '';
 
     var atrasadas = R().sessoesSemEvolucao(caso);
     if (atrasadas.length && caso.status === 'ativo' && R().ehEstagiarioDoCaso(u, caso)) {
@@ -346,7 +348,7 @@ PEP.telas = PEP.telas || {};
       var sessoes = PEP.db.sessoes.filter(function (s) {
         return s.casoId === caso.id && s.presenca === 'presente' && !PEP.db.evolucoes.some(function (e) { return e.sessaoId === s.id; });
       });
-      html += '<details class="cartao"><summary><strong>Nova evolução</strong></summary>' +
+      html += '<details class="cartao"><summary><strong>Nova evolução</strong></summary>' + lembrete +
         '<div class="campo" style="margin-top:.6rem"><label for="nova-sessao">Sessão</label><select id="nova-sessao">' +
         sessoes.map(function (s) { return '<option value="' + s.id + '">' + data(s.data) + ' às ' + esc(s.hora) + '</option>'; }).join('') +
         '<option value="">Sem sessão vinculada</option></select></div>' +
@@ -361,8 +363,22 @@ PEP.telas = PEP.telas || {};
       html += cartaoNovoResumo(caso);
     }
 
-    if (!lista.length) html += '<p class="vazio">Nenhuma evolução registrada.</p>';
-    return html + lista.map(function (e) { return cartaoEvolucao(u, caso, e); }).join('');
+    if (!lista.length) return html + '<p class="vazio">Nenhuma evolução registrada.</p>';
+    // Em andamento (rascunho, enviada, devolvida): o trabalho a fazer, sempre à vista.
+    // Validadas: a mais recente aberta (traz o plano da sessão anterior, que quem escreve precisa ter à vista)
+    // e as anteriores recolhidas em "Ver anteriores" (antes, todas abertas: no celular, mais de cinco telas).
+    var MOSTRAR = 1;
+    var andamento = lista.filter(function (e) { return e.status !== 'validada'; });
+    var validadas = lista.filter(function (e) { return e.status === 'validada'; });
+    var cartoes = function (l) { return l.map(function (e) { return cartaoEvolucao(u, caso, e); }).join(''); };
+    if (andamento.length) html += '<h2 class="titulo-secao">Em andamento <span class="suave">(' + andamento.length + ')</span></h2>' + cartoes(andamento);
+    if (validadas.length) {
+      html += '<h2 class="titulo-secao">Validadas <span class="suave">(' + validadas.length + ')</span></h2>' + cartoes(validadas.slice(0, MOSTRAR));
+      if (validadas.length > MOSTRAR) {
+        html += '<details class="evolucoes-anteriores"><summary>Ver anteriores (' + (validadas.length - MOSTRAR) + ')</summary>' + cartoes(validadas.slice(MOSTRAR)) + '</details>';
+      }
+    }
+    return html;
   }
 
   // ---------- Tela principal do caso ----------

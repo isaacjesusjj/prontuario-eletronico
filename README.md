@@ -116,7 +116,7 @@ PostgreSQL no Supabase (região São Paulo). Projeção (conta em `banco/projeca
 
 | O quê | Como rodar | Resultado |
 |---|---|---|
-| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 514 de 514 |
+| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 520 de 520 |
 | Banco: schema, migração, imutabilidade, RLS por perfil, regras contra o uso direto da API, MFA, auditoria | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | [`banco/resultado-teste.md`](banco/resultado-teste.md) — 222 de 222 |
 | JSON antes de migrar | `python ferramentas/validar_json.py` | 0 problemas |
 
@@ -248,6 +248,7 @@ A auditoria de 29/11 deu 79/100 e separou as melhorias em 11 blocos pequenos, ca
 | Bloco | O que estava | O que ficou | Por quê |
 |---|---|---|---|
 | 1. Sessões no celular | A aba Sessões tinha 6,3 alturas de tela: tabela de cinco colunas que, no celular, virava blocos com rótulos empilhados, e até quatro botões por sessão (e um "Ações" vazio nas passadas) | **2,2 alturas de tela.** "Próximas sessões" (de hoje em diante e as passadas sem presença) com uma linha por sessão; "Histórico (n sessões)" recolhido. Presente, Falta e Falta justificada num controle só (grupo), e só a partir do dia da sessão: antes dele, só a falta justificada (a regra do sistema). Lembrete virou link de texto. Nas outras tabelas, no celular, rótulo e valor na mesma linha, célula vazia escondida e papéis de tabela para o leitor de tela | Corrige a regressão da rodada anterior; a aba é usada todo dia pelo estagiário |
+| 2. Evoluções e abas do caso | Todas as evoluções abertas, com o texto inteiro (5,4 alturas de tela no celular); o lembrete de como escrever no topo, para todos; no celular, as abas que não cabiam (Documentos, Área restrita) ficavam fora da tela sem sinal nenhum | **"Em andamento"** (rascunho, enviada, devolvida) sempre à vista; **"Validadas"** com só a última aberta (traz o plano da sessão anterior) e as outras em "Ver anteriores (n)": supervisora 2,0 alturas de tela; estagiária com o rascunho aberto 2,7 (a meta de 2,5 fecha no Bloco 3, com o cabeçalho em uma linha). O lembrete foi para dentro de "Nova evolução". A faixa de abas rola até a aba atual e esmaece a ponta que tem mais abas | O que precisa de ação fica primeiro; o histórico continua a um toque |
 
 ## Minimalismo, rodapé, boas-vindas e segurança (29/11/2026, branch `minimalismo-e-seguranca`)
 

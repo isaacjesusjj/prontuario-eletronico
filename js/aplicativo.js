@@ -10,6 +10,7 @@
    5) Caixas de texto crescem com o texto (a evolução não fica presa numa caixinha).
    6) Selo no ícone do aplicativo com o número de pendências (sem nome nem conteúdo).
    7) Tabelas que viram lista no celular (cada dado com o nome da coluna).
+   8) Abas que não cabem: rola até a aba atual e esmaece a ponta com mais abas.
    O resto do "jeito de app" fica no manifesto (atalhos no ícone, telas da instalação,
    abrir na janela já aberta) e na seção "Jeito de app" do css/estilo.css.
    ========================================================= */
@@ -127,6 +128,28 @@ PEP.aplicativo = (function () {
     }
   }
 
+  // ---------- 8) Abas que não cabem na tela (celular) ----------
+  // Rola a faixa até a aba atual (antes, "Documentos" ou "Encerramento" ficavam fora da tela) e marca as
+  // pontas com mais abas escondidas, para o CSS esmaecer aquele lado.
+  function marcarPontas(nav) {
+    var fim = nav.scrollWidth - nav.clientWidth;
+    nav.classList.toggle('tem-mais-esq', nav.scrollLeft > 4);
+    nav.classList.toggle('tem-mais-dir', fim - nav.scrollLeft > 4);
+  }
+  function ajustarAbas() {
+    var navs = document.querySelectorAll('#app nav.abas');
+    for (var i = 0; i < navs.length; i++) {
+      var nav = navs[i], ativa = nav.querySelector('[aria-current="page"], .ativa');
+      if (ativa && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = ativa.offsetLeft - nav.offsetLeft - (nav.clientWidth - ativa.offsetWidth) / 2;
+      marcarPontas(nav);
+      if (!nav.getAttribute('data-pontas')) {
+        nav.setAttribute('data-pontas', '1');
+        nav.addEventListener('scroll', function (ev) { marcarPontas(ev.currentTarget); }, { passive: true });
+      }
+    }
+  }
+  window.addEventListener('resize', ajustarAbas);
+
   // ---------- 6) Selo no ícone do aplicativo (número de pendências) ----------
   // Com o Vinculum instalado, o ícone mostra quantas coisas esperam a pessoa, como um app nativo:
   // o mesmo primeiro número do painel. Só o número: nunca nome nem conteúdo clínico (o ícone fica
@@ -159,7 +182,7 @@ PEP.aplicativo = (function () {
   window.addEventListener('DOMContentLoaded', function () {
     var app = document.getElementById('app');
     // Depois de cada desenho da tela: caixas de texto do tamanho do texto e o selo do ícone em dia
-    if (app) new MutationObserver(function () { crescerTodas(); rotularTabelas(); atualizarSelo(); }).observe(app, { childList: true });
+    if (app) new MutationObserver(function () { crescerTodas(); rotularTabelas(); ajustarAbas(); atualizarSelo(); }).observe(app, { childList: true });
   });
 
   return { podeInstalar: podeInstalar, instalar: instalar, mostrarConexao: mostrarConexao, contarParaOSelo: contarParaOSelo };

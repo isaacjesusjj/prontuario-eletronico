@@ -407,6 +407,15 @@ tbody tr:hover td { background: #f8faf9; }
 .abas a:hover { color: var(--verde-escuro); border-color: var(--verde-borda); }
 .abas a.ativa { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 600; }
 @media (min-width: 960px) { .abas { margin: 0 0 1.25rem; padding: .1rem 0 .3rem; flex-wrap: wrap; } }
+/* Abas que não cabem (celular): a ponta esmaece do lado em que há mais abas escondidas (js/aplicativo.js
+   marca tem-mais-esq / tem-mais-dir e rola até a aba atual). Antes nada indicava as abas fora da tela. */
+.abas.tem-mais-dir { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); }
+.abas.tem-mais-esq { -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+.abas.tem-mais-esq.tem-mais-dir { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
+
+/* Evoluções: títulos das seções (Em andamento, Validadas) e as anteriores recolhidas */
+.titulo-secao { font-size: .95rem; margin: 1.3rem 0 .6rem; color: var(--texto-suave); font-weight: 600; }
+.evolucoes-anteriores > summary { font-weight: 600; color: var(--verde-escuro); padding: .6rem 0; margin-bottom: .6rem; }
 
 /* Cabeçalho do caso: sem cartão, direto na página */
 .cabecalho-caso { margin-bottom: 1rem; }

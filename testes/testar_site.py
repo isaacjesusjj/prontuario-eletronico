@@ -2082,11 +2082,34 @@ def telas_no_celular(nav, base):
              s.p.locator('.segmentado[role="group"][aria-label^="Registrar presença"]').count() >= 1)
     s.axe("Celular · Sessões do caso")
 
+    # ---------- Bloco 2: Evoluções e abas do caso ----------
+    s.ir("#/caso/c01/evolucoes")
+    altura = s.js(ALTURA)
+    # (a estagiária tem um rascunho aberto para edição, que é o trabalho dela; a meta de 2,5 fecha no Bloco 3, com o cabeçalho do caso em uma linha)
+    conferir("Celular (metas)", "Evoluções da estagiária com o rascunho aberto: até 2,8 telas (antes 5,4)", altura <= 2.8, f"{altura} telas")
+    titulos = s.p.locator("#app .titulo-secao").all_inner_texts()
+    anteriores = s.p.locator("details.evolucoes-anteriores")
+    conferir("Celular (metas)", "Evoluções: \"Em andamento\" vem antes de \"Validadas\", só a última validada fica aberta e as anteriores ficam recolhidas",
+             len(titulos) == 2 and titulos[0].startswith("Em andamento") and titulos[1].startswith("Validadas")
+             and anteriores.count() == 1 and not anteriores.evaluate("d => d.open") and "Ver anteriores (" in anteriores.locator(":scope > summary").inner_text())
+    conferir("Celular (metas)", "o lembrete de como escrever fica dentro de \"Nova evolução\" (não no topo da aba)",
+             s.p.locator("#app > .aviso.info").count() == 0 and s.p.locator("details.cartao .aviso.info").count() == 1)
+    s.axe("Celular · Evoluções do caso")
+    s.ir("#/caso/c01/documentos")
+    pontas = s.js("""(() => { const n = document.querySelector('#app nav.abas'), a = n.querySelector('.ativa'); const rn = n.getBoundingClientRect(), ra = a.getBoundingClientRect();
+        return { visivel: ra.left >= rn.left - 1 && ra.right <= rn.right + 1, esq: n.classList.contains('tem-mais-esq') }; })()""")
+    conferir("Celular (metas)", "abas do caso: a faixa rola até a aba atual (ex.: Documentos) e esmaece a ponta com abas escondidas", pontas == {"visivel": True, "esq": True}, str(pontas))
+
     # ---------- Tabelas que viram lista no celular ----------
     s.ir("#/caso/c01/resumo")
     celula = s.p.locator("table.empilhavel td[data-rotulo]").first
     conferir("Celular (metas)", "tabela no celular: rótulo e valor na mesma linha, e a tabela continua tabela para o leitor de tela (role)",
              celula.evaluate("td => parseFloat(getComputedStyle(td).paddingLeft) > 60 && td.getAttribute('role') === 'cell' && td.closest('table').getAttribute('role') === 'table'"))
+    s.sair()
+    s.entrar("helena.supervisora")
+    s.ir("#/caso/c01/evolucoes")
+    altura = s.js(ALTURA)
+    conferir("Celular (metas)", "Evoluções da supervisora (ler e validar): até 2,5 telas (antes 5,4)", altura <= 2.5, f"{altura} telas")
     s.fechar()
 
 

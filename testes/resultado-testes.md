@@ -1,13 +1,13 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 29/11/2026 20:52, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 29/11/2026 21:00, no Chrome (Playwright), com axe-core 4.14.0.
 
-**514 de 514 verificações passaram.** Acessibilidade: 80 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**520 de 520 verificações passaram.** Acessibilidade: 81 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
 | Público | 7 | 0 |
-| Acessibilidade | 90 | 0 |
+| Acessibilidade | 91 | 0 |
 | LGPD | 14 | 0 |
 | Validadores | 11 | 0 |
 | CPF | 6 | 0 |
@@ -71,7 +71,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 20:52, no Chrome (Playwright), 
 | Jeito de app | 9 | 0 |
 | Criptografia | 7 | 0 |
 | Segurança | 3 | 0 |
-| Celular (metas) | 4 | 0 |
+| Celular (metas) | 9 | 0 |
 | Console | 1 | 0 |
 
 ## Todas as verificações
@@ -156,7 +156,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 20:52, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 2 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:41533/cb84dfe1-8c2e-4098-980d-8473b998 |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:33569/729bbcdf-5389-48e9-abf5-9a894862 |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -417,7 +417,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 20:52, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 17:50. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 17:58. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -494,10 +494,10 @@ Gerado por `testes/testar_site.py` em 29/11/2026 20:52, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T20:51:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T20:59:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx2be8gy8bzz |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx2bon5qi1jm |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -542,13 +542,13 @@ Gerado por `testes/testar_site.py` em 29/11/2026 20:52, no Chrome (Playwright), 
 | ✓ | Acessibilidade | Sugestões do grupo · Técnica · Cadastrar paciente fora da fila: sem violações WCAG A/AA |  |
 | ✓ | Cadastro fora da fila | sem explicar o aviso de privacidade, nada é gravado (nem aparece na fila) |  |
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx2beo795ef8"} |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx2bp2o8skdz"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
 | ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx2beql9maew', 'usu-mx2beqo0hjj6'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx2bp52f59gw', 'usu-mx2bp54nesh8'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -576,7 +576,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 20:52, no Chrome (Playwright), 
 | ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
 | ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
 | ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
-| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"7267usXHa4yZ0oyg","dado |
+| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"Vwk/NUG6QpBgo/b6","dado |
 | ✓ | Criptografia | a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave) | {'extraivel': False, 'alg': 'AES-GCM', 'bits': 256} recusado |
 | ✓ | Criptografia | o que foi gravado volta igual depois de recarregar (decifra certo) |  |
 | ✓ | Criptografia | cada gravação usa um vetor de inicialização (IV) novo |  |
@@ -590,5 +590,11 @@ Gerado por `testes/testar_site.py` em 29/11/2026 20:52, no Chrome (Playwright), 
 | ✓ | Celular (metas) | Sessões: as próximas ficam à vista e o histórico já registrado fica recolhido, com a contagem |  |
 | ✓ | Celular (metas) | Sessões: as opções de presença ficam juntas num controle só (grupo com nome para o leitor de tela) |  |
 | ✓ | Acessibilidade | Celular (metas) · Celular · Sessões do caso: sem violações WCAG A/AA |  |
+| ✓ | Celular (metas) | Evoluções da estagiária com o rascunho aberto: até 2,8 telas (antes 5,4) | 2.7 telas |
+| ✓ | Celular (metas) | Evoluções: "Em andamento" vem antes de "Validadas", só a última validada fica aberta e as anteriores ficam recolhidas |  |
+| ✓ | Celular (metas) | o lembrete de como escrever fica dentro de "Nova evolução" (não no topo da aba) |  |
+| ✓ | Acessibilidade | Celular (metas) · Celular · Evoluções do caso: sem violações WCAG A/AA |  |
+| ✓ | Celular (metas) | abas do caso: a faixa rola até a aba atual (ex.: Documentos) e esmaece a ponta com abas escondidas | {'visivel': True, 'esq': True} |
 | ✓ | Celular (metas) | tabela no celular: rótulo e valor na mesma linha, e a tabela continua tabela para o leitor de tela (role) |  |
+| ✓ | Celular (metas) | Evoluções da supervisora (ler e validar): até 2,5 telas (antes 5,4) | 2 telas |
 | ✓ | Console | nenhum erro de JavaScript no console em todas as telas |  |
