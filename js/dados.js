@@ -12,14 +12,27 @@ window.PEP = PEP;
 
 PEP._dadosJson = null;
 
-PEP.carregarDadosJson = function () {
+(function () {   // função própria: baixarDadosJson e primeiroDownload não viram variáveis globais
+function baixarDadosJson() {
   return fetch('dados/dados-iniciais.json', { cache: 'no-store' })
     .then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
-    })
-    .then(function (json) { PEP._dadosJson = json; });
+    });
+}
+// O JSON começa a ser baixado já agora, junto com os outros scripts (antes, só depois do último deles):
+// a primeira tela aparece mais cedo, principalmente em internet lenta. A primeira chamada usa esse
+// download; as seguintes ("Restaurar dados") baixam de novo. O catch vazio só evita o aviso de erro
+// "não tratado" no console: quem chama carregarDadosJson continua recebendo o erro e mostra a mensagem.
+var primeiroDownload = baixarDadosJson();
+primeiroDownload.catch(function () { /* tratado em carregarDadosJson */ });
+
+PEP.carregarDadosJson = function () {
+  var download = primeiroDownload || baixarDadosJson();
+  primeiroDownload = null;
+  return download.then(function (json) { PEP._dadosJson = json; });
 };
+})();
 
 // Configuração (listas de opções e regras) — vem do JSON, não do código
 PEP.config = function () {

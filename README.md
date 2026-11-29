@@ -101,7 +101,8 @@ banco/                      schema PostgreSQL, migração JSON → banco, testes
 testes/                     testes automáticos do site (Playwright + axe-core)
 ferramentas/validar_json.py confere o JSON antes de migrar
 ferramentas/gerar_icones.py gera os ícones do aplicativo a partir do ícone da aba
-docs/                       banco de dados e projeções, roteiro, diagramas (DER, navegação, casos de uso), LGPD, baixa fidelidade
+ferramentas/gerar_capturas.py gera as capturas da janela de instalação (contas de demonstração, modo discreto)
+docs/                       banco de dados e projeções, roteiro, diagramas (DER, navegação, casos de uso), LGPD, baixa fidelidade, notificações no celular
 ```
 
 Decisões técnicas: HTML, CSS e JavaScript puros, sem frameworks nem build; scripts clássicos; caminhos relativos; layout responsivo; sem chamadas a servidores de terceiros; política de segurança de conteúdo (CSP) no `index.html`.
@@ -114,7 +115,7 @@ PostgreSQL no Supabase (região São Paulo). Projeção (conta em `banco/projeca
 
 | O quê | Como rodar | Resultado |
 |---|---|---|
-| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 483 de 483 |
+| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 495 de 495 |
 | Banco: schema, migração, imutabilidade, RLS por perfil, regras contra o uso direto da API, MFA, auditoria | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | [`banco/resultado-teste.md`](banco/resultado-teste.md) — 222 de 222 |
 | JSON antes de migrar | `python ferramentas/validar_json.py` | 0 problemas |
 
@@ -239,6 +240,22 @@ Ficaram de fora, de propósito, ferramentas do outro app que não combinam com p
 
 Testes novos (etapa `aplicativo_e_movimento`, 28 verificações): manifesto e ícones, abrir sem internet pela cópia guardada (e só com arquivos do próprio site), aviso de conexão, botão de instalar, animação só depois de ação da pessoa, "Reduzir movimento" (no menu e no aparelho), caixa de texto que cresce e cor da barra. O axe-core passou a conferir a tela depois que as animações terminam, como a pessoa lê.
 
+## Jeito de app e animações por navegação (29/11/2026)
+
+Análise do aplicativo com o Lighthouse (telas públicas, celular): acessibilidade 100, boas práticas 100, SEO 63 de propósito (o site pede para não ser indexado: prontuário não pode aparecer em buscador) e desempenho 80. O que mais pesava era a ordem de carregamento: o JSON só começava a baixar depois de todos os scripts, e até lá a tela ficava em branco.
+
+| O que estava | O que ficou | Por quê |
+|---|---|---|
+| O JSON começava a baixar só depois dos 24 scripts | Começa junto com eles (`js/dados.js`); a primeira chamada usa esse download, "Restaurar dados" baixa de novo | A primeira tela aparece mais cedo, principalmente em internet lenta |
+| Tela em branco até os dados chegarem | "Carregando o Vinculum…" com os anéis pulsando (parados com "reduzir movimento") | A pessoa sabe que está carregando |
+| Toda navegação animava a tela inteira | Outra tela ou outro paciente: tela inteira. Outra aba do mesmo caso (ou outra visão da agenda): só o conteúdo, e a aba escolhida dá um pulinho. Semana ou mês seguinte na agenda: o conteúdo vem da direita; o anterior, da esquerda | O que não mudou fica parado: a pessoa não perde o lugar |
+| Instalado, o ícone era só um atalho | Atalhos no toque longo do ícone (Agenda e Minha conta); capturas de tela na janela de instalação (feitas com o modo discreto); abrir de novo foca a janela que já está aberta | Como um aplicativo da loja |
+| Ícone sem aviso de pendência | Selo com o número de pendências: evoluções a terminar (estagiário), para validar (supervisão) ou pessoas na fila (técnica). Só o número; paciente e direção não têm; apaga ao sair | Funciona no Windows, no macOS e no iPhone/iPad instalados (neste, depois de permitir notificações) |
+| Botões com o atraso do "toque duplo para zoom" e o quadrado cinza do toque | Toque imediato (`touch-action: manipulation`; o zoom com dois dedos continua), sem o quadrado cinza; menus e botões não selecionam texto num toque longo | Resposta de aplicativo nativo |
+| No aplicativo instalado, puxar a tela para baixo recarregava | Sem "puxar para recarregar" e sem o efeito elástico, só no aplicativo instalado | Recarregar no meio de uma evolução fazia perder o lugar |
+
+Notificações no celular: estudo completo em [`docs/notificacoes.md`](docs/notificacoes.md) (funciona no Android, no iPhone instalado e no computador; precisa do servidor, então entra quando o Supabase for ligado). Testes novos: etapa `jeito_de_app` (12 verificações).
+
 ## Sugestões do grupo (novembro de 2026, branch `sugestoes-dilson`)
 
 Pontos que o Dilson levantou ao revisar o projeto (11/11/2026), com o que o grupo decidiu. **As mudanças de requisito devem ser confirmadas com o cliente.**
@@ -273,6 +290,8 @@ Testes novos: etapa `sugestoes_do_grupo` no teste do site (29 verificações, co
 | Paciente fora da fila | A técnica cadastra pela mesma triagem; a inscrição guarda a origem (`formulario` ou `equipe`) | Mesmas regras, consentimentos e auditoria da triagem; a origem mostra quanto da procura vem por fora da fila |
 | Aplicativo (PWA) | Manifesto + service worker próprios, sem biblioteca; rede primeiro, cópia só para quando a internet cai; só arquivos do próprio site; registrado só no endereço publicado (https) | Instala e abre sem internet sem mudar a tecnologia (HTML, CSS e JS puros); dado de paciente nunca fica na cópia; os testes locais não são afetados |
 | Animações | Curtas (até meio segundo), só depois de ação da pessoa, desligáveis no menu da conta e pelo aparelho | Ajudam a perceber a mudança sem atrapalhar quem está escrevendo; acessibilidade (WCAG 2.3.3) |
+| Selo no ícone | Só o número de pendências, só para a equipe | Ícone fica à vista na tela do celular: nada que identifique paciente |
+| Notificações | Estudadas, não implementadas: Web Push com texto sempre genérico, opt-in, inscrição apagada ao sair | Precisam de servidor; tela de bloqueio é pública (detalhes em `docs/notificacoes.md`) |
 | Exclusões | Nada é apagado; correção por adendo, revogação por novo registro, sessão cancelada | Imutabilidade do prontuário e trilha completa |
 | Notificação compulsória | Só o supervisor registra; o sistema sugere o órgão, a lei e o prazo, e a supervisão decide | Res. CFP 05/2025, art. 7º, III: a responsabilidade técnica é do supervisor |
 | Plano de segurança | Modelo de Stanley e Brown, em versões, feito com o paciente e assinado pela supervisão | Intervenção breve com evidência; o paciente precisa ter o plano à mão |

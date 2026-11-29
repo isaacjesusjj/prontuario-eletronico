@@ -726,6 +726,17 @@ html.contraste .dialogo::backdrop { background: rgba(0, 0, 0, .8); }
 .aviso-conexao[hidden] { display: none; }
 html.contraste .aviso-conexao { background: #000; color: #ffeb3b; border-bottom: 1px solid #ffeb3b; }
 
+/* ---------- Jeito de app (toque e rolagem) ----------
+   - Toque sem o atraso do "toque duplo para dar zoom" (o zoom com dois dedos continua: WCAG 1.4.4)
+     e sem o quadrado cinza do navegador (o retorno do toque é o botão que afunda, na seção Movimento).
+   - Menus, abas e botões não selecionam texto num toque longo; o conteúdo continua selecionável.
+   - Aberto como aplicativo instalado: sem "puxar para recarregar" (recarregaria no meio de uma
+     evolução) e sem o efeito elástico no fim da página. */
+a, button, input, select, textarea, label, summary { touch-action: manipulation; }
+html { -webkit-tap-highlight-color: transparent; }
+.topo, .menu, .abas, .seletor, .botao, .botao-conta, .item-conta, .botao-acess { -webkit-user-select: none; user-select: none; }
+@media (display-mode: standalone) { html, body { overscroll-behavior-y: none; } }
+
 /* ---------- Movimento ----------
    Animações curtas que mostram o que mudou: o botão afunda ao toque, o diálogo e os avisos
    sobem ao aparecer. A troca de tela, o menu da conta, o "Ver mais" e o gráfico ficam no
@@ -743,6 +754,10 @@ html.contraste .aviso-conexao { background: #000; color: #ffeb3b; border-bottom:
 .aviso-conexao:not([hidden]) { animation: mov-aparecer .3s ease; }
 /* Alto contraste ligado ou desligado: as cores mudam suave por 0,4 s (js/movimento.js) */
 html.trocando-cores, html.trocando-cores * { transition: background-color .3s ease, color .3s ease, border-color .3s ease !important; }
+/* Carregando (index.html, antes da primeira tela): os anéis pulsam devagar; com "reduzir movimento", ficam parados */
+.carregando { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; min-height: 50vh; color: var(--texto-suave); }
+.carregando .aneis { width: 64px; height: auto; animation: mov-pulsar 1.4s ease-in-out infinite; }
+@keyframes mov-pulsar { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: none; } }
 @keyframes mov-subir { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes mov-aparecer { from { opacity: 0; } to { opacity: 1; } }
 

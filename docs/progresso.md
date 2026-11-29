@@ -1,5 +1,7 @@
 # Progresso do trabalho
 
+**29/11/2026, jeito de app e animações por navegação:** análise com o Lighthouse, JSON baixado junto com os scripts, "Carregando" com os anéis, animação conforme o tipo de navegação, atalhos e capturas no manifesto, selo no ícone, toque sem atraso e sem "puxar para recarregar" no aplicativo instalado; estudo das notificações no celular em `docs/notificacoes.md`. Site: 495 de 495; banco: 222 de 222.
+
 **29/11/2026, branch `sugestoes-dilson` (publicado na `main` no mesmo dia):** as sugestões do Dilson de 11/11 (busca mais fácil para a técnica, supervisão cadastra estudantes e monta duplas com a lista de todos, técnica cadastra paciente fora da fila, quartetos). Detalhes no README, seção "Sugestões do grupo". Site: 483 de 483; banco: 222 de 222.
 
 **29/11/2026, branch `app-e-movimento` (publicado na `main` no mesmo dia):** o Vinculum vira aplicativo (instala na tela inicial e abre sem internet), ganha animações curtas com "Reduzir movimento" no menu da conta, aviso de conexão e caixas de texto que crescem; o botão da conta teve o contraste corrigido. Detalhes no README, seção "Aplicativo e animações". Site: 454 de 454.

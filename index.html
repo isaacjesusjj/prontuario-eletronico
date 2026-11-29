@@ -22,6 +22,8 @@
   <link rel="apple-touch-icon" href="img/icone-180.png">
   <meta name="apple-mobile-web-app-title" content="Vinculum">
   <link rel="stylesheet" href="css/estilo.css">
+  <!-- Sem JavaScript, o "Carregando" nunca terminaria: fica só o aviso para ativar -->
+  <noscript><style>.carregando { display: none; }</style></noscript>
 </head>
 <body>
   <a class="pular" href="#app">Pular para o conteúdo</a>
@@ -46,6 +48,11 @@
   <div class="layout">
     <nav class="menu" id="menu" aria-label="Menu principal"></nav>
     <main class="conteudo" id="app" tabindex="-1">
+      <!-- Enquanto os dados carregam: os anéis pulsam (some quando a primeira tela é desenhada) -->
+      <div class="carregando" role="status">
+        <svg class="aneis" viewBox="0 0 42 28" aria-hidden="true" focusable="false"><use href="#aneis"></use></svg>
+        <span>Carregando o Vinculum…</span>
+      </div>
       <noscript>Ative o JavaScript para usar o Vinculum.</noscript>
     </main>
   </div>

@@ -2052,6 +2052,89 @@ def regras_nas_acoes(nav, base):
     s.fechar()
 
 
+def jeito_de_app(nav, base):
+    # Melhorias de 29/11: JSON baixado mais cedo, "Carregando", animação por tipo de navegação,
+    # atalhos e capturas no manifesto, toque sem atraso e selo no ícone
+    ANIMADOS = "() => document.getAnimations().filter(a => a.constructor.name === 'Animation').map(a => a.effect.target)"
+
+    # ---------- Carregando e JSON baixado uma vez só ----------
+    s = Sessao(nav, base, "Jeito de app", reduced_motion="no-preference")
+    pedidos = []
+    s.p.on("request", lambda r: pedidos.append(r.url) if "dados-iniciais.json" in r.url else None)
+    def devagar(rota):
+        s.p.wait_for_timeout(700)
+        rota.continue_()
+    s.ctx.route("**/dados/dados-iniciais.json", devagar)
+    s.p.goto(base + "#/entrar", wait_until="domcontentloaded")
+    s.p.wait_for_timeout(200)
+    conferir("Jeito de app", "enquanto os dados chegam, aparece \"Carregando o Vinculum\" com os anéis (antes a tela ficava em branco)",
+             s.p.is_visible("#app .carregando") and "Carregando" in s.p.inner_text("#app") and s.p.get_attribute("#app .carregando", "role") == "status")
+    s.p.wait_for_selector("#app h1")
+    conferir("Jeito de app", "quando a tela chega, o \"Carregando\" some", s.p.locator("#app .carregando").count() == 0)
+    conferir("Jeito de app", "o JSON é baixado uma vez só ao abrir o site (o download começa junto com os scripts)", len(pedidos) == 1, str(len(pedidos)))
+    s.ctx.unroute("**/dados/dados-iniciais.json")
+    conferir("Jeito de app", "botões e links sem o atraso do toque duplo (touch-action: manipulation)",
+             s.js("getComputedStyle(document.querySelector('#lg-entrar')).touchAction") == "manipulation")
+
+    # ---------- Animação conforme a navegação ----------
+    s.entrar("bia.estagiaria")
+    s.ir("#/caso/c01/resumo")
+    s.p.wait_for_timeout(600)
+    s.js("() => { location.hash = '#/caso/c01/sessoes'; }")
+    s.p.wait_for_timeout(40)
+    alvos = s.js(f"() => ({ANIMADOS})().map(e => e.className || e.tagName)")
+    conferir("Movimento", "outra aba do mesmo caso: o cabeçalho e as abas ficam parados, só o conteúdo e a aba escolhida animam",
+             alvos and not any("cabecalho-caso" in str(a) or str(a) == "abas" for a in alvos)
+             and s.js(f"() => ({ANIMADOS})().some(e => e.closest && e.closest('nav.abas'))"), str(alvos)[:200])
+    s.p.wait_for_timeout(500)
+    s.js("() => { location.hash = '#/caso/c02/resumo'; }")
+    s.p.wait_for_timeout(40)
+    conferir("Movimento", "outro paciente: a tela entra inteira (o cabeçalho do caso também)",
+             s.js(f"() => ({ANIMADOS})().some(e => e.classList && e.classList.contains('cabecalho-caso'))"))
+    s.p.wait_for_timeout(500)
+    s.ir("#/agenda/semana/" + s.js("PEP.util.hoje()"))
+    s.p.wait_for_timeout(600)
+    s.p.click('.agenda-topo a:has-text("Próximo")')
+    s.p.wait_for_timeout(40)
+    frente = s.js("() => document.getAnimations().filter(a => a.constructor.name === 'Animation').map(a => a.effect.getKeyframes()[0].transform)")
+    s.p.wait_for_timeout(600)
+    s.p.click('.agenda-topo a:has-text("Anterior")')
+    s.p.wait_for_timeout(40)
+    tras = s.js("() => document.getAnimations().filter(a => a.constructor.name === 'Animation').map(a => a.effect.getKeyframes()[0].transform)")
+    conferir("Movimento", "semana seguinte na agenda: o conteúdo vem da direita; a anterior, da esquerda (o título e os botões ficam parados)",
+             frente and all(t == "translateX(24px)" for t in frente) and tras and all(t == "translateX(-24px)" for t in tras), f"{frente[:2]} / {tras[:2]}")
+    s.fechar()
+
+    # ---------- Manifesto: atalhos no ícone, capturas da instalação e janela já aberta ----------
+    s = Sessao(nav, base, "Jeito de app")
+    s.abrir("#/entrar")
+    m = s.js("() => fetch('manifest.webmanifest').then(r => r.json())")
+    conferir("Jeito de app", "atalhos no ícone (Agenda e Minha conta) e abrir na janela que já está aberta",
+             [x["url"] for x in m.get("shortcuts", [])] == ["./#/agenda", "./#/conta"] and "navigate-existing" in m.get("launch_handler", {}).get("client_mode", []))
+    medidas = s.js("""(lista) => Promise.all(lista.map(c => new Promise(ok => {
+        const i = new Image(); i.onload = () => ok(i.naturalWidth + 'x' + i.naturalHeight === c.sizes); i.onerror = () => ok(false); i.src = c.src; })))""", m.get("screenshots", []))
+    conferir("Jeito de app", "as capturas da janela de instalação (celular e computador) abrem e têm o tamanho declarado",
+             len(medidas) == 3 and all(medidas) and {c["form_factor"] for c in m["screenshots"]} == {"narrow", "wide"}, str(medidas))
+    s.fechar()
+
+    # ---------- Selo no ícone: só o número, e só para a equipe ----------
+    SELO = """window.__selo = []; navigator.setAppBadge = n => { window.__selo.push(n); return Promise.resolve(); };
+              navigator.clearAppBadge = () => { window.__selo.push(0); return Promise.resolve(); };"""
+    s = Sessao(nav, base, "Jeito de app")
+    s.p.add_init_script(SELO)   # finge um navegador com selo e anota cada número pedido
+    s.entrar("helena.supervisora")
+    esperado = s.js("""(() => { const ids = PEP.regras.casosVisiveis(PEP.estado.usuarioAtual()).map(c => c.id);
+                       return PEP.db.evolucoes.filter(e => ids.includes(e.casoId) && e.status === 'enviada').length; })()""")
+    conferir("Jeito de app", "supervisora: o ícone mostra quantas evoluções esperam validação (só o número)",
+             esperado > 0 and s.js("window.__selo[window.__selo.length - 1]") == esperado, f"{s.js('window.__selo')} (esperado {esperado})")
+    s.sair()
+    conferir("Jeito de app", "ao sair, o selo do ícone é apagado", s.js("window.__selo[window.__selo.length - 1]") == 0, str(s.js("window.__selo")))
+    s.js("() => { window.__selo = []; }")   # a entrada seguinte acontece na mesma página: zera a anotação
+    s.entrar("paciente01")
+    conferir("Jeito de app", "paciente nunca tem selo no ícone", all(n == 0 for n in s.js("window.__selo")), str(s.js("window.__selo")))
+    s.fechar()
+
+
 def sugestoes_do_grupo(nav, base):
     # Sugestões do grupo (Dilson, 11/11/2026): busca mais fácil, supervisor cadastra estudantes e monta
     # duplas com a lista de todos, técnica cadastra quem não está na fila, quarteto (até 4 por dupla)
@@ -2332,7 +2415,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

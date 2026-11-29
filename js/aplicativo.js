@@ -8,6 +8,9 @@
       conexão volta, um aviso rápido.
    4) A cor da barra do celular acompanha o alto contraste.
    5) Caixas de texto crescem com o texto (a evolução não fica presa numa caixinha).
+   6) Selo no ícone do aplicativo com o número de pendências (sem nome nem conteúdo).
+   O resto do "jeito de app" fica no manifesto (atalhos no ícone, telas da instalação,
+   abrir na janela já aberta) e na seção "Jeito de app" do css/estilo.css.
    ========================================================= */
 var PEP = window.PEP || {};
 window.PEP = PEP;
@@ -96,10 +99,40 @@ PEP.aplicativo = (function () {
     var caixas = document.querySelectorAll('#app textarea');
     for (var i = 0; i < caixas.length; i++) if (caixas[i].value) crescer(caixas[i]);
   }
+  // ---------- 6) Selo no ícone do aplicativo (número de pendências) ----------
+  // Com o Vinculum instalado, o ícone mostra quantas coisas esperam a pessoa, como um app nativo:
+  // o mesmo primeiro número do painel. Só o número: nunca nome nem conteúdo clínico (o ícone fica
+  // à vista na tela do celular). Paciente e direção não têm selo. Funciona no Windows, no macOS e no
+  // iPhone/iPad instalados (neste, depois de permitir notificações); no Android o sistema não mostra.
+  function contarParaOSelo(u) {
+    if (!u || !PEP.db) return 0;
+    var meusCasos = function () { return PEP.regras.casosVisiveis(u).map(function (c) { return c.id; }); };
+    if (u.perfil === 'estagiario') {   // evoluções a terminar (devolvidas e rascunhos)
+      var ids = meusCasos();
+      return PEP.db.evolucoes.filter(function (e) { return ids.indexOf(e.casoId) !== -1 && e.autorId === u.id && (e.status === 'devolvida' || e.status === 'rascunho'); }).length;
+    }
+    if (u.perfil === 'supervisor') {   // evoluções para validar
+      var dele = meusCasos();
+      return PEP.db.evolucoes.filter(function (e) { return dele.indexOf(e.casoId) !== -1 && e.status === 'enviada'; }).length;
+    }
+    if (u.perfil === 'tecnico') return PEP.db.inscricoes.filter(function (i) { return i.status === 'aguardando'; }).length;   // na fila
+    return 0;
+  }
+  var ultimoSelo = null;
+  function atualizarSelo() {
+    if (typeof navigator.setAppBadge !== 'function') return;   // navegador sem selo: segue sem
+    var n = 0;
+    try { n = contarParaOSelo(PEP.estado && PEP.estado.usuarioAtual()); } catch (e) { n = 0; }
+    if (n === ultimoSelo) return;
+    ultimoSelo = n;
+    (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () { /* sem permissão: segue sem */ });
+  }
+
   window.addEventListener('DOMContentLoaded', function () {
     var app = document.getElementById('app');
-    if (app) new MutationObserver(crescerTodas).observe(app, { childList: true });
+    // Depois de cada desenho da tela: caixas de texto do tamanho do texto e o selo do ícone em dia
+    if (app) new MutationObserver(function () { crescerTodas(); atualizarSelo(); }).observe(app, { childList: true });
   });
 
-  return { podeInstalar: podeInstalar, instalar: instalar, mostrarConexao: mostrarConexao };
+  return { podeInstalar: podeInstalar, instalar: instalar, mostrarConexao: mostrarConexao, contarParaOSelo: contarParaOSelo };
 })();

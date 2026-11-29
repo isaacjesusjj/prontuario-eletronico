@@ -1,8 +1,8 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 29/11/2026 18:39, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), com axe-core 4.14.0.
 
-**483 de 483 verificações passaram.** Acessibilidade: 79 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**495 de 495 verificações passaram.** Acessibilidade: 79 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
@@ -64,10 +64,11 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:39, no Chrome (Playwright), 
 | Banco (simulado) | 13 | 0 |
 | Aplicativo | 12 | 0 |
 | Sem internet | 4 | 0 |
-| Movimento | 11 | 0 |
+| Movimento | 14 | 0 |
 | Cadastro fora da fila | 8 | 0 |
 | Estudantes | 4 | 0 |
 | Duplas | 10 | 0 |
+| Jeito de app | 9 | 0 |
 | Console | 1 | 0 |
 
 ## Todas as verificações
@@ -151,7 +152,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:39, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 2 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:45179/e3f4ab9c-2036-4538-93f9-0152a01b |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:44279/4ab2d11c-6d38-4690-945b-a56ad53c |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -412,7 +413,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:39, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 15:37. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 15:50. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -489,10 +490,10 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:39, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T18:38:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T18:51:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx26ndp4qtbu |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx273w02sqfx |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -536,13 +537,13 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:39, no Chrome (Playwright), 
 | ✓ | Acessibilidade | Sugestões do grupo · Técnica · Cadastrar paciente fora da fila: sem violações WCAG A/AA |  |
 | ✓ | Cadastro fora da fila | sem explicar o aviso de privacidade, nada é gravado (nem aparece na fila) |  |
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx26ns6kjllp"} |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx274aws8w3j"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
 | ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx26nuq4qvex', 'usu-mx26nusska9z'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx274de78t7r', 'usu-mx274dh04lv4'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -556,4 +557,16 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:39, no Chrome (Playwright), 
 | ✓ | Estudantes | a direção continua com a importação e as contas da equipe |  |
 | ✓ | Duplas | a direção continua colocando estagiários sem grupo num grupo |  |
 | ✓ | Estudantes | estagiária não cria conta de estudante (nem pelo console) |  |
+| ✓ | Jeito de app | enquanto os dados chegam, aparece "Carregando o Vinculum" com os anéis (antes a tela ficava em branco) |  |
+| ✓ | Jeito de app | quando a tela chega, o "Carregando" some |  |
+| ✓ | Jeito de app | o JSON é baixado uma vez só ao abrir o site (o download começa junto com os scripts) | 1 |
+| ✓ | Jeito de app | botões e links sem o atraso do toque duplo (touch-action: manipulation) |  |
+| ✓ | Movimento | outra aba do mesmo caso: o cabeçalho e as abas ficam parados, só o conteúdo e a aba escolhida animam | ['descricao-aba', 'cartao', 'ativa'] |
+| ✓ | Movimento | outro paciente: a tela entra inteira (o cabeçalho do caso também) |  |
+| ✓ | Movimento | semana seguinte na agenda: o conteúdo vem da direita; a anterior, da esquerda (o título e os botões ficam parados) | ['translateX(24px)'] / ['translateX(-24px)'] |
+| ✓ | Jeito de app | atalhos no ícone (Agenda e Minha conta) e abrir na janela que já está aberta |  |
+| ✓ | Jeito de app | as capturas da janela de instalação (celular e computador) abrem e têm o tamanho declarado | [True, True, True] |
+| ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
+| ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
+| ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
 | ✓ | Console | nenhum erro de JavaScript no console em todas as telas |  |

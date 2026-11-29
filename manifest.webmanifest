@@ -10,9 +10,22 @@
   "display": "standalone",
   "background_color": "#e8efeb",
   "theme_color": "#007931",
+  "categories": ["medical", "health", "education"],
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
   "icons": [
     { "src": "img/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "img/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Agenda", "short_name": "Agenda", "description": "Sessões por dia, semana ou mês", "url": "./#/agenda",
+      "icons": [{ "src": "img/icone-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Minha conta", "short_name": "Conta", "description": "Trocar a senha e a verificação em duas etapas", "url": "./#/conta",
+      "icons": [{ "src": "img/icone-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "img/captura-entrada.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Tela de entrada do Vinculum" },
+    { "src": "img/captura-painel.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Painel da estagiária, com o modo discreto ligado" },
+    { "src": "img/captura-agenda.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "Agenda da semana no computador" }
   ]
 }
