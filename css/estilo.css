@@ -119,8 +119,10 @@ body[data-tela="entrar"] .marca-topo, body[data-tela="esqueci-senha"] .marca-top
   background: transparent; border: 1px solid transparent; border-radius: 999px;
   min-height: 44px; padding: .2rem .25rem .2rem .25rem; cursor: pointer;
 }
-.botao-conta:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .3); }
-.botao-conta[aria-expanded="true"] { background: rgba(255, 255, 255, .2); border-color: rgba(255, 255, 255, .45); }
+/* Passar o mouse e abrir o menu escurecem o verde (antes clareavam: o nome em branco ficava com contraste 4,4:1 e 3,8:1,
+   abaixo do mínimo de 4,5:1; escurecendo, passa de 7:1). A borda clara continua mostrando o estado. */
+.botao-conta:hover { background: rgba(0, 0, 0, .15); border-color: rgba(255, 255, 255, .3); }
+.botao-conta[aria-expanded="true"] { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .55); }
 .avatar {
   width: 36px; height: 36px; border-radius: 50%; flex: none;
   background: #fff; color: var(--verde-escuro);
