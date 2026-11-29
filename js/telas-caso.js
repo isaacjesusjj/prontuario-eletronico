@@ -407,6 +407,7 @@ PEP.telas = PEP.telas || {};
       (u.perfil === 'estagiario' ? 'Os pacientes da sua dupla ou trio.' : 'Os casos dos seus grupos de estágio.') + ' Toque num caso para abrir o prontuário.</p>');
     if (u.perfil === 'tecnico') html += '<p class="suave">Como responsável técnica, você vê todos os casos. Para abrir o conteúdo clínico de um caso, registre o motivo: ele fica na auditoria e o paciente pode vê-lo.</p>';
     if (!casos.length) return html + '<p class="vazio">Nenhum caso.</p>';
+    html += PEP.telas.campoBusca(u);   // localizar o paciente sem rolar a lista inteira
     return html + '<div class="grade">' + casos.map(function (c) {
       var g = PEP.regras.grupoDoCaso(c);
       return '<a class="cartao cartao-link" href="#/caso/' + c.id + '">' +

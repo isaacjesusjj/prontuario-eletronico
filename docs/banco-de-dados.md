@@ -79,8 +79,8 @@ São 32 tabelas, mais as partições anuais da auditoria. O desenho completo, co
 | Assunto | Tabelas | O que guardam |
 |---|---|---|
 | Pessoas e acesso | `usuarios`, `pacientes`, `aceites`, `acessos_justificados` | Contas da equipe e dos pacientes; cadastro do paciente (com contato de emergência); aceite dos termos com versão; motivo registrado pela técnica antes de abrir caso de fora da equipe |
-| Estágio | `grupos`, `subgrupos`, `alocacoes`, `transferencias` | Grupos de orientação, duplas e trios; vínculo de estágio com início e fim (o acesso nasce e morre com ele); passagem do caso para outra dupla no fim do semestre |
-| Fila e caso | `inscricoes`, `casos`, `anamneses`, `consentimentos`, `encerramentos` | Fila de espera pública; o caso; anamnese em versões; consentimento por finalidade; alta, desistência, abandono ou encaminhamento |
+| Estágio | `grupos`, `subgrupos`, `alocacoes`, `transferencias` | Grupos de orientação, duplas, trios e quartetos (até 4, conferido em `app.alocacao_tamanho`); vínculo de estágio com início e fim (o acesso nasce e morre com ele); passagem do caso para outra dupla no fim do semestre |
+| Fila e caso | `inscricoes`, `casos`, `anamneses`, `consentimentos`, `encerramentos` | Fila de espera pública (coluna `origem`: `formulario` pelo site, `equipe` quando a técnica cadastra quem não estava na fila); o caso; anamnese em versões; consentimento por finalidade; alta, desistência, abandono ou encaminhamento |
 | Atendimento | `sessoes`, `evolucoes`, `assinaturas`, `adendos`, `lembretes`, `contatos` | Agenda com sala e presença; registro de cada sessão; assinaturas do estagiário e do supervisor (com hash do texto); correção só por adendo; lembretes sem conteúdo clínico; tentativas de contato no fluxo de abandono |
 | Supervisão e avaliação | `orientacoes`, `avaliacoes` | Ficam fora do prontuário e da cópia do paciente |
 | Risco | `riscos`, `notificacoes`, `planos_seguranca` | Avaliação de risco com ciência da supervisão; notificação compulsória; plano de segurança feito com o paciente |
@@ -112,7 +112,9 @@ O banco foi testado num PostgreSQL 18 de verdade (PGlite), com `banco/testar_ban
 | Técnica | Todos os casos. Para abrir o conteúdo clínico de caso de fora da equipe, registra o motivo antes (vale 12 h, fica na auditoria e o paciente pode ver) |
 | Direção | Só números agregados (`app.indicadores()`), nunca prontuário |
 | Paciente | Só o próprio prontuário: pela cópia pedida ou pelo link temporário |
-| Visitante | Só consegue se inscrever na fila. Não lê nada |
+| Visitante | Só consegue se inscrever na fila (sempre com origem `formulario`). Não lê nada |
+
+Quem cadastra: a direção e a supervisão criam contas de estudante (`equipe_cria_estudante`); a direção coloca o estudante num grupo e encerra o estágio; a supervisão inclui quem está sem grupo direto numa dupla do próprio grupo, com vínculo valendo de hoje (`supervisor_inclui`); a técnica cadastra quem não está na fila (`tecnico_cadastra`, origem `equipe`) e a triagem segue igual.
 
 ## 7. Projeções de uso
 

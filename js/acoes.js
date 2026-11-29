@@ -85,6 +85,39 @@ window.PEP = PEP;
     };
   }
 
+  // Técnica cadastra quem não está na fila (procura presencial, encaminhamento da rede): valida o formulário
+  // inteiro da triagem e só então cria a inscrição, com origem "equipe". Devolve a inscrição, ou null se houver erro.
+  function cadastrarForaDaFila(u) {
+    var d = lerIdentificacao('tr'), semCpf = marcado('tr-semcpf');
+    var existente = d.cpf ? PEP.db.pacientes.filter(function (p) { return p.cpf === d.cpf; })[0] : null;
+    var erros = errosIdentificacao('tr', d, { semCpfPermitido: semCpf, ignorar: {}, pacientePermitido: existente && existente.id });
+    if (semCpf && d.cpf) erros.push(['tr-cpf', 'Marcou que a pessoa não tem CPF: apague o número ou desmarque a opção.']);
+    if (d.cpf && PEP.db.inscricoes.some(function (x) { return x.status === 'aguardando' && x.cpf === d.cpf; })) {
+      erros.push(['tr-cpf', 'Esta pessoa já está na fila de espera: abra a inscrição dela na fila para triar.']);
+    }
+    if (['Manhã', 'Tarde', 'Noite'].indexOf(val('tr-periodo')) === -1) erros.push(['tr-periodo', 'Escolha o período de preferência.']);
+    if (!marcado('tr-aviso')) erros.push(['tr-aviso', 'Explique à pessoa o aviso de privacidade antes de cadastrar.']);
+    if (val('tr-demanda').length < 5) erros.push(['tr-demanda', 'Descreva a demanda identificada.']);
+    if (val('tr-destino') === 'externo') {
+      if (val('tr-encaminhado').length < 3) erros.push(['tr-encaminhado', 'Informe o serviço para onde a pessoa foi encaminhada.']);
+    } else {
+      if (val('tr-grupo') && !marcado('tr-c-contrato')) erros.push(['tr-c-contrato', 'Para alocar a um grupo, registre o contrato terapêutico.']);
+      if (existente && PEP.db.casos.some(function (c) { return c.pacienteId === existente.id && c.status !== 'encerrado'; })) {
+        PEP.ui.toast('Este paciente já tem um caso em andamento: não é possível abrir outro.');
+        return null;
+      }
+    }
+    if (val('tr-risco') === 'risco' && val('tr-rk-desc').length < 10) erros.push(['tr-rk-desc', 'Descreva o que foi observado ou dito (pelo menos 10 caracteres).']);
+    if (!PEP.form.aplicar(el('form-triagem'), erros)) return null;
+    var demanda = val('tr-demanda');
+    var i = repo().inserir('inscricoes', { nome: d.nome, nomeSocial: d.nomeSocial, dataNascimento: d.dataNascimento, cpf: semCpf ? '' : d.cpf, semCpf: semCpf,
+      telefone: d.telefone, email: d.email, responsavelNome: d.responsavelNome, resumo: demanda.slice(0, 140), sinalUrgencia: R().temSinalDeUrgencia(demanda),
+      periodo: val('tr-periodo'), data: U().hoje(), status: 'aguardando', avisoVersao: PEP.config().termos.privacidade,
+      duplicidade: existente ? { tipo: 'paciente', id: existente.id } : null, casoId: null, encaminhadoPara: '', riscoTriagem: '', origem: 'equipe' });
+    PEP.estado.registrarAuditoria('Cadastrou pessoa que não estava na fila', i.id);
+    return i;
+  }
+
   function errosIdentificacao(p, d, opcoes) {
     var e = [];
     if (!V().nome(d.nome)) e.push([p + '-nome', 'Informe o nome completo (só letras, de 2 a 80 caracteres).']);
@@ -675,9 +708,16 @@ window.PEP = PEP;
     'concluir-triagem': function (b) {
       var u = usuario();
       if (!R().podeGerirFila(u)) return negar();
-      var i = repo().porId('inscricoes', b.getAttribute('data-id'));
+      var novo = b.getAttribute('data-id') === 'novo';   // a técnica cadastra quem não está na fila
+      var i = novo ? null : repo().porId('inscricoes', b.getAttribute('data-id'));
       // Só a inscrição que ainda aguarda é triada (a segunda chamada criava paciente e caso em dobro)
-      if (!i || i.status !== 'aguardando') return PEP.ui.toast('Esta inscrição já foi triada ou saiu da fila.');
+      if (!novo && (!i || i.status !== 'aguardando')) return PEP.ui.toast('Esta inscrição já foi triada ou saiu da fila.');
+      if (novo) {
+        // Sem inscrição: confere TUDO antes de criar a inscrição (se faltar algo, nada fica gravado nem aparece na fila).
+        // Depois, a inscrição nasce com origem "equipe" e segue exatamente a mesma triagem de quem veio pela fila.
+        i = cadastrarForaDaFila(u);
+        if (!i) return;
+      }
       var risco = val('tr-risco') === 'risco';
       if (risco && (!naLista('tiposRisco', val('tr-rk-tipo')) || !naLista('niveisRisco', val('tr-rk-nivel')))) return PEP.ui.toast('Escolha o tipo e o nível do risco.');
       if (val('tr-grupo') && !repo().porId('grupos', val('tr-grupo'))) return PEP.ui.toast('Escolha um grupo da lista.');
@@ -782,16 +822,32 @@ window.PEP = PEP;
       // Só para quem está sem dupla (como na tela): trocar de dupla regravaria o vínculo e apagaria o histórico
       if (a.subgrupoId) return PEP.ui.toast('Este estagiário já está numa dupla ou trio.');
       var sub = repo().porId('subgrupos', val('dup-' + id));
-      if (!sub || sub.grupoId !== g.id) return PEP.ui.toast('Crie uma dupla ou trio primeiro.');
+      if (!sub || sub.grupoId !== g.id) return PEP.ui.toast('Crie uma dupla, trio ou quarteto primeiro.');
+      if (R().vagasNaDupla(sub.id) <= 0) return PEP.ui.toast(sub.nome + ' já está completa (até ' + PEP.regra('maxEstagiariosPorDupla') + ' estagiários).');
       repo().atualizar('alocacoes', a.id, { subgrupoId: sub.id });
       concluir('Estagiário incluído na ' + sub.nome + '.', 'Definiu dupla/trio', g.id);
+    },
+    // Montar a dupla escolhendo na lista de todos os estudantes cadastrados (sugestão do grupo, 11/11):
+    // quem está sem grupo ganha o vínculo de estágio no grupo deste supervisor, já na dupla escolhida;
+    // quem está no grupo dele sem dupla só entra na dupla. Os outros (já numa dupla, ou em outro grupo) não são puxados.
+    'incluir-na-dupla': function (b) {
+      var u = usuario(), g = repo().porId('grupos', b.getAttribute('data-grupo')), id = b.getAttribute('data-id');
+      var est = repo().porId('usuarios', id), sub = repo().porId('subgrupos', val('inc-' + id));
+      if (!g || g.supervisorId !== u.id || !est) return negar();
+      if (!sub || sub.grupoId !== g.id) return PEP.ui.toast('Crie uma dupla, trio ou quarteto primeiro.');
+      if (!R().podeIncluirNaDupla(u, est, sub)) return PEP.ui.toast('Este estudante já está numa dupla ou em outro grupo.');
+      if (R().vagasNaDupla(sub.id) <= 0) return PEP.ui.toast(sub.nome + ' já está completa (até ' + PEP.regra('maxEstagiariosPorDupla') + ' estagiários).');
+      var a = R().alocacaoDoEstagiario(id);
+      if (a) repo().atualizar('alocacoes', a.id, { subgrupoId: sub.id });
+      else repo().inserir('alocacoes', { estagiarioId: id, grupoId: g.id, subgrupoId: sub.id, inicio: U().hoje(), fim: null });
+      concluir(est.nome + ' incluído(a) na ' + sub.nome + '.', a ? 'Definiu dupla/trio' : 'Incluiu estudante no grupo e na dupla', g.id);
     },
     'nova-dupla': function (b) {
       var g = repo().porId('grupos', b.getAttribute('data-grupo'));
       if (!g || g.supervisorId !== usuario().id) return negar();
       var n = R().subgruposDoGrupo(g.id).length + 1;
-      repo().inserir('subgrupos', { grupoId: g.id, nome: 'Dupla/Trio ' + n });
-      concluir('Nova dupla/trio criada.', 'Criou dupla/trio', g.id);
+      repo().inserir('subgrupos', { grupoId: g.id, nome: 'Dupla/Trio/Quarteto ' + n });
+      concluir('Nova dupla, trio ou quarteto criado.', 'Criou dupla/trio', g.id);
     },
     'atribuir-caso': function (b) {
       var c = caso(b.getAttribute('data-id'));
@@ -805,10 +861,10 @@ window.PEP = PEP;
       concluir('Caso atribuído à dupla.', 'Atribuiu caso a dupla/trio', c.id);
     },
 
-    // ----- Estudantes (direção) -----
+    // ----- Estudantes (direção e supervisão cadastram; colocar no grupo e encerrar o estágio é da direção) -----
     'conferir-importacao': function () {
-      if (!R().podeGerirEstudantes(usuario())) return negar();
-      var arq = el('im-arquivo').files && el('im-arquivo').files[0];
+      if (!R().podeCadastrarEstudantes(usuario())) return negar();
+      var campo = el('im-arquivo'), arq = campo && campo.files && campo.files[0];   // sem a tela aberta, não há arquivo
       var ler = arq ? arq.text() : Promise.resolve(val('im-texto'));
       ler.then(function (texto) {
         PEP.telas._importacao = { texto: texto, linhas: conferirLinhas(texto) };
@@ -817,7 +873,7 @@ window.PEP = PEP;
     },
     'importar-estudantes': function (b) {
       var u = usuario();
-      if (!R().podeGerirEstudantes(u) || !PEP.telas._importacao) return negar();
+      if (!R().podeCadastrarEstudantes(u) || !PEP.telas._importacao) return negar();
       var validas = (PEP.telas._importacao.linhas || []).filter(function (l) { return !l.erro; });
       PEP.telas._importacao.linhas = [];   // uma importação por conferência (um segundo clique não cria as contas de novo)
       b.disabled = true;
@@ -1108,7 +1164,8 @@ window.PEP = PEP;
       var dup = d.semCpf ? null : V().cpfJaCadastrado(d.cpf);
       var i = repo().inserir('inscricoes', { nome: d.nome, nomeSocial: d.social, dataNascimento: d.nasc, cpf: d.semCpf ? '' : d.cpf, semCpf: d.semCpf,
         telefone: d.telefone, email: d.email, responsavelNome: d.responsavel, resumo: d.resumo, sinalUrgencia: R().temSinalDeUrgencia(d.resumo), periodo: f.periodo.value,
-        data: U().hoje(), status: 'aguardando', avisoVersao: PEP.config().termos.privacidade, duplicidade: dup, casoId: null, encaminhadoPara: '', riscoTriagem: '' });
+        data: U().hoje(), status: 'aguardando', avisoVersao: PEP.config().termos.privacidade, duplicidade: dup, casoId: null, encaminhadoPara: '', riscoTriagem: '',
+        origem: 'formulario' });
       PEP.estado.registrarAuditoria('Nova inscrição na fila de espera', i.id, 'visitante');
       window.location.hash = '#/inscricao-ok';
       PEP.app.renderizar();

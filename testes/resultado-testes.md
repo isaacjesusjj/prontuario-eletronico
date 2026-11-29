@@ -1,13 +1,13 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 29/11/2026 18:06, no Chrome (Playwright), com axe-core 4.14.0.
 
-**454 de 454 verificações passaram.** Acessibilidade: 75 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**483 de 483 verificações passaram.** Acessibilidade: 79 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
 | Público | 7 | 0 |
-| Acessibilidade | 85 | 0 |
+| Acessibilidade | 89 | 0 |
 | LGPD | 14 | 0 |
 | Validadores | 11 | 0 |
 | CPF | 6 | 0 |
@@ -53,7 +53,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), 
 | Duas etapas | 20 | 0 |
 | Transição | 16 | 0 |
 | Acesso | 3 | 0 |
-| Busca | 2 | 0 |
+| Busca | 5 | 0 |
 | Documentos | 12 | 0 |
 | Comunicações | 7 | 0 |
 | Gráfico | 7 | 0 |
@@ -65,6 +65,9 @@ Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), 
 | Aplicativo | 12 | 0 |
 | Sem internet | 4 | 0 |
 | Movimento | 11 | 0 |
+| Cadastro fora da fila | 8 | 0 |
+| Estudantes | 4 | 0 |
+| Duplas | 10 | 0 |
 | Console | 1 | 0 |
 
 ## Todas as verificações
@@ -148,7 +151,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 2 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:38023/7753629e-e63e-4496-8991-18d6462b |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:43095/3bf2238d-a0d4-444f-825c-efda5296 |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -278,7 +281,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), 
 | ✓ | Caso | a Área restrita junta supervisão e avaliação psicológica, com um seletor entre as duas |  |
 | ✓ | Pedidos | a técnica tem um item só, "Pedidos", com cópia do prontuário e direitos LGPD lado a lado |  |
 | ✓ | Acessibilidade | com login, "Pular para o conteúdo" leva o foco ao conteúdo e a pessoa continua na mesma tela | #/caso/c01/evolucoes · Paciente Exemplo 01 |
-| ✓ | Computador | a navegação vira uma coluna à esquerda com os 7 itens, sem o "Mais" |  |
+| ✓ | Computador | a navegação vira uma coluna à esquerda com os 8 itens, sem o "Mais" |  |
 | ✓ | Identidade | topo verde (menos branco) e, na entrada, a marca grande fica na faixa verde (a do topo some para não repetir) |  |
 | ✓ | Identidade | logotipo da Faculdade embaixo do Vinculum, menor (até 34 px de altura) e nítido em tela densa (o arquivo tem o dobro dos pixels mostrados) |  |
 | ✓ | Créditos | a entrada mostra "Quem fez o Vinculum" com os três nomes do grupo | Daniel Dantas, Dilson Rodrigues, Isaac de Jesus Lima |
@@ -409,7 +412,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 14:08. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 15:05. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -486,10 +489,10 @@ Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T17:09:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T18:06:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx23gyro85u1 |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx25hly7z8vo |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -524,4 +527,33 @@ Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), 
 | ✓ | Movimento | com "reduzir movimento" ligado no aparelho, o menu mostra "Reduzir movimento: ligado" |  |
 | ✓ | Movimento | tentar religar avisa que é a configuração do aparelho (e as animações continuam desligadas) |  |
 | ✓ | Acessibilidade | Movimento · Menu da conta com reduzir movimento: sem violações WCAG A/AA |  |
+| ✓ | Busca | o painel da técnica tem o campo "Localizar paciente" |  |
+| ✓ | Busca | buscar pelo painel abre a busca com o resultado, e o nome não vai para o endereço da página |  |
+| ✓ | Busca | a lista "Todos os casos" também tem o campo de busca |  |
+| ✓ | Acessibilidade | Sugestões do grupo · Técnica · Casos com busca: sem violações WCAG A/AA |  |
+| ✓ | Cadastro fora da fila | a fila tem o botão para cadastrar quem não está nela |  |
+| ✓ | Cadastro fora da fila | o cadastro direto abre a triagem vazia, com período, "não tem CPF" e o aviso de privacidade |  |
+| ✓ | Acessibilidade | Sugestões do grupo · Técnica · Cadastrar paciente fora da fila: sem violações WCAG A/AA |  |
+| ✓ | Cadastro fora da fila | sem explicar o aviso de privacidade, nada é gravado (nem aparece na fila) |  |
+| ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx25i0lcx3il"} |
+| ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
+| ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
+| ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão. |
+| ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
+| ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx25i33uzhds', 'usu-mx25i36mqnc2'] |
+| ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
+| ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
+| ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
+| ✓ | Duplas | incluir quem está sem grupo cria o vínculo no grupo da supervisora, já na dupla escolhida (trio) |  |
+| ✓ | Duplas | com o quarto estagiário, a dupla vira quarteto |  |
+| ✓ | Duplas | quarteto completo sai das opções para incluir |  |
+| ✓ | Duplas | pelo console, o quinto estagiário não entra no quarteto | Dupla 1 já está completa (até 4 estagiários). |
+| ✓ | Duplas | a supervisora não inclui ninguém em dupla de outro grupo | Sem permissão. |
+| ✓ | Duplas | quem já está numa dupla de outro grupo não é puxado | Este estudante já está numa dupla ou em outro grupo. |
+| ✓ | Duplas | encerrar o estágio continua sendo só da direção | Sem permissão. |
+| ✓ | Estudantes | a direção continua com a importação e as contas da equipe |  |
+| ✓ | Duplas | a direção continua colocando estagiários sem grupo num grupo |  |
+| ✓ | Estudantes | estagiária não cria conta de estudante (nem pelo console) |  |
 | ✓ | Console | nenhum erro de JavaScript no console em todas as telas |  |

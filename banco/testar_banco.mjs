@@ -516,6 +516,56 @@ await como('u-est1', async () => {
   conferir('estagiária grava evento de auditoria no próprio caso', !erro, erro);
 });
 
+// ---------- 6l. Sugestões do grupo (11/11/2026) ----------
+// Supervisão também cadastra estudantes; monta a dupla com quem está sem grupo; até 4 por dupla, trio ou quarteto
+const estudante = (n, nome) => `insert into usuarios (id, nome, login, email, perfil, cargo, matricula, senha_provisoria) values ('u-est${n}', '${nome}', 'estudante.${n}', 'estudante.${n}@clinica.example.org', 'estagiario', 'Estágio em Psicologia', '202500${n}', true)`;
+await como('u-sup1', async () => {
+  await db.query(estudante(10, 'Estudante Exemplo Dez'));
+  await db.query(estudante(11, 'Estudante Exemplo Onze'));
+  await db.query(estudante(12, 'Estudante Exemplo Doze'));
+  conferir('supervisora cadastra conta de estudante', true);
+  await erroEsperado('supervisora não cria conta de equipe (só de estudante)', "insert into usuarios (login, email, perfil, crp) values ('falso.tecnico', 'falso.tecnico@clinica.example.org', 'tecnico', 'CRP 00/0')");
+  await erroEsperado('conta desativada (Hugo, seção 6f) não ganha vínculo de estágio', "insert into alocacoes (estagiario_id, grupo_id, subgrupo_id) values ('u-est8', 'g-a', 'd-a1')");
+  await db.query("insert into alocacoes (id, estagiario_id, grupo_id, subgrupo_id) values ('al-dez', 'u-est10', 'g-a', 'd-a1')");
+  conferir('supervisora inclui quem está sem grupo numa dupla do próprio grupo: vira trio', true);
+  await db.query("insert into alocacoes (id, estagiario_id, grupo_id, subgrupo_id) values ('al-onze', 'u-est11', 'g-a', 'd-a1')");
+  conferir('o quarto estagiário entra: a dupla vira quarteto', (await valores("select count(*)::int n from alocacoes where subgrupo_id = 'd-a1' and fim is null"))[0].n === 4);
+  await recusaCom('o quinto estagiário não entra no quarteto', "insert into alocacoes (estagiario_id, grupo_id, subgrupo_id) values ('u-est12', 'g-a', 'd-a1')", 'já tem 4');
+  await erroEsperado('supervisora não inclui ninguém no grupo de outro supervisor', "insert into alocacoes (estagiario_id, grupo_id, subgrupo_id) values ('u-est12', 'g-b', 't-b1')");
+  await erroEsperado('supervisora não usa dupla de outro grupo no próprio grupo', "insert into alocacoes (estagiario_id, grupo_id, subgrupo_id) values ('u-est12', 'g-a', 't-b1')");
+  await erroEsperado('supervisora inclui já numa dupla (vínculo sem dupla é da direção)', "insert into alocacoes (estagiario_id, grupo_id) values ('u-est12', 'g-a')");
+  await erroEsperado('quem já tem vínculo ativo em outro grupo (Enzo) não ganha outro', "insert into alocacoes (estagiario_id, grupo_id, subgrupo_id) values ('u-est5', 'g-a', 'd-a2')");
+  await erroEsperado('vínculo novo não começa no passado (o acesso aos casos não retroage)', "insert into alocacoes (estagiario_id, grupo_id, subgrupo_id, inicio) values ('u-est12', 'g-a', 'd-a2', current_date - 30)");
+});
+await como('u-est1', async () => {
+  await erroEsperado('estagiária não cria conta de estudante', "insert into usuarios (login, email, perfil) values ('falso.estudante', 'falso.estudante@clinica.example.org', 'estagiario')");
+  await erroEsperado('estagiária não coloca ninguém em dupla', "insert into alocacoes (estagiario_id, grupo_id, subgrupo_id) values ('u-est12', 'g-a', 'd-a2')");
+});
+await como('u-dir', async () => {
+  await db.query("insert into alocacoes (id, estagiario_id, grupo_id) values ('al-doze', 'u-est12', 'g-a')");
+  conferir('a direção continua colocando o estagiário no grupo (sem dupla)', true);
+});
+await como('u-sup1', async () => {
+  await recusaCom('nem pela troca de dupla o quarteto passa de 4', "update alocacoes set subgrupo_id = 'd-a1' where id = 'al-doze'", 'já tem 4');
+  await db.query("update alocacoes set subgrupo_id = 'd-a2' where id = 'al-doze'");
+  conferir('quem a direção colocou no grupo entra numa dupla com vaga', true);
+});
+// Técnica cadastra quem não está na fila: inscrição com origem "equipe" (o formulário público só grava "formulario")
+await comoVisitante(async () => {
+  await erroEsperado('visitante não grava inscrição como se fosse da equipe', "insert into inscricoes (nome, data_nascimento, cpf, sem_cpf, telefone, resumo, periodo, aviso_versao, origem) values ('Visitante Exemplo', '2000-01-01', '', true, '11912345678', 'Quero atendimento', 'Tarde', '2026.1', 'equipe')");
+});
+await como('u-est1', async () => {
+  await erroEsperado('estagiária não cadastra paciente fora da fila', "insert into inscricoes (nome, data_nascimento, cpf, sem_cpf, telefone, resumo, periodo, aviso_versao, origem) values ('Pessoa Exemplo', '2000-01-01', '', true, '11912345678', 'Procura presencial', 'Tarde', '2026.1', 'equipe')");
+});
+await como('u-tec', async () => {
+  await db.query("insert into inscricoes (id, nome, data_nascimento, cpf, sem_cpf, telefone, resumo, periodo, aviso_versao, origem) values ('i-equipe', 'Pessoa Exemplo Presencial', '1995-03-12', '', true, '11912340000', 'Procurou a clínica pessoalmente', 'Manhã', '2026.1', 'equipe')");
+  await erroEsperado('técnica não grava inscrição já triada (a triagem vem pela atualização, com as regras dela)', "insert into inscricoes (nome, data_nascimento, cpf, sem_cpf, telefone, resumo, periodo, aviso_versao, origem, status) values ('Pessoa Exemplo', '2000-01-01', '', true, '11912345678', 'Procura presencial', 'Tarde', '2026.1', 'equipe', 'triada')");
+  await db.query("update inscricoes set status = 'encaminhado-externo', encaminhado_para = 'CAPS (adulto)' where id = 'i-equipe'");
+});
+conferir('técnica cadastra quem não está na fila (origem "equipe") e a triagem segue igual',
+  (await valores("select origem, status from inscricoes where id = 'i-equipe'"))[0].status === 'encaminhado-externo');
+conferir('as inscrições do JSON chegaram com origem "formulario"', (await valores("select count(*)::int n from inscricoes where origem = 'formulario'"))[0].n === json.inscricoes.length);
+
 // ---------- 7. Visitante (formulário público da fila) ----------
 const p05 = json.pacientes.find((p) => p.id === 'p05');
 await comoVisitante(async () => {

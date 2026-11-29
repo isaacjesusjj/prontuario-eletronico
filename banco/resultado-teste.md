@@ -1,13 +1,15 @@
 # Resultado do teste do banco
 
-Gerado por `banco/testar_banco.mjs` em 2026-11-14 18:08 (UTC), num PostgreSQL 18.6 (PGlite).
+Gerado por `banco/testar_banco.mjs` em 2026-11-14 12:00 (UTC), num PostgreSQL 18.6 (PGlite).
 
-**201 de 201 verificações passaram.**
+> Rodado em 29/11/2026 com o relógio do teste voltado para 14/11/2026: com a data real, o teste para na sessão `s32` do JSON (18/11), que já passou, porque o `migrar_json.py` ainda não desloca as datas como o site. Ver `docs/progresso.md`.
+
+**222 de 222 verificações passaram.**
 
 | | Verificação | Detalhe |
 |---|---|---|
 | ✓ | schema.sql roda sem erro | 36 tabelas |
-| ✓ | migração JSON → banco: mesmas quantidades em todas as tabelas | 268 registros em 26 tabelas (1505 ms) |
+| ✓ | migração JSON → banco: mesmas quantidades em todas as tabelas | 268 registros em 26 tabelas (2258 ms) |
 | ✓ | CPF com dígito verificador errado é recusado | recusado: new row for relation "pacientes" violates check constraint "pacientes_cpf_check" |
 | ✓ | CPF repetido é recusado | recusado: duplicate key value violates unique constraint "pacientes_cpf_unico" |
 | ✓ | telefone inválido é recusado | recusado: value for domain app.telefone violates check constraint "telefone_check" |
@@ -198,6 +200,27 @@ Gerado por `banco/testar_banco.mjs` em 2026-11-14 18:08 (UTC), num PostgreSQL 18
 | ✓ | supervisora não troca a dupla de quem já tem uma (o histórico ficaria regravado) | recusado: Este estagiário já está numa dupla ou trio. |
 | ✓ | estagiária não grava evento de auditoria em caso que não vê | recusado: new row violates row-level security policy for table "auditoria" |
 | ✓ | estagiária grava evento de auditoria no próprio caso |  |
+| ✓ | supervisora cadastra conta de estudante |  |
+| ✓ | supervisora não cria conta de equipe (só de estudante) | recusado: new row violates row-level security policy for table "usuarios" |
+| ✓ | conta desativada (Hugo, seção 6f) não ganha vínculo de estágio | recusado: new row violates row-level security policy for table "alocacoes" |
+| ✓ | supervisora inclui quem está sem grupo numa dupla do próprio grupo: vira trio |  |
+| ✓ | o quarto estagiário entra: a dupla vira quarteto |  |
+| ✓ | o quinto estagiário não entra no quarteto | recusado: Esta dupla, trio ou quarteto já tem 4 estagiários. |
+| ✓ | supervisora não inclui ninguém no grupo de outro supervisor | recusado: new row violates row-level security policy for table "alocacoes" |
+| ✓ | supervisora não usa dupla de outro grupo no próprio grupo | recusado: new row violates row-level security policy for table "alocacoes" |
+| ✓ | supervisora inclui já numa dupla (vínculo sem dupla é da direção) | recusado: new row violates row-level security policy for table "alocacoes" |
+| ✓ | quem já tem vínculo ativo em outro grupo (Enzo) não ganha outro | recusado: duplicate key value violates unique constraint "alocacao_ativa_unica" |
+| ✓ | vínculo novo não começa no passado (o acesso aos casos não retroage) | recusado: new row violates row-level security policy for table "alocacoes" |
+| ✓ | estagiária não cria conta de estudante | recusado: new row violates row-level security policy for table "usuarios" |
+| ✓ | estagiária não coloca ninguém em dupla | recusado: new row violates row-level security policy for table "alocacoes" |
+| ✓ | a direção continua colocando o estagiário no grupo (sem dupla) |  |
+| ✓ | nem pela troca de dupla o quarteto passa de 4 | recusado: Esta dupla, trio ou quarteto já tem 4 estagiários. |
+| ✓ | quem a direção colocou no grupo entra numa dupla com vaga |  |
+| ✓ | visitante não grava inscrição como se fosse da equipe | recusado: new row violates row-level security policy for table "inscricoes" |
+| ✓ | estagiária não cadastra paciente fora da fila | recusado: new row violates row-level security policy for table "inscricoes" |
+| ✓ | técnica não grava inscrição já triada (a triagem vem pela atualização, com as regras dela) | recusado: new row violates row-level security policy for table "inscricoes" |
+| ✓ | técnica cadastra quem não está na fila (origem "equipe") e a triagem segue igual |  |
+| ✓ | as inscrições do JSON chegaram com origem "formulario" |  |
 | ✓ | visitante se inscreve na fila sem login |  |
 | ✓ | visitante não lê a fila | recusado: permission denied for table inscricoes |
 | ✓ | visitante não lê pacientes | recusado: permission denied for table pacientes |

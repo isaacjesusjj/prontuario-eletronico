@@ -155,6 +155,11 @@ por_grupo = Counter(al["grupoId"] for l in ativas.values() for al in l)
 for g, n in por_grupo.items():
     if n > cfg["regras"]["maxEstagiariosPorGrupo"]:
         a(f"grupo {g}: {n} estagiários (alerta configurável; Res. CFP 05/2025, art. 5º, suspenso pelo STF na ADI 7911)")
+# Dupla, trio ou quarteto: até regras.maxEstagiariosPorDupla com vínculo ativo (o banco confere em app.alocacao_tamanho)
+por_dupla = Counter(al["subgrupoId"] for l in ativas.values() for al in l if al.get("subgrupoId"))
+for s, n in por_dupla.items():
+    if n > cfg["regras"].get("maxEstagiariosPorDupla", 4):
+        p(f"dupla/trio/quarteto {s}: {n} estagiários (máximo {cfg['regras'].get('maxEstagiariosPorDupla', 4)})")
 
 
 def estagiarios_do_caso(c):
@@ -200,6 +205,9 @@ for x in db["pacientes"]:
         p(f"{onde}: telefone do contato de emergência inválido")
 for i in db["inscricoes"]:
     onde = f"inscrição {i['id']}"
+    # origem: "formulario" (a pessoa se inscreveu no site) ou "equipe" (a técnica cadastrou quem não estava na fila)
+    if i.get("origem") not in ("formulario", "equipe"):
+        p(f"{onde}: origem deve ser 'formulario' ou 'equipe'")
     if i.get("cpf") and not cpf_valido(i["cpf"]):
         p(f"{onde}: CPF inválido")
     if not i.get("cpf") and not i.get("semCpf"):

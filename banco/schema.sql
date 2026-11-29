@@ -147,6 +147,8 @@ create table inscricoes (
   caso_id          text references casos (id),
   encaminhado_para text not null default '', -- serviço da rede, quando a triagem encaminha para fora
   risco_triagem    text not null default '' check (risco_triagem in ('', 'baixo', 'moderado', 'alto')),
+  -- formulario: a pessoa se inscreveu no site; equipe: a técnica cadastrou quem não estava na fila (procura presencial, encaminhamento da rede)
+  origem           text not null default 'formulario' check (origem in ('formulario', 'equipe')),
   check (sem_cpf or cpf <> ''),
   check (status <> 'encaminhado-externo' or length(encaminhado_para) >= 3)
 );
@@ -800,6 +802,20 @@ begin
 end $$;
 create trigger regras before update on alocacoes for each row execute function app.alocacao_regras();
 
+-- Dupla, trio ou quarteto: até 4 estagiários com vínculo ativo (_config.regras.maxEstagiariosPorDupla)
+create or replace function app.alocacao_tamanho() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if app.em_migracao() or new.subgrupo_id is null or (new.fim is not null and new.fim <= current_date) then return new; end if;
+  if tg_op = 'UPDATE' and new.subgrupo_id is not distinct from old.subgrupo_id then return new; end if;
+  if (select count(*) from alocacoes a where a.subgrupo_id = new.subgrupo_id and a.id <> new.id
+      and (a.fim is null or a.fim > current_date)) >= 4 then
+    raise exception 'Esta dupla, trio ou quarteto já tem 4 estagiários.';
+  end if;
+  return new;
+end $$;
+create trigger tamanho before insert or update on alocacoes for each row execute function app.alocacao_tamanho();
+
 -- Encerramento: só de caso ativo e sem evolução esperando a supervisão; abandono só depois de
 -- tentativa de contato (é o que mostra por que o paciente saiu); alta e encaminhamento com registro.
 create or replace function app.encerramento_regras() returns trigger
@@ -1408,7 +1424,8 @@ create policy ver on usuarios for select to authenticated using (
   or (perfil <> 'paciente' and app.perfil_atual() in ('estagiario', 'supervisor', 'direcao'))
   or (perfil = 'paciente' and exists (select 1 from casos c where c.paciente_id = usuarios.paciente_id
                                       and (app.eh_estagiario_do_caso(c.id) or app.eh_supervisor_do_caso(c.id)))));
-create policy direcao_cria_estudante on usuarios for insert to authenticated with check (app.perfil_atual() = 'direcao' and perfil = 'estagiario');
+-- Conta de estudante: direção e supervisão cadastram (importar a turma ou um por um; js/permissoes.js, podeCadastrarEstudantes)
+create policy equipe_cria_estudante on usuarios for insert to authenticated with check (app.perfil_atual() in ('direcao', 'supervisor') and perfil = 'estagiario');
 -- Cada um só atualiza a própria conta, e só a coluna senha_provisoria (ver "Permissões" no fim):
 -- perfil, CRP, matrícula e paciente_id não mudam pela API (senão um estagiário se promoveria a técnico).
 create policy atualizar_propria on usuarios for update to authenticated using (id = app.usuario_atual()) with check (id = app.usuario_atual());
@@ -1426,6 +1443,14 @@ create policy supervisor_cria on subgrupos for insert to authenticated
   with check (exists (select 1 from grupos g where g.id = grupo_id and g.supervisor_id = app.usuario_atual()));
 create policy ver on alocacoes for select to authenticated using (app.perfil_atual() <> 'paciente');
 create policy direcao_aloca on alocacoes for insert to authenticated with check (app.perfil_atual() = 'direcao');
+-- O supervisor monta a dupla com quem está sem grupo: o vínculo nasce no grupo dele, já na dupla, valendo de hoje
+-- (quem já tem vínculo ativo não ganha outro: índice alocacao_ativa_unica). Espelha podeIncluirNaDupla.
+create policy supervisor_inclui on alocacoes for insert to authenticated
+  with check (app.perfil_atual() = 'supervisor' and fim is null and inicio = current_date and subgrupo_id is not null
+    and exists (select 1 from grupos g where g.id = alocacoes.grupo_id and g.supervisor_id = app.usuario_atual())
+    -- a dupla é do mesmo grupo ("alocacoes." é obrigatório: sem ele, grupo_id seria a coluna da própria subgrupos)
+    and exists (select 1 from subgrupos s where s.id = alocacoes.subgrupo_id and s.grupo_id = alocacoes.grupo_id)
+    and exists (select 1 from usuarios u where u.id = alocacoes.estagiario_id and u.perfil = 'estagiario' and u.ativo));
 create policy direcao_ou_supervisor on alocacoes for update to authenticated
   using (app.perfil_atual() = 'direcao' or exists (select 1 from grupos g where g.id = grupo_id and g.supervisor_id = app.usuario_atual()))
   with check (app.perfil_atual() = 'direcao' or exists (select 1 from grupos g where g.id = grupo_id and g.supervisor_id = app.usuario_atual()));
@@ -1442,7 +1467,11 @@ create policy equipe_atualiza on casos for update to authenticated using (app.po
 
 -- Fila: qualquer pessoa (anon) se inscreve; só o técnico lê
 create policy inscrever on inscricoes for insert to anon, authenticated with check (status = 'aguardando' and caso_id is null
-  and encaminhado_para = '' and risco_triagem = '');   -- o que a triagem decide não vem do formulário público
+  and encaminhado_para = '' and risco_triagem = '' and origem = 'formulario');   -- o que a triagem decide não vem do formulário público
+-- A técnica cadastra quem não está na fila: a inscrição nasce com origem "equipe" e segue a triagem de sempre
+-- (o que a triagem decide continua vindo só pela atualização, que confere as regras em app.inscricao_regras)
+create policy tecnico_cadastra on inscricoes for insert to authenticated with check (app.perfil_atual() = 'tecnico' and origem = 'equipe'
+  and status = 'aguardando' and caso_id is null and encaminhado_para = '' and risco_triagem = '');
 create policy tecnico_le on inscricoes for select to authenticated using (app.perfil_atual() = 'tecnico');
 create policy tecnico_atualiza on inscricoes for update to authenticated using (app.perfil_atual() = 'tecnico');
 

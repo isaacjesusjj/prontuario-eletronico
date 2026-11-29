@@ -825,8 +825,9 @@ def navegacao_e_identidade(nav, base):
     conferir("Acessibilidade", "com login, \"Pular para o conteúdo\" leva o foco ao conteúdo e a pessoa continua na mesma tela",
              s.js("location.hash") == "#/caso/c01/evolucoes" and s.js("document.activeElement.id") == "app" and "não encontrada" not in s.h1(), s.js("location.hash") + " · " + s.h1())
     s.ir("#/painel")
-    conferir("Computador", "a navegação vira uma coluna à esquerda com os 7 itens, sem o \"Mais\"",
-             s.p.locator("#menu a:visible").count() == 7 and not s.p.is_visible('#menu a[href="#/mais"]')
+    # supervisão: 8 itens (Início, Validação, Casos, Agenda, Duplas e trios, Estudantes, Indicadores, Buscar)
+    conferir("Computador", "a navegação vira uma coluna à esquerda com os 8 itens, sem o \"Mais\"",
+             s.p.locator("#menu a:visible").count() == 8 and not s.p.is_visible('#menu a[href="#/mais"]')
              and s.p.locator("#menu").evaluate("m => getComputedStyle(m).position") == "sticky")
     s.fechar()
 
@@ -2051,6 +2052,135 @@ def regras_nas_acoes(nav, base):
     s.fechar()
 
 
+def sugestoes_do_grupo(nav, base):
+    # Sugestões do grupo (Dilson, 11/11/2026): busca mais fácil, supervisor cadastra estudantes e monta
+    # duplas com a lista de todos, técnica cadastra quem não está na fila, quarteto (até 4 por dupla)
+    def burla(s, nome, dados=None, campos=None):
+        r = s.js(BURLA_JS, [nome, dados or {}, campos or {}])
+        s.p.wait_for_timeout(120)
+        return r
+
+    # ---------- 1. Técnica localiza o paciente direto do painel e da lista de casos ----------
+    s = Sessao(nav, base, "Sugestões do grupo")
+    s.entrar("ana.tecnica")
+    conferir("Busca", "o painel da técnica tem o campo \"Localizar paciente\"", s.p.locator("#busca-rapida").count() == 1)
+    nome = DADOS["pacientes"][0]["nome"].split()[0]
+    s.p.fill("#busca-rapida", nome)
+    s.p.press("#busca-rapida", "Enter")
+    s.p.wait_for_timeout(150)
+    conferir("Busca", "buscar pelo painel abre a busca com o resultado, e o nome não vai para o endereço da página",
+             s.js("location.hash") == "#/busca" and "resultado" in s.p.locator("#app").inner_text() and nome not in s.js("location.href"))
+    s.ir("#/casos")
+    conferir("Busca", "a lista \"Todos os casos\" também tem o campo de busca", s.p.locator("#busca-rapida").count() == 1)
+    s.axe("Técnica · Casos com busca")
+
+    # ---------- 4. Técnica cadastra quem não está na fila ----------
+    s.ir("#/fila")
+    conferir("Cadastro fora da fila", "a fila tem o botão para cadastrar quem não está nela", s.p.locator('a[href="#/triagem/novo"]').count() == 1)
+    s.clicar('a[href="#/triagem/novo"]')
+    conferir("Cadastro fora da fila", "o cadastro direto abre a triagem vazia, com período, \"não tem CPF\" e o aviso de privacidade",
+             s.h1() == "Cadastrar paciente" and s.p.input_value("#tr-nome") == "" and s.p.locator("#tr-periodo").count() == 1 and s.p.locator("#tr-aviso").count() == 1)
+    s.axe("Técnica · Cadastrar paciente fora da fila")
+    insc0, pac0, cas0 = s.js("PEP.db.inscricoes.length"), s.js("PEP.db.pacientes.length"), s.js("PEP.db.casos.length")
+    cpf = cpf_novo()
+    s.p.fill("#tr-nome", "Paciente Exemplo Presencial")
+    s.p.fill("#tr-nasc", "1995-03-12")
+    s.p.fill("#tr-cpf", cpf)
+    s.p.fill("#tr-tel", "11912340000")
+    s.p.fill("#tr-demanda", "Procurou a clínica pessoalmente: crises de ansiedade no trabalho.")
+    s.clicar('[data-acao="concluir-triagem"][data-id="novo"]')
+    conferir("Cadastro fora da fila", "sem explicar o aviso de privacidade, nada é gravado (nem aparece na fila)",
+             s.p.locator("#tr-aviso-erro").count() == 1 and s.js("PEP.db.inscricoes.length") == insc0 and s.js("PEP.db.pacientes.length") == pac0)
+    na_fila = next(i for i in DADOS["inscricoes"] if i["status"] == "aguardando" and i["cpf"])
+    s.p.fill("#tr-cpf", na_fila["cpf"])
+    s.p.check("#tr-aviso")
+    s.clicar('[data-acao="concluir-triagem"][data-id="novo"]')
+    conferir("Cadastro fora da fila", "quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela",
+             "já está na fila" in s.p.locator("#tr-cpf-erro").inner_text() and s.js("PEP.db.inscricoes.length") == insc0)
+    s.p.fill("#tr-cpf", cpf)
+    s.clicar('[data-acao="concluir-triagem"][data-id="novo"]')
+    nova = s.js("PEP.db.inscricoes[PEP.db.inscricoes.length - 1]")
+    conferir("Cadastro fora da fila", "concluir cria a inscrição (origem \"equipe\", já triada), o paciente e o caso",
+             s.js("PEP.db.inscricoes.length") == insc0 + 1 and nova["origem"] == "equipe" and nova["status"] == "triada" and nova["casoId"]
+             and s.js("PEP.db.pacientes.length") == pac0 + 1 and s.js("PEP.db.casos.length") == cas0 + 1, json.dumps({k: nova.get(k) for k in ("origem", "status", "casoId")}))
+    conferir("Cadastro fora da fila", "o cadastro direto não entra na fila de espera e fica na auditoria",
+             s.p.locator("#app").inner_text().count("Paciente Exemplo Presencial") == 0
+             and s.js(f"PEP.db.auditoria.some(a => a.acao === 'Cadastrou pessoa que não estava na fila' && a.alvo === '{nova['id']}')"))
+    s.sair()
+    # O formulário público continua marcando a origem "formulario"
+    s.ir("#/inscricao")
+    s.p.fill("#f-nome", "Pessoa Exemplo Site")
+    s.p.fill("#f-nasc", "1992-08-20")
+    s.p.fill("#f-cpf", cpf_novo())
+    s.p.fill("#f-tel", "11912349999")
+    s.p.fill("#f-resumo", "Tristeza frequente")
+    s.p.check("#f-ciente")
+    s.clicar('#form-inscricao button[type="submit"]')
+    conferir("Cadastro fora da fila", "a inscrição pelo site fica com origem \"formulario\"", s.js("PEP.db.inscricoes[PEP.db.inscricoes.length - 1].origem") == "formulario")
+    # Visitante não usa o cadastro direto
+    r = burla(s, "concluir-triagem", {"id": "novo"})
+    conferir("Cadastro fora da fila", "visitante não cadastra pela triagem direta", s.js("PEP.db.inscricoes.length") == insc0 + 2, r)
+    s.fechar()
+
+    # ---------- 2 e 3. Supervisão cadastra estudantes e monta as duplas com a lista de todos ----------
+    s = Sessao(nav, base, "Sugestões do grupo")
+    s.entrar("helena.supervisora")
+    s.ir("#/estudantes")
+    conferir("Estudantes", "a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe",
+             s.p.locator("#form-importar").count() == 1 and "Contas da equipe" not in s.p.locator("#app").inner_text())
+    s.axe("Supervisora · Estudantes")
+    s.clicar('[data-acao="conferir-importacao"]')
+    s.p.wait_for_timeout(300)
+    s.clicar('[data-acao="importar-estudantes"]')
+    s.p.wait_for_timeout(1500)
+    novos = s.js("PEP.db.usuarios.filter(u => u.perfil === 'estagiario' && u.login && u.login.indexOf('exemplo') !== -1).map(u => u.id)")
+    conferir("Estudantes", "a supervisão importa estudantes (as contas nascem com senha provisória)",
+             len(novos) == 2 and s.js(f"PEP.util.porId(PEP.db.usuarios, '{novos[0]}').senhaProvisoria") is True, str(novos))
+    s.ir("#/alocacao")
+    linhas = s.p.locator(".todos-estudantes tbody tr")
+    total = s.js("PEP.db.usuarios.filter(u => u.perfil === 'estagiario' && u.ativo).length")
+    conferir("Duplas", "ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um",
+             linhas.count() == total and "Grupo B · Trio 1" in s.p.locator(".todos-estudantes").inner_text(), f"{linhas.count()} de {total}")
+    conferir("Duplas", "quem está em outro grupo aparece só para consulta (sem botão de incluir)",
+             s.p.locator('.todos-estudantes [data-acao="incluir-na-dupla"][data-id="u-est5"]').count() == 0)
+    s.axe("Supervisora · Duplas com todos os estudantes")
+    s.p.select_option("#inc-u-est8", "d-a1")
+    s.clicar('[data-acao="incluir-na-dupla"][data-id="u-est8"]')
+    al = s.js("PEP.regras.alocacaoDoEstagiario('u-est8')")
+    conferir("Duplas", "incluir quem está sem grupo cria o vínculo no grupo da supervisora, já na dupla escolhida (trio)",
+             al and al["grupoId"] == "g-a" and al["subgrupoId"] == "d-a1" and len(s.js("PEP.regras.estagiariosDoSubgrupo('d-a1')")) == 3)
+    s.p.select_option(f"#inc-{novos[0]}", "d-a1")
+    s.clicar(f'[data-acao="incluir-na-dupla"][data-id="{novos[0]}"]')
+    conferir("Duplas", "com o quarto estagiário, a dupla vira quarteto", len(s.js("PEP.regras.estagiariosDoSubgrupo('d-a1')")) == 4)
+    conferir("Duplas", "quarteto completo sai das opções para incluir", s.p.locator(f"#inc-{novos[1]} option[value='d-a1']").count() == 0)
+    r = burla(s, "incluir-na-dupla", {"grupo": "g-a", "id": novos[1]}, {f"inc-{novos[1]}": "d-a1"})
+    conferir("Duplas", "pelo console, o quinto estagiário não entra no quarteto", len(s.js("PEP.regras.estagiariosDoSubgrupo('d-a1')")) == 4 and "completa" in r, r)
+    r = burla(s, "incluir-na-dupla", {"grupo": "g-b", "id": novos[1]}, {f"inc-{novos[1]}": "t-b1"})
+    conferir("Duplas", "a supervisora não inclui ninguém em dupla de outro grupo", s.js(f"PEP.regras.alocacaoDoEstagiario('{novos[1]}')") is None, r)
+    r = burla(s, "incluir-na-dupla", {"grupo": "g-a", "id": "u-est5"}, {"inc-u-est5": "d-a2"})
+    conferir("Duplas", "quem já está numa dupla de outro grupo não é puxado", s.js("PEP.regras.alocacaoDoEstagiario('u-est5').grupoId") == "g-b", r)
+    r = burla(s, "encerrar-estagio", {"id": "u-est8"})
+    conferir("Duplas", "encerrar o estágio continua sendo só da direção", s.js("PEP.regras.alocacaoDoEstagiario('u-est8')") is not None, r)
+    s.sair()
+
+    # A direção continua cadastrando, colocando no grupo e cuidando das contas da equipe
+    s.entrar("marta.direcao")
+    s.ir("#/estudantes")
+    conferir("Estudantes", "a direção continua com a importação e as contas da equipe",
+             s.p.locator("#form-importar").count() == 1 and "Contas da equipe" in s.p.locator("#app").inner_text())
+    s.ir("#/alocacao")
+    conferir("Duplas", "a direção continua colocando estagiários sem grupo num grupo", s.p.locator(f'[data-acao="alocar-estagiario"][data-id="{novos[1]}"]').count() == 1)
+    s.sair()
+    # Estagiário não cadastra estudante
+    s.entrar("bia.estagiaria")
+    u0 = s.js("PEP.db.usuarios.length")
+    s.js("() => { PEP.telas._importacao = { linhas: [{ n: 1, nome: 'Burla Exemplo', matricula: '20990001', email: 'burla@exemplo.edu.br', login: 'burla.exemplo' }] }; }")
+    burla(s, "importar-estudantes")
+    s.p.wait_for_timeout(500)
+    conferir("Estudantes", "estagiária não cria conta de estudante (nem pelo console)", s.js("PEP.db.usuarios.length") == u0)
+    s.fechar()
+
+
 def aplicativo_e_movimento(nav, base):
     # Animações criadas pelo js/movimento.js (as transições de CSS, como o botão que afunda, ficam de fora)
     ANIMACOES = "() => document.getAnimations().filter(a => a.constructor.name === 'Animation').length"
@@ -2202,7 +2332,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

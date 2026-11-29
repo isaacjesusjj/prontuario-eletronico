@@ -114,8 +114,8 @@ PostgreSQL no Supabase (região São Paulo). Projeção (conta em `banco/projeca
 
 | O quê | Como rodar | Resultado |
 |---|---|---|
-| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 454 de 454 |
-| Banco: schema, migração, imutabilidade, RLS por perfil, regras contra o uso direto da API, MFA, auditoria | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | [`banco/resultado-teste.md`](banco/resultado-teste.md) — 201 de 201 |
+| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 483 de 483 |
+| Banco: schema, migração, imutabilidade, RLS por perfil, regras contra o uso direto da API, MFA, auditoria | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | [`banco/resultado-teste.md`](banco/resultado-teste.md) — 222 de 222 |
 | JSON antes de migrar | `python ferramentas/validar_json.py` | 0 problemas |
 
 Preparação: `pip install playwright`, `cd testes && npm install` e `cd banco && npm install`. No GitHub, os três testes rodam sozinhos a cada envio (aba **Actions**, arquivo `.github/workflows/testes.yml`).
@@ -238,6 +238,20 @@ Ficaram de fora, de propósito, ferramentas do outro app que não combinam com p
 
 Testes novos (etapa `aplicativo_e_movimento`, 28 verificações): manifesto e ícones, abrir sem internet pela cópia guardada (e só com arquivos do próprio site), aviso de conexão, botão de instalar, animação só depois de ação da pessoa, "Reduzir movimento" (no menu e no aparelho), caixa de texto que cresce e cor da barra. O axe-core passou a conferir a tela depois que as animações terminam, como a pessoa lê.
 
+## Sugestões do grupo (novembro de 2026, branch `sugestoes-dilson`)
+
+Pontos que o Dilson levantou ao revisar o projeto (11/11/2026), com o que o grupo decidiu. **As mudanças de requisito devem ser confirmadas com o cliente.**
+
+| Sugestão | O que ficou | Por quê |
+|---|---|---|
+| A técnica localizar o paciente mais fácil | Campo "Localizar paciente" no painel da técnica e no topo da lista de casos; leva à busca de sempre | No celular, "Buscar" ficava escondido em "Mais". O termo continua só na memória da página, nunca no endereço |
+| O supervisor, ao montar as duplas, ver todos os estudantes cadastrados | "Todos os estudantes cadastrados" na tela de duplas, com a situação de cada um (sem grupo, sem dupla, em qual dupla); quem está sem grupo entra direto numa dupla do grupo dele | Antes o supervisor só via quem a direção já tinha posto no grupo. Quem já está numa dupla ou em outro grupo não é puxado: muda pela direção, para o histórico de quem atendeu com quem não se perder |
+| O supervisor cadastrar estudantes | A supervisão também importa a turma ou cadastra um por um (tela "Estudantes"). A direção continua cadastrando, colocando no grupo, encerrando o estágio e cuidando das contas da equipe | Decisão do grupo: os dois cadastram. As contas da equipe (senha provisória, desativar) ficam só com a direção |
+| A técnica cadastrar paciente que não está na fila | "Cadastrar paciente que não está na fila" na tela da fila: a mesma triagem, com o formulário vazio, o período de preferência e a confirmação de que o aviso de privacidade foi explicado. A inscrição nasce com origem "equipe" e já sai triada (não aparece na fila) | Procura presencial e encaminhamento da rede. Tudo é conferido antes de gravar; quem já está na fila é mandado para a inscrição dele |
+| Dupla, trio ou quarteto com o paciente definido pelo supervisor | Até 4 estagiários por dupla, trio ou quarteto (`regras.maxEstagiariosPorDupla`, conferido também no banco). Quem atribui o paciente continua sendo o supervisor, sem limite de pacientes | Decisão do grupo: o limite é de pessoas, não de pacientes |
+
+Testes novos: etapa `sugestoes_do_grupo` no teste do site (29 verificações, com 4 telas no axe-core) e a seção 6l no teste do banco (21 verificações, com as tentativas de burlar pela API). Ao escrever o teste do banco apareceu um erro na regra nova (coluna sem o nome da tabela fazia a conferência "a dupla é do mesmo grupo" passar sempre); corrigido antes do commit.
+
 ## Registro de decisões
 
 | Decisão | Escolha | Motivo |
@@ -253,6 +267,9 @@ Testes novos (etapa `aplicativo_e_movimento`, 28 verificações): manifesto e í
 | CPF repetido no formulário público | Mesma mensagem para todos; duplicidade só para a equipe | Avisar "CPF já cadastrado" revelaria quem é paciente da clínica |
 | Datas da demonstração | Relativas a `_meta.dataBase` | A demonstração não "envelhece" até o dia da apresentação |
 | Fontes | Servidas pelo próprio site | Nenhum dado de navegação vai para terceiros |
+| Tamanho da dupla | Dupla, trio ou quarteto: até 4 estagiários (`regras.maxEstagiariosPorDupla`) | Sugestão do grupo; a regra muda sem mexer no código, e o banco confere o mesmo número |
+| Cadastro de estudantes | Direção e supervisão | O supervisor monta as duplas sem esperar a direção; vínculo no grupo, encerramento e contas da equipe continuam com a direção |
+| Paciente fora da fila | A técnica cadastra pela mesma triagem; a inscrição guarda a origem (`formulario` ou `equipe`) | Mesmas regras, consentimentos e auditoria da triagem; a origem mostra quanto da procura vem por fora da fila |
 | Aplicativo (PWA) | Manifesto + service worker próprios, sem biblioteca; rede primeiro, cópia só para quando a internet cai; só arquivos do próprio site; registrado só no endereço publicado (https) | Instala e abre sem internet sem mudar a tecnologia (HTML, CSS e JS puros); dado de paciente nunca fica na cópia; os testes locais não são afetados |
 | Animações | Curtas (até meio segundo), só depois de ação da pessoa, desligáveis no menu da conta e pelo aparelho | Ajudam a perceber a mudança sem atrapalhar quem está escrevendo; acessibilidade (WCAG 2.3.3) |
 | Exclusões | Nada é apagado; correção por adendo, revogação por novo registro, sessão cancelada | Imutabilidade do prontuário e trilha completa |

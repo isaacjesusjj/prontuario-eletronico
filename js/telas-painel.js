@@ -169,6 +169,7 @@ PEP.telas = PEP.telas || {};
     if (pedidos.length || lgpd.length) pend.push(item('info', '<a href="#/solicitacoes">Pedidos dos pacientes</a>', pedidos.length + ' pedido(s) de cópia do prontuário e ' + lgpd.length + ' pedido(s) LGPD em aberto.'));
 
     return '<h1>Olá, ' + esc(u.nome) + '</h1><p class="subtitulo">' + esc(PEP.regras.descricaoUsuario(u)) + ' · ' + esc(u.crp) + '</p>' +
+      PEP.telas.campoBusca(u) +   // localizar paciente direto do painel (sugestão do grupo, 11/11)
       PEP.ui.numeros([[fila.length, 'na fila de espera'], [semGrupo.length, 'aguardando alocação'], [pedidos.length + lgpd.length, 'pedidos dos pacientes']]) +
       PEP.ui.listaPendencias(pend) +
       '<div class="cartao">' + PEP.grafico.atendimentosPorMes(PEP.regras.indicadores(u).porMes, 'Atendimentos por mês no Serviço-Escola') + '</div>';
@@ -242,6 +243,17 @@ PEP.telas = PEP.telas || {};
 
   // ---------- Busca de paciente (página "Buscar" de quem atende) ----------
   // Procura só entre os casos que a pessoa já pode ver; no modo discreto, o resultado mostra as iniciais
+  // Campo de busca rápida (painel da técnica e topo de "Casos"): leva para a tela "Buscar" com o termo.
+  // Usa o mesmo formulário da busca (data-form="busca"), então valem as mesmas regras: só entre os casos
+  // que a pessoa pode ver, e o termo fica na memória da página, nunca no endereço.
+  PEP.telas.campoBusca = function (u) {
+    var fila = PEP.regras.podeGerirFila(u);
+    return '<form data-form="busca" role="search" class="busca-pagina busca-rapida" novalidate>' +
+      '<label for="busca-rapida" class="sr-only">Localizar paciente pelo nome ou código do caso' + (fila ? ', também na fila de espera' : '') + '</label>' +
+      '<input id="busca-rapida" name="termo" type="search" placeholder="Localizar paciente: nome ou código do caso" maxlength="60" autocomplete="off" enterkeyhint="search">' +
+      '<button class="botao secundario" type="submit">Buscar</button></form>';
+  };
+
   PEP.telas.busca = function (u) {
     if (['estagiario', 'supervisor', 'tecnico'].indexOf(u.perfil) === -1) return PEP.ui.semPermissao();
     var termo = PEP.telas._busca || '', n = PEP.revisor.normalizar(termo).trim();

@@ -48,6 +48,8 @@ PEP.telas = PEP.telas || {};
     var fila = PEP.db.inscricoes.filter(function (i) { return i.status === 'aguardando'; })
       .sort(function (a, b) { return (b.sinalUrgencia ? 1 : 0) - (a.sinalUrgencia ? 1 : 0) || a.data.localeCompare(b.data); });
     var html = '<h1>Fila de espera</h1><p class="suave">Ordem de chegada; quem escreveu algo com sinal de urgência vem primeiro. Menores de idade e CPF já cadastrado aparecem sinalizados. Urgência não espera fila: contate no mesmo dia e encaminhe à rede.</p>';
+    // Quem não está na fila (procura presencial, encaminhamento da rede): a técnica cadastra direto, pela mesma triagem
+    html += '<p><a class="botao secundario" href="#/triagem/novo">Cadastrar paciente que não está na fila</a></p>';
     if (!fila.length) return html + '<p class="vazio">Fila vazia.</p>';
     return html + '<div class="cartao tabela-rolagem"><table><caption class="sr-only">Pessoas aguardando triagem</caption><thead><tr><th scope="col">Inscrição</th><th scope="col">Idade</th><th scope="col">Motivo (resumo)</th><th scope="col">Período</th><th scope="col">Espera</th><th scope="col"></th></tr></thead><tbody>' +
       fila.map(function (i) {
@@ -84,9 +86,12 @@ PEP.telas = PEP.telas || {};
   // ---------- Técnico: triagem e cadastro ----------
   PEP.telas.triagem = function (u, inscricaoId) {
     if (!PEP.regras.podeGerirFila(u)) return PEP.ui.semPermissao();
-    var i = PEP.util.porId(PEP.db.inscricoes, inscricaoId);
+    // "novo": a técnica cadastra quem não está na fila; o formulário começa vazio e a inscrição nasce ao concluir (origem "equipe")
+    var novo = inscricaoId === 'novo';
+    var i = novo ? { id: 'novo', nome: '', dataNascimento: '', cpf: '', telefone: '', email: '', responsavelNome: '', resumo: '', status: 'aguardando' }
+      : PEP.util.porId(PEP.db.inscricoes, inscricaoId);
     if (!i || i.status !== 'aguardando') return '<h1>Triagem</h1><p>Inscrição não encontrada ou já triada.</p><a href="#/fila">Voltar à fila</a>';
-    var dup = i.duplicidade || V().cpfJaCadastrado(i.cpf, { inscricaoId: i.id });
+    var dup = novo ? null : (i.duplicidade || V().cpfJaCadastrado(i.cpf, { inscricaoId: i.id }));
     var grupos = PEP.db.grupos.map(function (g) { return '<option value="' + g.id + '">' + esc(g.nome) + ' · ' + esc(g.foco) + '</option>'; }).join('');
     var consent = PEP.lista('finalidadesConsentimento').map(function (f) {
       return '<label class="check"><input type="checkbox" id="tr-c-' + f.id + '"' + (f.obrigatoria ? ' checked' : '') + '> <span>' + esc(f.nome) + '</span></label>';
@@ -94,11 +99,17 @@ PEP.telas = PEP.telas || {};
     var ident = { nome: i.nome, dataNascimento: i.dataNascimento, cpf: i.cpf, telefone: i.telefone, email: i.email, responsavelNome: i.responsavelNome };
     var p = dup && dup.tipo === 'paciente' ? PEP.util.porId(PEP.db.pacientes, dup.id) : null;
     if (p) ident = p;
-    return '<a href="#/fila" class="voltar">‹ Fila de espera</a><h1>Triagem e cadastro</h1>' +
+    // Sem inscrição: o período de preferência, quem não tem CPF e o aviso de privacidade (que no site a pessoa lê antes de se inscrever)
+    var soNovo = novo ? '<h2>Inscrição</h2><p class="suave pequeno">A pessoa não passou pela fila: o cadastro fica registrado como feito pela equipe.</p>' +
+      '<div class="grade-2"><div class="campo"><label for="tr-periodo">Período de preferência *</label><select id="tr-periodo">' +
+      ['Manhã', 'Tarde', 'Noite'].map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div></div>' +
+      '<label class="check"><input type="checkbox" id="tr-semcpf"> <span>A pessoa não tem CPF</span></label>' +
+      '<label class="check"><input type="checkbox" id="tr-aviso"> <span>Expliquei à pessoa o aviso de privacidade (versão ' + esc(PEP.config().termos.privacidade) + '): para que os dados servem e quem vê *</span></label>' : '';
+    return '<a href="#/fila" class="voltar">‹ Fila de espera</a><h1>' + (novo ? 'Cadastrar paciente' : 'Triagem e cadastro') + '</h1>' +
       (dup ? '<div class="aviso alerta" role="note"><strong>' + esc(descreverDuplicidade(dup)) + '.</strong> ' +
         (dup.tipo === 'paciente' ? 'Ao concluir, o novo caso fica ligado ao cadastro existente (não cria paciente duplicado). Os campos abaixo vêm do cadastro.' :
           'Confira se é a mesma pessoa. Se for, marque esta inscrição como duplicada.') + '</div>' : '') +
-      '<div class="cartao" id="form-triagem"><h2>Identificação</h2>' + camposIdentificacao('tr', ident) +
+      '<div class="cartao" id="form-triagem"><h2>Identificação</h2>' + camposIdentificacao('tr', ident) + soNovo +
       '<h2>Acolhimento</h2>' +
       '<div class="campo"><label for="tr-demanda">Demanda identificada no acolhimento *</label><textarea id="tr-demanda" style="min-height:80px">' + esc(i.resumo) + '</textarea></div>' +
       '<div class="grade-2"><div class="campo"><label for="tr-risco">Avaliação de risco</label><select id="tr-risco">' +
@@ -138,6 +149,35 @@ PEP.telas = PEP.telas || {};
   };
 
   // ---------- Alocação: direção, supervisor e técnico ----------
+  // Montar dupla, trio ou quarteto (supervisor): todos os estudantes cadastrados, com a situação de cada um.
+  // Quem está sem grupo pode ser incluído direto numa dupla deste grupo (o vínculo de estágio nasce aqui);
+  // quem está no grupo sem dupla aparece acima, em "Sem dupla"; os outros aparecem só para consulta.
+  function todosOsEstudantes(g, subs) {
+    var comVaga = subs.filter(function (s) { return PEP.regras.vagasNaDupla(s.id) > 0; });
+    var opcoes = comVaga.map(function (s) { return '<option value="' + s.id + '">' + esc(s.nome) + '</option>'; }).join('');
+    var estudantes = PEP.db.usuarios.filter(function (x) { return x.perfil === 'estagiario' && x.ativo; })
+      .sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+    var linhas = estudantes.map(function (x) {
+      var s = PEP.regras.situacaoEstudante(x.id), sit, acao = '';
+      var grupo = s.grupoId ? PEP.util.porId(PEP.db.grupos, s.grupoId) : null, sub = s.subgrupoId ? PEP.util.porId(PEP.db.subgrupos, s.subgrupoId) : null;
+      if (s.tipo === 'sem-grupo') {
+        sit = '<span class="etiqueta alerta">sem grupo</span>';
+        acao = opcoes ? '<div class="linha"><label class="sr-only" for="inc-' + x.id + '">Dupla, trio ou quarteto para ' + esc(x.nome) + '</label><select id="inc-' + x.id + '" style="width:auto">' + opcoes + '</select>' +
+          '<button class="botao pequeno" data-acao="incluir-na-dupla" data-grupo="' + g.id + '" data-id="' + x.id + '">Incluir</button></div>' : '<span class="suave pequeno">crie uma dupla com vaga</span>';
+      } else if (s.tipo === 'sem-dupla') {
+        sit = grupo && grupo.id === g.id ? 'neste grupo, sem dupla <span class="suave pequeno">(defina acima)</span>' : esc(grupo ? grupo.nome : '') + ', sem dupla';
+      } else {
+        sit = esc((grupo ? grupo.nome + ' · ' : '') + (sub ? sub.nome : ''));
+      }
+      return '<tr><td>' + esc(x.nome) + (x.matricula ? '<br><span class="suave pequeno">matrícula ' + esc(x.matricula) + '</span>' : '') + '</td><td>' + sit + '</td><td>' + acao + '</td></tr>';
+    }).join('');
+    return '<details class="todos-estudantes" open><summary><strong>Todos os estudantes cadastrados (' + estudantes.length + ')</strong></summary>' +
+      '<p class="suave pequeno">Para montar uma dupla, trio ou quarteto, inclua quem está sem grupo. Quem já está numa dupla ou em outro grupo muda pela direção. ' +
+      'Estudante novo? <a href="#/estudantes">Cadastre ou importe a turma</a>.</p>' +
+      '<div class="tabela-rolagem"><table><caption class="sr-only">Estudantes cadastrados e a situação de cada um</caption>' +
+      '<thead><tr><th scope="col">Estudante</th><th scope="col">Situação</th><th scope="col">Incluir em</th></tr></thead><tbody>' + linhas + '</tbody></table></div></details>';
+  }
+
   function listaGrupos(u) {
     return PEP.db.grupos.map(function (g) {
       var podeEditar = u && u.perfil === 'supervisor' && g.supervisorId === u.id;
@@ -148,7 +188,7 @@ PEP.telas = PEP.telas || {};
       var html = '<div class="cartao"><div class="linha entre"><h2>' + esc(g.nome) + ' · ' + esc(g.foco) + '</h2><span class="suave">Supervisão: ' + esc(PEP.ui.nomeUsuario(g.supervisorId)) + '</span></div>';
       html += subs.map(function (s) {
         var est = PEP.regras.estagiariosDoSubgrupo(s.id);
-        return '<p><strong>' + esc(s.nome) + ':</strong> ' + (est.map(function (id) { return esc(PEP.ui.nomeUsuario(id)) + botaoFim(id); }).join(', ') || '<span class="vazio">vazio</span>') + '</p>';
+        return '<p><strong>' + esc(s.nome) + '</strong> <span class="suave pequeno">(' + est.length + ' de ' + PEP.regra('maxEstagiariosPorDupla') + ')</span>: ' + (est.map(function (id) { return esc(PEP.ui.nomeUsuario(id)) + botaoFim(id); }).join(', ') || '<span class="vazio">vazio</span>') + '</p>';
       }).join('');
       var semDupla = PEP.regras.estagiariosSemDupla(g.id);
       if (semDupla.length) {
@@ -163,7 +203,8 @@ PEP.telas = PEP.telas || {};
       var n = PEP.regras.estagiariosDoGrupo(g.id).length;
       if (n > PEP.regra('maxEstagiariosPorGrupo')) html += '<p class="aviso alerta pequeno">' + n + ' estagiários neste grupo (referência: até ' + PEP.regra('maxEstagiariosPorGrupo') + ').</p>';
       if (podeEditar) {
-        html += '<button class="botao secundario pequeno" data-acao="nova-dupla" data-grupo="' + g.id + '">Criar nova dupla ou trio</button>';
+        html += '<button class="botao secundario pequeno" data-acao="nova-dupla" data-grupo="' + g.id + '">Criar nova dupla, trio ou quarteto</button>';
+        html += todosOsEstudantes(g, subs);
         var casosSemDupla = PEP.db.casos.filter(function (c) { return c.grupoId === g.id && !c.subgrupoId && c.status === 'ativo'; });
         html += casosSemDupla.map(function (c) {
           return '<div class="linha" style="margin-top:.6rem"><label for="cs-' + c.id + '">Caso de ' + esc(PEP.ui.nomePacienteDoCaso(c)) + ' →</label><select id="cs-' + c.id + '" style="width:auto">' + opcoesSub + '</select>' +
@@ -187,7 +228,7 @@ PEP.telas = PEP.telas || {};
       return html + listaGrupos(u);
     }
     if (u.perfil === 'supervisor') {
-      return '<h1>Duplas e trios</h1><p class="suave">Organize seus estagiários e atribua os casos alocados ao seu grupo.</p>' + PEP.telas.alertaSemDupla(u) + listaGrupos(u);
+      return '<h1>Duplas, trios e quartetos</h1><p class="suave">Monte as duplas, trios ou quartetos (até ' + PEP.regra('maxEstagiariosPorDupla') + ' estagiários) com os estudantes cadastrados e atribua a cada um o paciente alocado ao seu grupo.</p>' + PEP.telas.alertaSemDupla(u) + listaGrupos(u);
     }
     if (u.perfil === 'tecnico') {
       var pendentes = PEP.db.casos.filter(function (c) { return c.status === 'aguardando-alocacao'; });
@@ -222,10 +263,10 @@ PEP.telas = PEP.telas || {};
   PEP.telas._importacao = null; // { linhas: [...], resultado: [...] }
 
   PEP.telas.estudantes = function (u) {
-    if (!PEP.regras.podeGerirEstudantes(u)) return PEP.ui.semPermissao();
-    var imp = PEP.telas._importacao;
-    var lista = PEP.db.usuarios.filter(function (x) { return x.perfil === 'estagiario'; });
-    var html = '<h1>Estudantes e contas</h1><p class="suave">Contas de estudantes de Psicologia. Importe a lista da universidade (CSV) para criar as contas; cada estudante recebe uma senha provisória e troca no primeiro acesso.</p>';
+    if (!PEP.regras.podeCadastrarEstudantes(u)) return PEP.ui.semPermissao();
+    var imp = PEP.telas._importacao, ehDirecao = PEP.regras.podeGerirEstudantes(u);
+    var html = '<h1>' + (ehDirecao ? 'Estudantes e contas' : 'Estudantes') + '</h1><p class="suave">Contas de estudantes de Psicologia. Importe a lista da universidade (CSV) ou cadastre um por um; cada estudante recebe uma senha provisória e troca no primeiro acesso.' +
+      (ehDirecao ? '' : ' Depois, inclua cada um numa dupla, trio ou quarteto em <a href="#/alocacao">Duplas e trios</a>.') + '</p>';
 
     if (imp && imp.resultado) {
       html += '<div class="cartao destaque-sucesso" role="status"><h2>' + imp.resultado.length + ' conta(s) criada(s)</h2>' +
@@ -253,7 +294,15 @@ PEP.telas = PEP.telas || {};
     }
     html += '</div>';
 
-    // Contas da equipe: senha provisória (esqueceu a senha) e desativar/reativar (nada é apagado)
+    // Supervisão: a lista dos estudantes cadastrados (a situação de cada um fica em "Duplas e trios")
+    if (!ehDirecao) {
+      var lista = PEP.db.usuarios.filter(function (x) { return x.perfil === 'estagiario'; });
+      return html + '<div class="cartao"><h2>Estudantes cadastrados (' + lista.length + ')</h2><ul class="lista-busca">' + lista.map(function (x) {
+        return '<li>' + esc(x.nome) + ' <span class="suave pequeno">' + esc(x.login) + (x.matricula ? ' · matrícula ' + esc(x.matricula) : '') + '</span>' +
+          (x.ativo ? '' : ' <span class="etiqueta perigo">desativada</span>') + '</li>';
+      }).join('') + '</ul></div>';
+    }
+    // Contas da equipe (só a direção): senha provisória (esqueceu a senha) e desativar/reativar (nada é apagado)
     var equipe = PEP.db.usuarios.filter(function (x) { return x.perfil !== 'paciente' && x.id !== u.id; });
     html += PEP.telas.senhaGeradaAgora() +
       '<div class="cartao"><h2>Contas da equipe (' + equipe.length + ')</h2>' +

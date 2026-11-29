@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "versao": "2026-11-14.2",
+    "versao": "2026-11-29.1",
     "descricao": "Dados 100% fictícios para a demonstração do protótipo Vinculum (PIC de ADS, Santa Casa de SP). Cada coleção corresponde a uma tabela do banco (banco/schema.sql).",
     "dataBase": "2026-11-06",
     "sobreDatas": "As datas foram escritas como se hoje fosse dataBase. Com _config.demo.datasRelativas, o protótipo desloca todas as datas para que dataBase vire o dia de hoje.",
@@ -49,6 +49,7 @@
       "guardaMinimaCfpAnos": 5,
       "prazoRespostaTitularDias": 15,
       "maxEstagiariosPorGrupo": 10,
+      "maxEstagiariosPorDupla": 4,
       "riscoDescricaoMaxCaracteres": 1000,
       "planoCampoMaxCaracteres": 1000,
       "resumoSecaoMinCaracteres": 10,
@@ -1357,7 +1358,8 @@
       "duplicidade": null,
       "casoId": null,
       "encaminhadoPara": "",
-      "riscoTriagem": ""
+      "riscoTriagem": "",
+      "origem": "formulario"
     },
     {
       "id": "i02",
@@ -1378,7 +1380,8 @@
       "duplicidade": null,
       "casoId": null,
       "encaminhadoPara": "",
-      "riscoTriagem": ""
+      "riscoTriagem": "",
+      "origem": "formulario"
     },
     {
       "id": "i03",
@@ -1399,7 +1402,8 @@
       "duplicidade": null,
       "casoId": null,
       "encaminhadoPara": "",
-      "riscoTriagem": ""
+      "riscoTriagem": "",
+      "origem": "formulario"
     },
     {
       "id": "i04",
@@ -1420,7 +1424,8 @@
       "duplicidade": null,
       "casoId": null,
       "encaminhadoPara": "",
-      "riscoTriagem": ""
+      "riscoTriagem": "",
+      "origem": "formulario"
     },
     {
       "id": "i05",
@@ -1444,7 +1449,8 @@
       },
       "casoId": null,
       "encaminhadoPara": "",
-      "riscoTriagem": ""
+      "riscoTriagem": "",
+      "origem": "formulario"
     }
   ],
   "casos": [

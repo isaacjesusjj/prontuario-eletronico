@@ -192,7 +192,31 @@ PEP.regras = (function () {
   function podeVerAuditoria(u) { return u && u.perfil === 'tecnico'; }
   function podeEditarCadastro(u) { return u && u.perfil === 'tecnico'; }
   function podeAtenderTitular(u) { return u && u.perfil === 'tecnico'; } // canal do encarregado no protótipo
+  // Direção: coloca o estagiário num grupo e encerra o estágio no fim do semestre (o vínculo é dela)
   function podeGerirEstudantes(u) { return u && u.perfil === 'direcao'; }
+  // Cadastrar estudantes (importar a turma ou um por um): direção e supervisão (sugestão do grupo, 11/11).
+  // Espelha a política equipe_cria_estudante de banco/schema.sql.
+  function podeCadastrarEstudantes(u) { return !!u && (u.perfil === 'direcao' || u.perfil === 'supervisor'); }
+
+  // ---------- Montar dupla, trio ou quarteto (supervisor) ----------
+  // Até regras.maxEstagiariosPorDupla estagiários com vínculo ativo em cada dupla, trio ou quarteto
+  // (o banco confere o mesmo em app.alocacao_tamanho).
+  function vagasNaDupla(subgrupoId) { return PEP.regra('maxEstagiariosPorDupla') - estagiariosDoSubgrupo(subgrupoId).length; }
+  // Situação de um estudante para quem monta as duplas: sem grupo, no grupo sem dupla, numa dupla, ou em outro grupo
+  function situacaoEstudante(estagiarioId) {
+    var a = alocacaoDoEstagiario(estagiarioId);
+    if (!a) return { tipo: 'sem-grupo' };
+    return { tipo: a.subgrupoId ? 'na-dupla' : 'sem-dupla', grupoId: a.grupoId, subgrupoId: a.subgrupoId };
+  }
+  // O supervisor inclui na dupla do próprio grupo quem está sem grupo (vínculo novo) ou no grupo dele sem dupla.
+  // Quem já está numa dupla ou em outro grupo não é puxado: muda pela direção (encerrar e alocar de novo).
+  function podeIncluirNaDupla(u, estagiario, sub) {
+    if (!u || u.perfil !== 'supervisor' || !estagiario || estagiario.perfil !== 'estagiario' || !estagiario.ativo || !sub) return false;
+    var g = porId(PEP.db.grupos, sub.grupoId);
+    if (!g || g.supervisorId !== u.id) return false;
+    var s = situacaoEstudante(estagiario.id);
+    return s.tipo === 'sem-grupo' || (s.tipo === 'sem-dupla' && s.grupoId === g.id);
+  }
   // Contas: a direção cuida das contas da equipe (nunca da própria); a técnica, do acesso dos pacientes ao portal
   function podeGerirConta(u, alvo) {
     if (!u || !alvo || alvo.id === u.id) return false;
@@ -547,6 +571,7 @@ PEP.regras = (function () {
     podeEncerrar: podeEncerrar, podeVerIndicadores: podeVerIndicadores,
     podeGerirFila: podeGerirFila, podeVerAuditoria: podeVerAuditoria, podeEditarCadastro: podeEditarCadastro,
     podeAtenderTitular: podeAtenderTitular, podeGerirEstudantes: podeGerirEstudantes, podeGerirConta: podeGerirConta, contaDoPaciente: contaDoPaciente,
+    podeCadastrarEstudantes: podeCadastrarEstudantes, vagasNaDupla: vagasNaDupla, situacaoEstudante: situacaoEstudante, podeIncluirNaDupla: podeIncluirNaDupla,
     faltasSeguidas: faltasSeguidas, emRiscoDeAbandono: emRiscoDeAbandono,
     pendenciasParaEncerrar: pendenciasParaEncerrar, guardaAte: guardaAte, indicadores: indicadores,
     riscosDoCaso: riscosDoCaso, situacaoRisco: situacaoRisco, riscosAbertos: riscosAbertos, notificacoesDoRisco: notificacoesDoRisco,

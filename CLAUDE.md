@@ -17,8 +17,8 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Preparar os testes (uma vez): `pip install playwright && python -m playwright install chromium`, `cd testes && npm install` e `cd banco && npm install`.
 - Antes de todo commit, rode os três e só siga com tudo verde:
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 454 de 454 (75 telas no axe-core).
-  - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 201 de 201.
+  - `python testes/testar_site.py` → hoje 483 de 483 (79 telas no axe-core).
+  - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 222 de 222.
   - No GitHub, os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
 
@@ -49,6 +49,8 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 
 - Evolução: rascunho → enviada → (devolvida ⇄ reenviada) → validada, com assinatura do estagiário e do supervisor do caso → bloqueada. Depois de validada, nada é editado nem apagado: correção só por adendo, com autor, data e motivo.
 - Nada é apagado em lugar nenhum: revogação vira novo registro e sessão é cancelada, não excluída.
+- Estudantes: direção e supervisão cadastram (`podeCadastrarEstudantes`); a direção coloca no grupo e encerra o estágio (`podeGerirEstudantes`); a supervisão inclui quem está sem grupo direto numa dupla do próprio grupo (`podeIncluirNaDupla`). Dupla, trio ou quarteto: até `regras.maxEstagiariosPorDupla` (4) estagiários ativos; o banco confere em `app.alocacao_tamanho`. Quem atribui o paciente à dupla é o supervisor.
+- A técnica cadastra quem não está na fila pela mesma triagem (`#/triagem/novo`): tudo é conferido antes de gravar, e a inscrição nasce com `origem: 'equipe'` (o formulário público grava `'formulario'`; o banco só aceita `'equipe'` da técnica).
 - O acesso nasce e morre com o vínculo. O estagiário só vê os casos da própria dupla ou trio, com alocação ativa. O supervisor vê só os casos dos seus grupos. O técnico vê todos, com auditoria. A direção vê só indicadores agregados, nunca prontuário. O paciente vê só o próprio prontuário, pelo pedido de cópia ou pelo link temporário.
 - Ficam fora do prontuário e da cópia do paciente: as orientações de supervisão e o material de avaliação psicológica.
 - Abandono: `faltasSeguidasLimite` faltas seguidas sem justificativa abrem o fluxo de contato. A vaga só é liberada com tentativa de contato registrada, e o motivo alimenta os indicadores.
