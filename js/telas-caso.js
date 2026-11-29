@@ -181,7 +181,7 @@ PEP.telas = PEP.telas || {};
     var bloqueado = itens.some(function (i) { return i.bloqueia && !i.ok; });
     if (!destinos.length) {
       return '<p class="vazio">Nenhuma outra dupla ou trio' + (u.perfil === 'tecnico' ? '' : ' do grupo') + ' com estagiário em vínculo ativo. ' +
-        'As duplas do novo semestre são formadas em <a href="#/alocacao">' + (u.perfil === 'tecnico' ? 'Alocação' : 'Duplas e trios') + '</a>.</p>';
+        'As duplas do novo semestre são formadas em <a href="#/alocacao">' + (u.perfil === 'tecnico' ? 'Alocação' : 'Duplas') + '</a>.</p>';
     }
     return '<details' + (R().semDuplaAtiva(caso) ? ' open' : '') + '><summary><strong>Passar o caso para outra dupla</strong></summary>' +
       '<form data-form="passar-caso" data-caso="' + caso.id + '" id="form-passagem" novalidate style="margin-top:.6rem">' +
@@ -371,9 +371,14 @@ PEP.telas = PEP.telas || {};
       var sessoes = PEP.db.sessoes.filter(function (s) {
         return s.casoId === caso.id && s.presenca === 'presente' && !PEP.db.evolucoes.some(function (e) { return e.sessaoId === s.id; });
       });
-      html += '<details class="cartao"><summary><strong>Nova evolução</strong></summary>' + lembrete +
+      // Vindo do atalho "Registrar evolução" (painel ou aba Sessões): a "Nova evolução" abre com a sessão escolhida
+      var doAtalho = PEP.telas._evolucaoDaSessao;
+      PEP.telas._evolucaoDaSessao = null;
+      if (doAtalho && !sessoes.some(function (s) { return s.id === doAtalho; })) doAtalho = null;
+      if (doAtalho) window.setTimeout(function () { var t = document.getElementById('nova-texto'); if (t) t.focus(); }, 0);
+      html += '<details class="cartao" id="nova-evolucao"' + (doAtalho ? ' open' : '') + '><summary><strong>Nova evolução</strong></summary>' + lembrete +
         '<div class="campo" style="margin-top:.6rem"><label for="nova-sessao">Sessão</label><select id="nova-sessao">' +
-        sessoes.map(function (s) { return '<option value="' + s.id + '">' + data(s.data) + ' às ' + esc(s.hora) + '</option>'; }).join('') +
+        sessoes.map(function (s) { return '<option value="' + s.id + '"' + (s.id === doAtalho ? ' selected' : '') + '>' + data(s.data) + ' às ' + esc(s.hora) + '</option>'; }).join('') +
         '<option value="">Sem sessão vinculada</option></select></div>' +
         '<div class="campo"><label for="nova-texto">Texto</label><span class="dica" id="nova-texto-dica">Modelo: tema trabalhado · intervenção · resposta do paciente · plano para a próxima sessão.</span>' +
         '<div class="linha" style="margin:.2rem 0 .4rem"><span class="suave pequeno">Inserir modelo:</span>' + PEP.lista('modelosEvolucao').map(function (m) {

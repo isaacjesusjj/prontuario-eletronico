@@ -46,10 +46,11 @@ PEP.ui = (function () {
   var MENUS = {
     estagiario: [['#/painel', 'Início', 'inicio'], ['#/casos', 'Casos', 'casos', ['#/caso/', '#/documento/']], ['#/agenda', 'Agenda', 'agenda'], ['#/busca', 'Buscar', 'buscar']],
     supervisor: [['#/painel', 'Início', 'inicio'], ['#/supervisao', 'Validação', 'validar'], ['#/casos', 'Casos', 'casos', ['#/caso/', '#/documento/', '#/imprimir/']],
-      ['#/agenda', 'Agenda', 'agenda'], ['#/alocacao', 'Duplas e trios', 'pessoas'], ['#/estudantes', 'Estudantes', 'estudantes'], ['#/indicadores', 'Indicadores', 'indicadores'], ['#/busca', 'Buscar', 'buscar']],
-    tecnico: [['#/painel', 'Início', 'inicio'], ['#/fila', 'Fila', 'fila', ['#/triagem/']], ['#/casos', 'Casos', 'casos', ['#/caso/', '#/documento/', '#/imprimir/', '#/paciente/']],
+      ['#/agenda', 'Agenda', 'agenda'], ['#/alocacao', 'Duplas', 'pessoas'], ['#/estudantes', 'Estudantes', 'estudantes'], ['#/indicadores', 'Indicadores', 'indicadores'], ['#/busca', 'Buscar', 'buscar']],
+    // Técnica: sem "Buscar" (o campo de busca fica no Início e em Casos; a tela de resultados deixa "Casos" marcado)
+    tecnico: [['#/painel', 'Início', 'inicio'], ['#/fila', 'Fila', 'fila', ['#/triagem/']], ['#/casos', 'Casos', 'casos', ['#/caso/', '#/documento/', '#/imprimir/', '#/paciente/', '#/busca']],
       ['#/agenda', 'Agenda', 'agenda'], ['#/alocacao', 'Alocação', 'pessoas'], ['#/solicitacoes', 'Pedidos', 'pedidos', ['#/pedidos-lgpd']],
-      ['#/indicadores', 'Indicadores', 'indicadores'], ['#/auditoria', 'Auditoria', 'auditoria'], ['#/busca', 'Buscar', 'buscar']],
+      ['#/indicadores', 'Indicadores', 'indicadores'], ['#/auditoria', 'Auditoria', 'auditoria']],
     paciente: [['#/painel', 'Início', 'inicio'], ['#/agenda', 'Sessões', 'agenda'], ['#/meu-prontuario', 'Prontuário', 'prontuario'],
       ['#/meu-plano', 'Meu plano', 'plano'], ['#/meus-dados', 'Meus dados', 'dados']],
     direcao: [['#/painel', 'Início', 'inicio'], ['#/indicadores', 'Indicadores', 'indicadores'], ['#/alocacao', 'Grupos', 'pessoas'], ['#/estudantes', 'Estudantes', 'estudantes']]
@@ -275,13 +276,17 @@ PEP.ui = (function () {
   }
 
   // Lista de pendências: [{ tipo: 'perigo'|'alerta'|'info', titulo (HTML já escapado), texto }]
+  // Atalho "Registrar evolução": abre a "Nova evolução" do caso já com a sessão escolhida (ação escrever-evolucao)
+  function botaoEscreverEvolucao(casoId, sessaoId) {
+    return '<button type="button" class="botao-texto" data-acao="escrever-evolucao" data-caso="' + esc(casoId) + '" data-sessao="' + esc(sessaoId) + '">Registrar evolução</button>';
+  }
   function listaPendencias(itens, titulo) {
     var html = '<section class="cartao" aria-labelledby="titulo-pendencias"><div class="cabecalho-cartao"><h2 id="titulo-pendencias">' + esc(titulo || 'Pendências') + '</h2>' +
       (itens.length ? '<span class="contador" aria-label="' + itens.length + ' pendência(s)">' + itens.length + '</span>' : '') + '</div>';
     if (!itens.length) return html + '<p class="vazio">Tudo em dia.</p></section>';
     return html + '<ul class="lista-itens">' + itens.map(function (i) {
       return '<li class="' + i.tipo + '"><span class="sinal" aria-hidden="true"></span><div class="resto">' + i.titulo +
-        (i.texto ? '<small>' + i.texto + '</small>' : '') + '</div></li>';
+        (i.texto ? '<small>' + i.texto + '</small>' : '') + (i.acao || '') + '</div></li>';
     }).join('') + '</ul></section>';
   }
 
@@ -358,7 +363,7 @@ PEP.ui = (function () {
     nomeUsuario: nomeUsuario, pacienteDoCaso: pacienteDoCaso, nomePacienteDoCaso: nomePacienteDoCaso, nomePaciente: nomePaciente, nomeInscricao: nomeInscricao, idade: idade,
     desenharTopo: desenharTopo, desenharMenu: desenharMenu, desenharRodape: desenharRodape, definirTitulo: definirTitulo, mostrarAbaAtual: mostrarAbaAtual,
     alternarConta: alternarConta, fecharConta: fecharConta, telaMais: telaMais, icone: icone, aneis: aneis,
-    etiquetaEvolucao: etiquetaEvolucao, etiquetaCaso: etiquetaCaso, numero: numero, numeros: numeros, listaPendencias: listaPendencias, semPermissao: semPermissao, proximoPasso: proximoPasso,
+    etiquetaEvolucao: etiquetaEvolucao, etiquetaCaso: etiquetaCaso, numero: numero, numeros: numeros, listaPendencias: listaPendencias, semPermissao: semPermissao, proximoPasso: proximoPasso, botaoEscreverEvolucao: botaoEscreverEvolucao,
     opcoes: opcoes, toast: toast
   };
 })();

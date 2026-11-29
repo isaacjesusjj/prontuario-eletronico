@@ -334,14 +334,14 @@ flowchart LR
     E -->|duas etapas obrigatória e não configurada| CM[Configurar duas etapas] --> TS
     E -->|senha provisória| TS[Criar senha] --> TM
     E -->|1º acesso| TM[Termo de sigilo / Termos de uso] --> P
-    E --> P{Painel por perfil}
-    E --> FI[Fila de espera pública] --> FO[Inscrição recebida]
+    E -->|Entrar: equipe e pacientes| P{Painel por perfil}
+    E -->|Quero atendimento| FI[Fila de espera pública: 2 etapas] --> FO[Inscrição recebida]
     E --> L[Sobre · Privacidade · Termos · Acessibilidade · Regras e leis]
     LK[Link de leitura #/acesso/token] --> CP[Cópia do prontuário]
 
     P -->|Estagiário| C[Meus casos] --> CA[Prontuário do caso]
     P -->|Supervisor| V[Validação] --> CA
-    P -->|Supervisor| D[Duplas e trios]
+    P -->|Supervisor| D[Duplas]
     P -->|Técnico| F[Fila] --> T[Triagem e cadastro] --> CA
     P -->|Técnico| AL[Alocação]
     P -->|Técnico| PE[Pedidos dos pacientes]
@@ -352,12 +352,13 @@ flowchart LR
     P -->|Direção| GE[Grupos de estágio]
     P -->|Direção| ES[Estudantes e contas: importar CSV, senha provisória, desativar]
     P -->|Paciente| MP[Meu prontuário]
-    P -->|Paciente| MD[Meus dados LGPD: quem acessou]
+    P -->|Paciente| MD[Meus dados: quem acessou]
     P -->|Paciente| PS[Meu plano de segurança]
     P --> AG[Agenda: dia · semana · mês · lista]
     P --> MC[Menu da conta: preferências, Minha conta, Sair]
     P --> MA[Mais: itens que não cabem na barra do celular]
-    P --> BU[Buscar paciente] --> CA
+    P --> BU[Buscar paciente: no menu ou, para a técnica, no Início e em Casos] --> CA
+    P -->|Estagiário: atalho Registrar evolução| R2
 
     CA --> R1[Resumo: cadastro, anamnese e consentimentos]
     CA --> R2[Evoluções]

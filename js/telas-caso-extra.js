@@ -61,6 +61,10 @@ PEP.telas = PEP.telas || {};
         (s.presenca === 'agendada' && s.data < hoje ? ' <span class="etiqueta alerta">presença pendente</span>' : '') +
         (enviados ? ' <span class="suave pequeno">· ' + enviados + ' lembrete(s)</span>' : '') + '</div>' +
         (s.avisoPaciente ? '<p class="sessao-nota suave pequeno">Falta avisada pelo paciente em ' + data(s.avisadoEm) + ': ' + esc(nomeMotivoFalta(s.motivoFalta)) + '</p>' : '');
+      // Presença registrada e ainda sem evolução: o atalho abre a "Nova evolução" com esta sessão escolhida
+      if (s.presenca === 'presente' && R().podeEscreverEvolucao(u, caso) && !PEP.db.evolucoes.some(function (e) { return e.sessaoId === s.id; })) {
+        html += '<div class="sessao-acoes">' + PEP.ui.botaoEscreverEvolucao(caso.id, s.id) + '</div>';
+      }
       if (pode && s.presenca === 'agendada') {
         // Presença e falta só a partir do dia da sessão; antes dele, só a falta justificada (aviso antecipado).
         // As três opções ficam juntas num controle só (um grupo), em vez de botões soltos.

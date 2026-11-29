@@ -529,7 +529,7 @@ def supervisora(nav, base):
     s.clicar('[data-acao="encerrar-caso"]')
     conferir("Encerramento", "encaminhamento com destino encerra o caso e mostra para onde o paciente foi",
              s.js("PEP.util.porId(PEP.db.casos,'c02').status") == "encerrado" and "Encaminhado para: CAPS (adulto)" in s.p.locator("#app").inner_text())
-    for rota, nome in [("#/painel", "Painel"), ("#/alocacao", "Duplas e trios"), ("#/indicadores", "Indicadores")]:
+    for rota, nome in [("#/painel", "Painel"), ("#/alocacao", "Duplas"), ("#/indicadores", "Indicadores")]:
         s.ir(rota)
         s.axe(nome)
     s.fechar()
@@ -877,7 +877,7 @@ def navegacao_e_identidade(nav, base):
     conferir("Celular", "quem tem mais de 5 itens vê 4 na barra e o \"Mais\" com o resto",
              visiveis.count() == 5 and visiveis.nth(4).get_attribute("href") == "#/mais")
     s.ir("#/mais")
-    conferir("Celular", "\"Mais\" lista Duplas e trios, Indicadores e Buscar, além da conta e das páginas informativas",
+    conferir("Celular", "\"Mais\" lista Duplas, Indicadores e Buscar, além da conta e das páginas informativas",
              all(s.p.locator(f'#app .lista-mais a[href="{r}"]').count() == 1 for r in ["#/alocacao", "#/indicadores", "#/busca", "#/conta", "#/sobre", "#/regras"])
              and s.p.locator('#menu a[aria-current="page"]:visible').get_attribute("href") == "#/mais")
     s.axe("Celular · Mais")
@@ -912,7 +912,7 @@ def navegacao_e_identidade(nav, base):
     conferir("Acessibilidade", "com login, \"Pular para o conteúdo\" leva o foco ao conteúdo e a pessoa continua na mesma tela",
              s.js("location.hash") == "#/caso/c01/evolucoes" and s.js("document.activeElement.id") == "app" and "não encontrada" not in s.h1(), s.js("location.hash") + " · " + s.h1())
     s.ir("#/painel")
-    # supervisão: 8 itens (Início, Validação, Casos, Agenda, Duplas e trios, Estudantes, Indicadores, Buscar)
+    # supervisão: 8 itens (Início, Validação, Casos, Agenda, Duplas, Estudantes, Indicadores, Buscar)
     conferir("Computador", "a navegação vira uma coluna à esquerda com os 8 itens, sem o \"Mais\"",
              s.p.locator("#menu a:visible").count() == 8 and not s.p.is_visible('#menu a[href="#/mais"]')
              and s.p.locator("#menu").evaluate("m => getComputedStyle(m).position") == "sticky")
@@ -2233,6 +2233,83 @@ def telas_no_celular(nav, base):
     s.fechar()
 
 
+def entrada_e_atalhos(nav, base):
+    # Bloco 7 da auditoria: entrada com dois caminhos, menu da técnica mais curto e o atalho "Registrar evolução"
+    s = Sessao(nav, base, "Entrada e atalhos", viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    s.abrir("#/entrar")
+    contas = s.p.locator("details.contas-demo-detalhes")
+    conferir("Entrada", "a entrada separa \"Entrar\" (equipe e pacientes) de \"Quero atendimento\", e no celular os dois aparecem na primeira tela",
+             s.p.locator("#titulo-entrar").count() == 1 and s.p.locator("#titulo-atendimento").inner_text() == "Quero atendimento"
+             and s.js("document.getElementById('titulo-atendimento').getBoundingClientRect().bottom < innerHeight")
+             and s.p.locator('.caminho-atendimento a[href="#/inscricao"]').count() == 1)
+    conferir("Entrada", "as contas de demonstração ficam recolhidas (abrem ao tocar)",
+             contas.count() == 1 and not contas.evaluate("d => d.open") and not s.p.is_visible('[data-acao="preencher-login"]'))
+    s.axe("Celular · Entrada")
+    s.clicar('[data-acao="preencher-login"][data-login="bia.estagiaria"]')   # abre o "Contas de demonstração", como a pessoa faria
+    conferir("Entrada", "tocar numa conta de demonstração preenche o login e leva o foco ao \"Entrar\"",
+             s.p.input_value("#lg-usuario") == "bia.estagiaria" and s.js("document.activeElement.id") == "lg-entrar")
+    s.p.click("#lg-entrar")
+    s.p.wait_for_function("() => location.hash !== '#/entrar'", timeout=15000)
+    if s.js("location.hash") == "#/termo":
+        s.p.check("#tm-ok")
+        s.clicar('[data-acao="aceitar-termo"]')
+
+    # Atalho: sessão de hoje → presença → "Registrar evolução" abre a Nova evolução com a sessão escolhida
+    s.ir("#/painel")
+    hoje = s.js("PEP.util.hoje()")
+    sessao = s.js(f"(PEP.db.sessoes.find(x => x.casoId === 'c01' && x.data === '{hoje}' && x.presenca === 'agendada') || {{}}).id")
+    presenca = s.p.locator('#app a.botao-texto', has_text="Registrar presença")
+    conferir("Atalhos", "no painel, a sessão de hoje tem o atalho \"Registrar presença\" (abre a aba Sessões do caso)",
+             bool(sessao) and presenca.count() >= 1 and presenca.first.get_attribute("href") == "#/caso/c01/sessoes", str(sessao))
+    presenca.first.click()
+    s.p.wait_for_timeout(150)
+    s.clicar(f'[data-acao="registrar-presenca"][data-id="{sessao}"][data-valor="presente"]')
+    conferir("Atalhos", "com a presença registrada, a sessão ganha o atalho \"Registrar evolução\" na aba Sessões",
+             s.p.locator(f'#sessao-{sessao} [data-acao="escrever-evolucao"]').count() == 1)
+    s.ir("#/painel")
+    pend = s.p.locator(".lista-itens li", has_text="falta a evolução")
+    conferir("Atalhos", "no painel, a sessão sem evolução vira pendência com o atalho \"Registrar evolução\"",
+             pend.count() == 1 and pend.locator('[data-acao="escrever-evolucao"]').count() == 1)
+    s.axe("Celular · Painel com atalhos")
+    pend.locator('[data-acao="escrever-evolucao"]').click()
+    s.p.wait_for_timeout(200)
+    conferir("Atalhos", "o atalho abre a aba Evoluções com a \"Nova evolução\" aberta, a sessão escolhida e o foco no texto",
+             s.js("location.hash") == "#/caso/c01/evolucoes" and s.js("document.getElementById('nova-evolucao').open")
+             and s.p.input_value("#nova-sessao") == sessao and s.js("document.activeElement.id") == "nova-texto")
+    s.p.fill("#nova-texto", "Tema: ansiedade antes das provas. Intervenção: respiração diafragmática. Plano: retomar na próxima sessão.")
+    s.clicar('[data-acao="nova-evolucao"][data-modo="rascunho"]')
+    conferir("Atalhos", "a evolução salva pelo atalho fica ligada à sessão (e a pendência some do painel)",
+             s.js(f"PEP.db.evolucoes.some(e => e.sessaoId === '{sessao}')"))
+    s.ir("#/painel")
+    conferir("Atalhos", "depois de escrever, o painel não pede mais a evolução daquela sessão", s.p.locator(".lista-itens li", has_text="falta a evolução").count() == 0)
+    # Quem não escreve evolução não usa o atalho, nem pelo console
+    s.sair()
+    s.entrar("helena.supervisora")
+    ev0 = s.js("PEP.db.evolucoes.length")
+    s.js("(() => { const b = document.createElement('button'); b.dataset.caso = 'c01'; b.dataset.sessao = 'x'; PEP.acoes['escrever-evolucao'](b); })()")
+    s.p.wait_for_timeout(150)
+    conferir("Atalhos", "a supervisora não usa o atalho de escrever evolução (nem pelo console)", "Sem permissão" in s.toast() and s.js("location.hash") != "#/caso/c01/evolucoes")
+    s.sair()
+
+    # Menus: a técnica sem "Buscar" (a busca fica no Início e em Casos); supervisão com "Duplas"
+    s.entrar("ana.tecnica")
+    s.ir("#/mais")
+    conferir("Menus", "menu da técnica mais curto: sem \"Buscar\" (o campo de busca fica no Início e em Casos)",
+             s.p.locator('#menu a[href="#/busca"], #app .lista-mais a[href="#/busca"]').count() == 0
+             and s.p.locator("#app .lista-mais a").count() >= 4)
+    s.ir("#/painel")
+    conferir("Menus", "a técnica busca pelo campo do Início", s.p.locator("#busca-rapida").count() == 1)
+    s.ir("#/busca")
+    conferir("Menus", "na tela de resultados da busca, \"Casos\" fica marcado no menu da técnica",
+             s.p.locator('#menu a[aria-current="page"]:visible').get_attribute("href") == "#/casos")
+    s.sair()
+    s.entrar("helena.supervisora")
+    s.ir("#/mais")
+    conferir("Menus", "a supervisão vê \"Duplas\" (antes \"Duplas e trios\")", s.p.locator('#app .lista-mais a[href="#/alocacao"]').inner_text().strip().startswith("Duplas")
+             and "Duplas e trios" not in s.p.locator("#app").inner_text())
+    s.fechar()
+
+
 def protecao_de_dados(nav, base):
     # Bloco 4 da auditoria: nada se perde calado (duas abas, cópia que não abre, triagem interrompida)
     GRAVAR = "(id) => { PEP.db.lembretes.push({ id: id, casoId: 'c01' }); return PEP.estado.salvar(); }"
@@ -2784,7 +2861,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

@@ -358,7 +358,7 @@ PEP.telas = PEP.telas || {};
     if (!PEP.regras.podeCadastrarEstudantes(u)) return PEP.ui.semPermissao();
     var imp = PEP.telas._importacao, ehDirecao = PEP.regras.podeGerirEstudantes(u);
     var html = '<h1>' + (ehDirecao ? 'Estudantes e contas' : 'Estudantes') + '</h1><p class="suave">Contas de estudantes de Psicologia. Importe a lista da universidade (CSV) ou cadastre um por um; cada estudante recebe uma senha provisória e troca no primeiro acesso.' +
-      (ehDirecao ? '' : ' Depois, inclua cada um numa dupla, trio ou quarteto em <a href="#/alocacao">Duplas e trios</a>.') + '</p>';
+      (ehDirecao ? '' : ' Depois, inclua cada um numa dupla, trio ou quarteto em <a href="#/alocacao">Duplas</a>.') + '</p>';
 
     if (imp && imp.resultado) {
       html += '<div class="cartao destaque-sucesso" role="status"><h2>' + imp.resultado.length + ' conta(s) criada(s)</h2>' +
@@ -386,7 +386,7 @@ PEP.telas = PEP.telas || {};
     }
     html += '</div>';
 
-    // Supervisão: a lista dos estudantes cadastrados (a situação de cada um fica em "Duplas e trios")
+    // Supervisão: a lista dos estudantes cadastrados (a situação de cada um fica em "Duplas")
     if (!ehDirecao) {
       var lista = PEP.db.usuarios.filter(function (x) { return x.perfil === 'estagiario'; });
       return html + '<div class="cartao"><h2>Estudantes cadastrados (' + lista.length + ')</h2><ul class="lista-busca">' + lista.map(function (x) {

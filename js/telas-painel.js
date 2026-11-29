@@ -24,14 +24,17 @@ PEP.telas = PEP.telas || {};
     return PEP.db.sessoes.filter(function (s) { return ids.indexOf(s.casoId) !== -1 && s.presenca === 'agendada' && s.data < hoje; });
   }
 
-  // Próximas sessões: uma linha por sessão (data, hora e sala; paciente quando é a equipe)
-  function listaSessoes(sessoes, mostrarPaciente) {
+  // Próximas sessões: uma linha por sessão (data, hora e sala; paciente quando é a equipe).
+  // u (opcional): quem registra a presença ganha, na sessão de hoje, o atalho para a aba Sessões do caso.
+  function listaSessoes(sessoes, mostrarPaciente, u) {
+    var hoje = PEP.util.hoje();
     var html = '<section class="cartao" aria-labelledby="titulo-sessoes"><div class="cabecalho-cartao"><h2 id="titulo-sessoes">Próximas sessões</h2><a href="#/agenda">Agenda</a></div>';
     if (!sessoes.length) return html + '<p class="vazio">Nenhuma sessão agendada.</p></section>';
     return html + '<ul class="lista-itens">' + sessoes.slice(0, 5).map(function (s) {
       var caso = PEP.util.porId(PEP.db.casos, s.casoId);
       return '<li><div class="resto"><strong>' + PEP.util.diaRelativo(s.data) + ', ' + esc(s.hora) + (s.sala ? ' · ' + esc(s.sala) : '') + '</strong>' +
-        (mostrarPaciente ? '<small><a href="#/caso/' + caso.id + '/sessoes">' + esc(PEP.ui.nomePacienteDoCaso(caso)) + '</a></small>' : '') + '</div>' +
+        (mostrarPaciente ? '<small><a href="#/caso/' + caso.id + '/sessoes">' + esc(PEP.ui.nomePacienteDoCaso(caso)) + '</a></small>' : '') +
+        (u && s.data === hoje && PEP.regras.podeRegistrarPresenca(u, caso) ? '<a class="botao-texto" href="#/caso/' + caso.id + '/sessoes">Registrar presença</a>' : '') + '</div>' +
         (s.confirmada ? '<span class="etiqueta validada">Confirmada</span>' : '<span class="etiqueta rascunho">A confirmar</span>') + '</li>';
     }).join('') + '</ul></section>';
   }
@@ -39,7 +42,7 @@ PEP.telas = PEP.telas || {};
   // ---------- Pendências ----------
   // Tudo o que pede ação vira um item de uma lista só (antes eram vários avisos empilhados no topo).
   // Cada item: { tipo: 'perigo' | 'alerta' | 'info', titulo (HTML), texto (HTML) }
-  function item(tipo, titulo, texto) { return { tipo: tipo, titulo: titulo, texto: texto || '' }; }
+  function item(tipo, titulo, texto, acao) { return { tipo: tipo, titulo: titulo, texto: texto || '', acao: acao || '' }; }
   function linkCaso(c, aba, sufixo) {
     return '<a href="#/caso/' + c.id + (aba ? '/' + aba : '') + '">' + esc(PEP.ui.nomePacienteDoCaso(c)) + (sufixo || '') + '</a>';
   }
@@ -73,7 +76,8 @@ PEP.telas = PEP.telas || {};
     }).join(', ') + '. Faça a passagem para outra dupla (resumo do caso e quadro "Passagem do caso") para o atendimento continuar.</div>';
   };
 
-  function pendenciasDosCasos(casos) {
+  // u (opcional): quem pode escrever a evolução ganha o atalho "Registrar evolução" na evolução atrasada
+  function pendenciasDosCasos(casos, u) {
     var l = [];
     casos.filter(PEP.regras.emRiscoDeAbandono).forEach(function (c) {
       l.push(item('perigo', linkCaso(c, 'sessoes'), 'Risco de abandono: ' + PEP.regras.faltasSeguidas(c) + ' faltas seguidas. Registre a tentativa de contato antes de liberar a vaga.'));
@@ -87,7 +91,8 @@ PEP.telas = PEP.telas || {};
     });
     casos.forEach(function (c) {
       PEP.regras.sessoesSemEvolucao(c).forEach(function (s) {
-        l.push(item('alerta', linkCaso(c, 'evolucoes'), 'Evolução atrasada: sessão de ' + data(s.data) + ', mais de ' + PEP.regra('prazoEvolucaoHoras') + ' h sem registro.'));
+        l.push(item('alerta', linkCaso(c, 'evolucoes'), 'Evolução atrasada: sessão de ' + data(s.data) + ', mais de ' + PEP.regra('prazoEvolucaoHoras') + ' h sem registro.',
+          u && PEP.regras.podeEscreverEvolucao(u, c) ? PEP.ui.botaoEscreverEvolucao(c.id, s.id) : ''));
       });
     });
     presencasPendentes(casos).forEach(function (s) {
@@ -106,9 +111,22 @@ PEP.telas = PEP.telas || {};
     var sessoes = proximasSessoes(ativos);
     var caso = function (e) { return PEP.util.porId(PEP.db.casos, e.casoId); };
 
+    // Sessão com presença e ainda sem evolução (dentro do prazo): o atalho abre a "Nova evolução" com a sessão escolhida.
+    // As que passaram do prazo já aparecem como "Evolução atrasada", com o mesmo atalho.
+    var aEscrever = [];
+    ativos.forEach(function (c) {
+      if (!PEP.regras.podeEscreverEvolucao(u, c)) return;
+      var atrasadas = PEP.regras.sessoesSemEvolucao(c).map(function (s) { return s.id; });
+      PEP.db.sessoes.filter(function (s) {
+        return s.casoId === c.id && s.presenca === 'presente' && atrasadas.indexOf(s.id) === -1 && !PEP.db.evolucoes.some(function (e) { return e.sessaoId === s.id; });
+      }).forEach(function (s) {
+        aEscrever.push(item('info', linkCaso(c, 'evolucoes'), 'Sessão de ' + (s.data === PEP.util.hoje() ? 'hoje' : data(s.data)) + ', ' + esc(s.hora) + ': falta a evolução.', PEP.ui.botaoEscreverEvolucao(c.id, s.id)));
+      });
+    });
     var pend = pendenciasRisco(ativos, false)
       .concat(devolvidas.map(function (e) { return item('alerta', linkCaso(caso(e), 'evolucoes'), 'Evolução de ' + data(e.data) + ' devolvida. Supervisão: ' + esc(e.comentarioSupervisor)); }))
-      .concat(pendenciasDosCasos(ativos))
+      .concat(pendenciasDosCasos(ativos, u))
+      .concat(aEscrever)
       .concat(rascunhos.map(function (e) { return item('info', linkCaso(caso(e), 'evolucoes'), 'Rascunho de evolução de ' + data(e.data) + '.'); }));
 
     var html = '<h1>Olá, ' + esc(u.nome) + '</h1><p class="subtitulo">' + esc(PEP.regras.descricaoUsuario(u)) + '</p>';
@@ -116,7 +134,7 @@ PEP.telas = PEP.telas || {};
       html += '<div class="aviso info">Você não tem vínculo de estágio ativo neste semestre, por isso não vê casos. O acesso aos prontuários nasce e termina com o vínculo.</div>';
     }
     return html + PEP.ui.numeros([[ativos.length, 'casos ativos'], [devolvidas.length + rascunhos.length, 'evoluções a terminar'], [sessoes.length, 'próximas sessões']]) +
-      '<div class="grade-2">' + PEP.ui.listaPendencias(pend) + listaSessoes(sessoes, true) + '</div>';
+      '<div class="grade-2">' + PEP.ui.listaPendencias(pend) + listaSessoes(sessoes, true, u) + '</div>';
   }
 
   function painelSupervisor(u) {

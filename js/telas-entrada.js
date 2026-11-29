@@ -52,10 +52,13 @@ PEP.telas = PEP.telas || {};
         '<strong>' + esc(PEP.ui.nomeUsuario(u.id)) + '</strong><span class="perfil-tipo">' + esc(PEP.regras.nomePerfil(u.perfil)) + '</span></button>';
     }).join('');
 
+    // Dois caminhos separados (Bloco 7): "Entrar" (quem já tem conta: equipe e pacientes em atendimento)
+    // e "Quero atendimento" (quem procura a clínica). As contas de demonstração ficam recolhidas.
     return faixaEntrada() + '<div class="entrada">' +
       (motivo ? '<div class="aviso alerta" role="status">Sua sessão foi encerrada por ' + (motivo === 'inatividade' ? PEP.regra('inatividadeMinutos') + ' minutos sem uso' : 'tempo máximo de uso') + '. Entre de novo para continuar.</div>' : '') +
-      '<form class="cartao" data-form="login" novalidate aria-labelledby="titulo-entrar">' +
+      '<div class="cartao"><form data-form="login" novalidate aria-labelledby="titulo-entrar">' +
       '<h2 id="titulo-entrar">Entrar</h2>' +
+      '<p class="suave pequeno" style="margin-top:-.3rem">Equipe da clínica e pacientes em atendimento.</p>' +
       '<div class="aviso perigo" id="login-erro" role="alert" hidden></div>' +
       '<div class="campo"><label for="lg-usuario">Usuário ou e-mail</label>' +
       '<input id="lg-usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>' +
@@ -64,12 +67,12 @@ PEP.telas = PEP.telas || {};
       '<button type="button" class="botao secundario pequeno" data-acao="mostrar-senha" data-alvo="lg-senha" aria-pressed="false">Mostrar</button></div>' +
       '<a class="link-senha" href="#/esqueci-senha">Esqueci minha senha</a></div>' +
       '<button class="botao largo" type="submit" id="lg-entrar">Entrar</button></form>' +
-      '<h2>Contas de demonstração</h2>' +
+      '<details class="ver-completa contas-demo-detalhes"><summary>Contas de demonstração</summary>' +
       '<p class="suave pequeno" style="margin:0">Contas fictícias: toque numa conta e depois em <strong>Entrar</strong>. Senha de todas: <strong>' + esc(meta.senhaDemonstracao || '') + '</strong>.</p>' +
-      '<div class="contas-demo">' + contas + '</div>' +
-      // Minimalismo (29/11): o resto da entrada em linhas discretas, sem um cartão para cada coisa
-      '<div class="entrada-fila"><span><strong>Quer atendimento?</strong> <span class="suave">Leva 2 minutos.</span></span>' +
-      '<a class="botao secundario" href="#/inscricao">Entrar na fila de espera</a></div>' +
+      '<div class="contas-demo">' + contas + '</div></details></div>' +
+      '<section class="cartao caminho-atendimento" aria-labelledby="titulo-atendimento"><h2 id="titulo-atendimento">Quero atendimento</h2>' +
+      '<p>Atendimento psicológico com estudantes de Psicologia, sob supervisão. Para começar, entre na fila de espera: leva 2 minutos.</p>' +
+      '<a class="botao secundario largo" href="#/inscricao">Entrar na fila de espera</a></section>' +
       '<section class="equipe-projeto" aria-labelledby="titulo-equipe"><h2 id="titulo-equipe" class="sr-only">Quem fez o Vinculum</h2>' +
       '<p class="suave pequeno">Feito por</p><ul>' + PEP.telas.GRUPO.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
       '<p class="suave pequeno">PIC · Análise e Desenvolvimento de Sistemas · FCMSCSP, 2026 · <a href="#/sobre">Sobre o projeto</a></p></section>' +

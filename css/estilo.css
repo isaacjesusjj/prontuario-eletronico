@@ -465,9 +465,10 @@ details.ver-completa > summary { font-weight: 600; color: var(--verde-escuro); p
 .faixa-entrada .logo-inst { height: 32px; }
 .faixa-entrada + .entrada > :first-child { position: relative; margin-top: -2.4rem; }
 .link-senha { display: inline-flex; align-items: center; min-height: 32px; font-size: .9rem; font-weight: 600; margin-top: .2rem; }
-/* Entrada (minimalismo): fila de espera numa linha, quem fez numa linha discreta, restaurar como link */
-.entrada-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem;
-  padding: 1rem 0; margin: .4rem 0; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
+/* Entrada (Bloco 7): dois caminhos separados, "Entrar" (com as contas de demonstração recolhidas embaixo)
+   e "Quero atendimento"; quem fez numa linha discreta; restaurar como link */
+.contas-demo-detalhes { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--borda); }
+.caminho-atendimento p { margin: 0 0 .8rem; }
 .equipe-projeto { text-align: center; margin: 1.2rem 0 .4rem; }
 .equipe-projeto p { margin: 0; }
 .equipe-projeto ul { list-style: none; margin: .15rem 0 .25rem; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .9rem; }

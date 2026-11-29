@@ -475,6 +475,16 @@ window.PEP = PEP;
       concluir('Adendo registrado. O texto original continua intacto.', 'Registrou adendo em evolução validada', c.id);
     },
 
+    // Atalho "Registrar evolução" (painel e aba Sessões): abre a aba Evoluções do caso com a "Nova evolução"
+    // aberta e a sessão escolhida. Só navega: quem grava é a "nova-evolucao", com as regras de sempre.
+    'escrever-evolucao': function (b) {
+      var u = usuario(), c = caso(b.getAttribute('data-caso'));
+      if (!c || !R().podeEscreverEvolucao(u, c)) return negar();
+      PEP.telas._evolucaoDaSessao = b.getAttribute('data-sessao') || null;
+      var destino = '#/caso/' + c.id + '/evolucoes';
+      if (window.location.hash === destino) PEP.app.renderizar(); else window.location.hash = destino;
+    },
+
     // ----- Sessões, faltas, lembretes e abandono -----
     'registrar-presenca': function (b) {
       var u = usuario(), s = repo().porId('sessoes', b.getAttribute('data-id')), c = caso(s && s.casoId);
