@@ -66,7 +66,7 @@ Senha de todas: **`demonstracao2026`** (no JSON só existe o hash). Na tela de l
 
 Também existem `caio.estagiario`, `lia.estagiaria`, `fabio.estagiario`, `gabi.estagiaria`, `hugo.estagiario` (sem grupo) e `iara.estagiaria` (vínculo do semestre passado, encerrado: entra, mas não vê casos).
 
-**Datas da demonstração:** os dados foram escritos como se hoje fosse 06/11/2026 (`_meta.dataBase`). O site desloca todas as datas para que esse dia vire o dia de hoje; assim, no dia da apresentação, a sessão "de hoje" e as próximas sessões continuam corretas.
+**Datas da demonstração:** os dados foram escritos como se hoje fosse 06/11/2026 (`_meta.dataBase`). O site desloca todas as datas para que esse dia vire o dia de hoje; assim, no dia da apresentação, a sessão "de hoje" e as próximas sessões continuam corretas. A migração para o banco (`banco/migrar_json.py`) desloca do mesmo jeito.
 
 O roteiro da apresentação está em [`docs/roteiro-apresentacao.md`](docs/roteiro-apresentacao.md). O resumo das melhorias de novembro, com o que validar e com quem, está em [`docs/relatorio-final.md`](docs/relatorio-final.md).
 
@@ -143,7 +143,7 @@ Mudanças feitas pelo grupo ao validar os requisitos da Etapa 1. **Devem ser con
 
 ## Registro de correções do protótipo (novembro de 2026)
 
-Falhas encontradas na revisão do protótipo e corrigidas. Os commits do branch `andamento-06-11` detalham cada uma.
+Falhas encontradas na revisão do protótipo e corrigidas. Os commits do branch `andamento-06-11` detalham as nove primeiras; a última (datas na migração do banco) é de 29/11/2026.
 
 | O que estava | O que ficou | Por quê |
 |---|---|---|
@@ -156,6 +156,7 @@ Falhas encontradas na revisão do protótipo e corrigidas. Os commits do branch 
 | A tela de login prometia senha provisória, mas não havia como gerar | Direção e técnica geram senha provisória e cuidam das contas | Promessa da tela sem função por trás |
 | No alto contraste, o aviso flutuante ("toast") ficava com letra branca em fundo branco | Fundo preto, letra branca e borda amarela | Justamente quem precisa do contraste não lia as confirmações |
 | Técnica abria qualquer prontuário sem registro do porquê | Motivo registrado antes de abrir o conteúdo clínico de caso que não é dela | Princípio da necessidade (LGPD, art. 6º, III) e prestação de contas ao paciente |
+| O teste do banco falhava desde 18/11/2026 sem ninguém mexer no banco: a migração copiava as datas do JSON sem deslocar, e a sessão `s32` ("futura", de 18/11) virou passado, então o paciente já não podia avisar a falta. No GitHub, o Actions ficou vermelho e o teste do site nem rodava | O `migrar_json.py` anda as datas pela mesma regra do site (`js/dados.js`): a diferença entre hoje (fuso de São Paulo) e `_meta.dataBase`, menos a data de nascimento. Resultado conferido igual ao do site; o teste passa também simulando outras datas (virada do ano às 22h30, 29/02/2028) | A demonstração do banco não pode "envelhecer": site e banco mostram o mesmo dia |
 
 ## Redesenho Vinculum (novembro de 2026)
 
@@ -251,7 +252,7 @@ Testes novos (etapa `aplicativo_e_movimento`, 28 verificações): manifesto e í
 | Dados | JSON com uma coleção por tabela, sem dados repetidos; listas e regras em `_config` | A migração vira "uma coleção = uma tabela"; regra muda sem mexer no código |
 | Senha | NIST SP 800-63B-4: 15 caracteres, sem regra de composição, lista de senhas comuns; PBKDF2 600 mil | Recomendação atual; regras de símbolo geram senhas piores |
 | CPF repetido no formulário público | Mesma mensagem para todos; duplicidade só para a equipe | Avisar "CPF já cadastrado" revelaria quem é paciente da clínica |
-| Datas da demonstração | Relativas a `_meta.dataBase` | A demonstração não "envelhece" até o dia da apresentação |
+| Datas da demonstração | Relativas a `_meta.dataBase`, no site e na migração para o banco (o `dados-demo.sql` sai com as datas do dia em que é gerado) | A demonstração não "envelhece" até o dia da apresentação |
 | Fontes | Servidas pelo próprio site | Nenhum dado de navegação vai para terceiros |
 | Aplicativo (PWA) | Manifesto + service worker próprios, sem biblioteca; rede primeiro, cópia só para quando a internet cai; só arquivos do próprio site; registrado só no endereço publicado (https) | Instala e abre sem internet sem mudar a tecnologia (HTML, CSS e JS puros); dado de paciente nunca fica na cópia; os testes locais não são afetados |
 | Animações | Curtas (até meio segundo), só depois de ação da pessoa, desligáveis no menu da conta e pelo aparelho | Ajudam a perceber a mudança sem atrapalhar quem está escrevendo; acessibilidade (WCAG 2.3.3) |

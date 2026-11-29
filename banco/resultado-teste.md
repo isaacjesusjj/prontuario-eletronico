@@ -1,13 +1,13 @@
 # Resultado do teste do banco
 
-Gerado por `banco/testar_banco.mjs` em 2026-11-14 18:08 (UTC), num PostgreSQL 18.6 (PGlite).
+Gerado por `banco/testar_banco.mjs` em 2026-11-29 17:50 (UTC), num PostgreSQL 18.6 (PGlite).
 
 **201 de 201 verificações passaram.**
 
 | | Verificação | Detalhe |
 |---|---|---|
 | ✓ | schema.sql roda sem erro | 36 tabelas |
-| ✓ | migração JSON → banco: mesmas quantidades em todas as tabelas | 268 registros em 26 tabelas (1505 ms) |
+| ✓ | migração JSON → banco: mesmas quantidades em todas as tabelas | 268 registros em 26 tabelas (1919 ms) |
 | ✓ | CPF com dígito verificador errado é recusado | recusado: new row for relation "pacientes" violates check constraint "pacientes_cpf_check" |
 | ✓ | CPF repetido é recusado | recusado: duplicate key value violates unique constraint "pacientes_cpf_unico" |
 | ✓ | telefone inválido é recusado | recusado: value for domain app.telefone violates check constraint "telefone_check" |
@@ -205,7 +205,7 @@ Gerado por `banco/testar_banco.mjs` em 2026-11-14 18:08 (UTC), num PostgreSQL 18
 | ✓ | a inscrição gerou evento de auditoria e a cadeia continua íntegra |  |
 | ✓ | indicadores do banco = indicadores da tela | atendidos 6, retorno 83%, em risco 1, ativos 4, na fila 6, motivos {"Horário incompatível":1} |
 | ✓ | caso com 2 faltas seguidas aparece em risco de abandono (c02) |  |
-| ✓ | atendimentos por mês do banco = contagem direta das sessões (6 meses, presença e os dois tipos de falta) | 2026-06: 0/0/0 · 2026-07: 0/0/0 · 2026-08: 4/0/2 · 2026-09: 14/1/0 · 2026-10: 9/1/2 · 2026-11: 1/3/0 |
+| ✓ | atendimentos por mês do banco = contagem direta das sessões (6 meses, presença e os dois tipos de falta) | 2026-06: 0/0/0 · 2026-07: 0/0/0 · 2026-08: 0/0/0 · 2026-09: 7/1/2 · 2026-10: 13/0/0 · 2026-11: 8/2/2 |
 | ✓ | indicadores trazem os motivos das faltas avisadas pelo paciente | {"transporte":1,"trabalho-estudo":1} |
 
 Tamanho do banco de demonstração: 10.3 MB (inclui o catálogo do PostgreSQL). Maiores tabelas: usuarios 96 KB, assinaturas 96 KB, casos 64 KB, alocacoes 64 KB, auditoria_2026 64 KB.

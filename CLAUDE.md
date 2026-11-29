@@ -21,6 +21,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
   - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 201 de 201.
   - No GitHub, os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
+- O `banco/migrar_json.py` anda as datas como o site (`_meta.dataBase` vira hoje, no fuso de São Paulo), então o `banco/dados-demo.sql` muda todo dia. Commite-o só quando o JSON ou a migração mudar.
 
 ## Arquitetura em poucas linhas
 
