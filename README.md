@@ -116,7 +116,7 @@ PostgreSQL no Supabase (região São Paulo). Projeção (conta em `banco/projeca
 
 | O quê | Como rodar | Resultado |
 |---|---|---|
-| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 508 de 508 |
+| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 514 de 514 |
 | Banco: schema, migração, imutabilidade, RLS por perfil, regras contra o uso direto da API, MFA, auditoria | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | [`banco/resultado-teste.md`](banco/resultado-teste.md) — 222 de 222 |
 | JSON antes de migrar | `python ferramentas/validar_json.py` | 0 problemas |
 
@@ -240,6 +240,14 @@ Ferramentas reaproveitadas de outro projeto do Isaac (um app de equipe para loja
 Ficaram de fora, de propósito, ferramentas do outro app que não combinam com prontuário: **desfazer** (no prontuário nada é apagado; correção é por adendo), **registro de erros dos aparelhos** (precisaria de tabela nova no banco: fica como próximo passo), **foto nas tarefas, relatório de uso, aniversários e resumo da semana** (são da rotina de loja), **abertura animada com a marca** (atrasaria a entrada) e **bloquear o zoom no aplicativo instalado** (impediria ampliar o texto, WCAG 1.4.4).
 
 Testes novos (etapa `aplicativo_e_movimento`, 28 verificações): manifesto e ícones, abrir sem internet pela cópia guardada (e só com arquivos do próprio site), aviso de conexão, botão de instalar, animação só depois de ação da pessoa, "Reduzir movimento" (no menu e no aparelho), caixa de texto que cresce e cor da barra. O axe-core passou a conferir a tela depois que as animações terminam, como a pessoa lê.
+
+## Melhorias da auditoria (a partir de 29/11/2026, em blocos)
+
+A auditoria de 29/11 deu 79/100 e separou as melhorias em 11 blocos pequenos, cada um com commit, testes e publicação próprios. Meta do celular: telas de uso diário em até 2,5 alturas de tela (etapa de teste `telas_no_celular`).
+
+| Bloco | O que estava | O que ficou | Por quê |
+|---|---|---|---|
+| 1. Sessões no celular | A aba Sessões tinha 6,3 alturas de tela: tabela de cinco colunas que, no celular, virava blocos com rótulos empilhados, e até quatro botões por sessão (e um "Ações" vazio nas passadas) | **2,2 alturas de tela.** "Próximas sessões" (de hoje em diante e as passadas sem presença) com uma linha por sessão; "Histórico (n sessões)" recolhido. Presente, Falta e Falta justificada num controle só (grupo), e só a partir do dia da sessão: antes dele, só a falta justificada (a regra do sistema). Lembrete virou link de texto. Nas outras tabelas, no celular, rótulo e valor na mesma linha, célula vazia escondida e papéis de tabela para o leitor de tela | Corrige a regressão da rodada anterior; a aba é usada todo dia pelo estagiário |
 
 ## Minimalismo, rodapé, boas-vindas e segurança (29/11/2026, branch `minimalismo-e-seguranca`)
 

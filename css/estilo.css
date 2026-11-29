@@ -761,9 +761,35 @@ html.contraste .aviso-conexao { background: #000; color: #ffeb3b; border-bottom:
   table.empilhavel tr:last-child { border-bottom: 0; }
   table.empilhavel td, table.empilhavel tbody th { border: 0; padding: .12rem 0; }
   table.empilhavel tbody th { font-size: 1rem; }
-  table.empilhavel td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: .76rem; font-weight: 600; color: var(--texto-suave); }
+  /* Rótulo à esquerda e valor à direita, na mesma linha (antes o rótulo ficava em cima: o dobro da altura) */
+  table.empilhavel td[data-rotulo] { position: relative; padding-left: calc(36% + .6rem); min-height: 1.5em; }
+  table.empilhavel td[data-rotulo]::before { content: attr(data-rotulo); position: absolute; left: 0; top: .2rem; width: 36%;
+    font-size: .76rem; font-weight: 600; color: var(--texto-suave); line-height: 1.35; overflow-wrap: anywhere; }
+  table.empilhavel td[data-rotulo=""] { padding-left: 0; }
   table.empilhavel td[data-rotulo=""]::before { content: none; }
+  table.empilhavel td:empty { display: none; }   /* célula vazia não vira uma linha só com o rótulo */
 }
+
+/* ---------- Sessões do caso: uma linha por sessão e as ações embaixo ---------- */
+.lista-sessoes { list-style: none; margin: 0; padding: 0; }
+.sessao-item { padding: .7rem 0; border-top: 1px solid var(--borda); }
+.sessao-item:first-child { border-top: 0; }
+.sessao-linha { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .55rem; }
+.sessao-nota { margin: .2rem 0 0; }
+.sessao-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-top: .5rem; }
+.historico-sessoes { margin-top: .6rem; border-top: 1px solid var(--borda); padding-top: .4rem; }
+.historico-sessoes > summary { font-weight: 600; color: var(--verde-escuro); padding: .65rem 0; }   /* continua com o triângulo: mostra que abre */
+/* Controle segmentado: as opções de presença coladas, como um botão só dividido em partes */
+.segmentado { display: inline-flex; flex-wrap: wrap; }
+.segmentado .botao { border-radius: 0; margin: 0 0 0 -1px; }
+.segmentado .botao:first-child { border-radius: var(--raio-pequeno) 0 0 var(--raio-pequeno); margin-left: 0; }
+.segmentado .botao:last-child { border-radius: 0 var(--raio-pequeno) var(--raio-pequeno) 0; }
+.segmentado .botao:only-child { border-radius: var(--raio-pequeno); }
+/* Ação secundária em forma de texto (ex.: lembrete): ocupa menos que um botão e continua com alvo de toque */
+.botao-texto { background: none; border: 0; padding: 0 .2rem; min-height: 36px; font: inherit; font-size: .88rem; font-weight: 600;
+  color: var(--verde); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.botao-texto:hover { color: var(--verde-escuro); }
+html.contraste .botao-texto { color: #ffeb3b; }
 
 /* ---------- Contra "clickjacking" (js/seguranca.js): dentro da moldura de outro site, só o aviso aparece ---------- */
 html.emoldurado body > *:not(.aviso-moldura) { display: none !important; }

@@ -111,10 +111,18 @@ PEP.aplicativo = (function () {
       if (!cab.length) continue;
       var nomes = Array.prototype.map.call(cab, function (th) { return th.textContent.trim(); });
       Array.prototype.forEach.call(tab.querySelectorAll('tbody tr'), function (tr) {
+        tr.setAttribute('role', 'row');
         Array.prototype.forEach.call(tr.children, function (celula, i) {
+          celula.setAttribute('role', celula.tagName === 'TH' ? 'rowheader' : 'cell');
           if (celula.tagName === 'TD' && nomes[i] !== undefined) celula.setAttribute('data-rotulo', nomes[i]);
         });
       });
+      // Papéis de tabela explícitos: no celular o CSS muda o "display" das células, e sem eles alguns
+      // leitores de tela deixam de reconhecer a tabela (navegar por linha e coluna)
+      tab.setAttribute('role', 'table');
+      Array.prototype.forEach.call(tab.querySelectorAll('thead, tbody'), function (g) { g.setAttribute('role', 'rowgroup'); });
+      Array.prototype.forEach.call(tab.querySelectorAll('thead tr'), function (tr) { tr.setAttribute('role', 'row'); });
+      Array.prototype.forEach.call(cab, function (th) { th.setAttribute('role', 'columnheader'); });
       tab.classList.add('empilhavel');
     }
   }

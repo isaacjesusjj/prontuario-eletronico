@@ -317,8 +317,13 @@ def estagiaria(nav, base):
     s.ir("#/caso/c01/sessoes")
     s.clicar('[data-acao="registrar-presenca"][data-id="s30"][data-valor="presente"]')
     conferir("Sessões", "presença registrada na sessão de hoje", s.js("PEP.util.porId(PEP.db.sessoes,'s30').presenca") == "presente")
-    s.clicar('[data-acao="registrar-presenca"][data-id="s31"][data-valor="presente"]')
-    conferir("Sessões", "presença em sessão futura é recusada", "a partir do dia da sessão" in s.toast())
+    # Sessão futura: a tela só oferece a falta justificada (aviso antecipado); "Presente" nem aparece,
+    # e chamar a ação direto (pelo console) continua recusado
+    conferir("Sessões", "sessão futura oferece só a falta justificada (presença e falta só a partir do dia da sessão)",
+             s.p.locator('[data-acao="registrar-presenca"][data-id="s31"]').count() == 1
+             and s.p.locator('[data-acao="registrar-presenca"][data-id="s31"][data-valor="falta-justificada"]').count() == 1)
+    r = s.js(BURLA_JS, ["registrar-presenca", {"id": "s31", "valor": "presente"}, {}])
+    conferir("Sessões", "presença em sessão futura é recusada", "a partir do dia da sessão" in r and s.js("PEP.util.porId(PEP.db.sessoes,'s31').presenca") == "agendada", r)
     s31 = s.js("PEP.util.porId(PEP.db.sessoes,'s31')")
     s.p.fill("#ag-data", s31["data"])
     s.p.fill("#ag-hora", s31["hora"])
@@ -2058,6 +2063,33 @@ def regras_nas_acoes(nav, base):
     s.fechar()
 
 
+def telas_no_celular(nav, base):
+    # Metas da auditoria de 29/11: as telas de uso diário cabem em até 2,5 alturas de celular
+    # (antes: Sessões 6,3; Evoluções 5,4; Resumo 4,9). Celular de 390 x 844.
+    ALTURA = "() => +(document.documentElement.scrollHeight / innerHeight).toFixed(1)"
+    s = Sessao(nav, base, "Celular (metas)", viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    s.entrar("bia.estagiaria")
+
+    # ---------- Bloco 1: aba Sessões ----------
+    s.ir("#/caso/c01/sessoes")
+    altura = s.js(ALTURA)
+    conferir("Celular (metas)", "aba Sessões cabe em até 2,5 telas no celular (antes 6,3)", altura <= 2.5, f"{altura} telas")
+    historico = s.p.locator("details.historico-sessoes")
+    conferir("Celular (metas)", "Sessões: as próximas ficam à vista e o histórico já registrado fica recolhido, com a contagem",
+             s.p.locator(".lista-sessoes").first.locator(".sessao-item").count() >= 1 and historico.count() == 1
+             and not historico.evaluate("d => d.open") and "Histórico (" in historico.locator("summary").inner_text())
+    conferir("Celular (metas)", "Sessões: as opções de presença ficam juntas num controle só (grupo com nome para o leitor de tela)",
+             s.p.locator('.segmentado[role="group"][aria-label^="Registrar presença"]').count() >= 1)
+    s.axe("Celular · Sessões do caso")
+
+    # ---------- Tabelas que viram lista no celular ----------
+    s.ir("#/caso/c01/resumo")
+    celula = s.p.locator("table.empilhavel td[data-rotulo]").first
+    conferir("Celular (metas)", "tabela no celular: rótulo e valor na mesma linha, e a tabela continua tabela para o leitor de tela (role)",
+             celula.evaluate("td => parseFloat(getComputedStyle(td).paddingLeft) > 60 && td.getAttribute('role') === 'cell' && td.closest('table').getAttribute('role') === 'table'"))
+    s.fechar()
+
+
 def seguranca_e_criptografia(nav, base):
     # Revisão de segurança de 29/11: dados do navegador cifrados (AES-GCM), proteção contra moldura
     # (clickjacking) e varredura de XSS em todas as telas, com dados maliciosos em todos os campos de texto
@@ -2525,7 +2557,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

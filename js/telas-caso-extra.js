@@ -50,26 +50,43 @@ PEP.telas = PEP.telas || {};
         }).join('') + '</tbody></table></div></div>';
     }
 
-    html += '<div class="cartao"><h2>Sessões</h2><div class="tabela-rolagem"><table><thead><tr><th scope="col">Data</th><th scope="col">Hora</th><th scope="col">Sala</th><th scope="col">Presença</th><th scope="col">Ações</th></tr></thead><tbody>' +
-      sessoes.map(function (s) {
-        var acoes = '';
-        if (pode && s.presenca === 'agendada') {
-          acoes = ['presente', 'falta', 'falta-justificada'].map(function (v) {
+    // Uma linha por sessão (quando · sala · situação) e, embaixo, as ações. Antes era uma tabela de cinco
+    // colunas com até quatro botões por linha: no celular passava de seis telas de rolagem.
+    function linhaSessao(s) {
+      var enviados = PEP.db.lembretes.filter(function (l) { return l.sessaoId === s.id; }).length;
+      var quando = PEP.util.diaRelativo(s.data);
+      var html = '<li class="sessao-item" id="sessao-' + s.id + '"><div class="sessao-linha"><strong>' + quando + ' · ' + esc(s.hora) + '</strong> ' +
+        '<span class="suave">' + esc(s.sala || 'sem sala') + '</span> <span class="etiqueta ' + CLASSE_PRESENCA[s.presenca] + '">' + nomePresenca(s.presenca) + '</span>' +
+        (s.presenca === 'agendada' && s.confirmada ? ' <span class="suave pequeno">confirmada pelo paciente</span>' : '') +
+        (s.presenca === 'agendada' && s.data < hoje ? ' <span class="etiqueta alerta">presença pendente</span>' : '') +
+        (enviados ? ' <span class="suave pequeno">· ' + enviados + ' lembrete(s)</span>' : '') + '</div>' +
+        (s.avisoPaciente ? '<p class="sessao-nota suave pequeno">Falta avisada pelo paciente em ' + data(s.avisadoEm) + ': ' + esc(nomeMotivoFalta(s.motivoFalta)) + '</p>' : '');
+      if (pode && s.presenca === 'agendada') {
+        // Presença e falta só a partir do dia da sessão; antes dele, só a falta justificada (aviso antecipado).
+        // As três opções ficam juntas num controle só (um grupo), em vez de botões soltos.
+        var opcoes = s.data <= hoje ? ['presente', 'falta', 'falta-justificada'] : ['falta-justificada'];
+        html += '<div class="sessao-acoes"><div class="segmentado" role="group" aria-label="Registrar presença da sessão de ' + data(s.data) + '">' +
+          opcoes.map(function (v) {
             return '<button class="botao secundario pequeno" data-acao="registrar-presenca" data-id="' + s.id + '" data-valor="' + v + '">' + nomePresenca(v) + '</button>';
-          }).join(' ');
-          if (s.data >= hoje) {
-            acoes += canaisLembrete.map(function (canal) {
-              return ' <button class="botao secundario pequeno" data-acao="lembrete" data-canal="' + canal + '" data-id="' + s.id + '">Lembrete ' + nomeCanal[canal] + '</button>';
-            }).join('');
-          }
+          }).join('') + '</div>';
+        if (s.data >= hoje) {
+          html += canaisLembrete.map(function (canal) {
+            return '<button class="botao-texto" data-acao="lembrete" data-canal="' + canal + '" data-id="' + s.id + '">Lembrete por ' + nomeCanal[canal] + '</button>';
+          }).join('');
         }
-        var enviados = PEP.db.lembretes.filter(function (l) { return l.sessaoId === s.id; }).length;
-        return '<tr><td>' + data(s.data) + '</td><td>' + esc(s.hora) + '</td><td>' + esc(s.sala || 'sem sala') + '</td><td><span class="etiqueta ' + CLASSE_PRESENCA[s.presenca] + '">' + nomePresenca(s.presenca) + '</span>' +
-          (s.presenca === 'agendada' && s.confirmada ? ' <span class="suave pequeno">confirmada pelo paciente</span>' : '') +
-          (s.avisoPaciente ? ' <span class="suave pequeno">avisada pelo paciente em ' + data(s.avisadoEm) + ': ' + esc(nomeMotivoFalta(s.motivoFalta)) + '</span>' : '') +
-          (s.presenca === 'agendada' && s.data < hoje ? ' <span class="etiqueta alerta">presença pendente</span>' : '') +
-          (enviados ? ' <span class="suave pequeno">· ' + enviados + ' lembrete(s)</span>' : '') + '</td><td><div class="linha">' + acoes + '</div></td></tr>';
-      }).join('') + '</tbody></table></div>';
+        html += '</div>';
+      }
+      return html + '</li>';
+    }
+    // Próximas: de hoje em diante e as passadas ainda sem presença registrada (são o trabalho a fazer).
+    // Histórico: as passadas já registradas, recolhidas.
+    var proximas = sessoes.filter(function (s) { return s.data >= hoje || s.presenca === 'agendada'; })
+      .sort(function (a, b) { return (a.data + a.hora).localeCompare(b.data + b.hora); });
+    var historico = sessoes.filter(function (s) { return proximas.indexOf(s) === -1; });
+    html += '<div class="cartao"><h2>Próximas sessões</h2>' +
+      (proximas.length ? '<ul class="lista-sessoes">' + proximas.map(linhaSessao).join('') + '</ul>' : '<p class="vazio">Nenhuma sessão agendada.</p>') +
+      (historico.length ? '<details class="historico-sessoes"><summary>Histórico (' + historico.length + (historico.length === 1 ? ' sessão' : ' sessões') + ')</summary>' +
+        '<ul class="lista-sessoes">' + historico.map(linhaSessao).join('') + '</ul></details>' : '');
 
     if (!canaisLembrete.length && caso.status === 'ativo') html += '<p class="suave pequeno">Lembretes desligados: o paciente não autorizou lembretes ou escolheu não recebê-los.</p>';
     if (pode) {

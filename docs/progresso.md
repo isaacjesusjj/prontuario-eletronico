@@ -1,5 +1,7 @@
 # Progresso do trabalho
 
+**Melhorias da auditoria (79/100), em 11 blocos:** Bloco 1 (Sessões no celular, de 6,3 para 2,2 alturas de tela) publicado. Próximos: 2) abas do caso e Evoluções; 3) Resumo e cabeçalho do caso; 4) proteção contra perda de dados; 5) triagem em etapas; 6) textos do paciente e mensagens; 7) entrada e navegação; 8) telas de gestão; 9) desempenho (decisão do grupo sobre juntar os scripts); 10) material da banca; 11) Supabase de teste (precisa da conta do grupo). Site: 514 de 514.
+
 **29/11/2026, minimalismo, rodapé, boas-vindas e segurança (branch `minimalismo-e-seguranca`):** rodapé enxuto e sempre no fim da tela, design mais limpo (cartões, avisos, entrada, tabelas no celular), animação ao abrir o site e ao entrar, teste de segurança (XSS em 26 telas: nada vazou) e criptografia AES-GCM do que fica no navegador, mais proteção contra moldura. Site: 508 de 508; banco: 222 de 222. Sugestão que ficou para o grupo decidir: recolher "Consentimentos" e "Passagem do caso" no Resumo do caso (a tela ainda é longa no celular).
 
 **29/11/2026, jeito de app e animações por navegação:** análise com o Lighthouse, JSON baixado junto com os scripts, "Carregando" com os anéis, animação conforme o tipo de navegação, atalhos e capturas no manifesto, selo no ícone, toque sem atraso e sem "puxar para recarregar" no aplicativo instalado; estudo das notificações no celular em `docs/notificacoes.md`. Site: 495 de 495; banco: 222 de 222.
