@@ -1,8 +1,8 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 29/11/2026 20:07, no Chrome (Playwright), com axe-core 4.14.0.
 
-**495 de 495 verificações passaram.** Acessibilidade: 79 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**508 de 508 verificações passaram.** Acessibilidade: 79 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
@@ -64,11 +64,13 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | Banco (simulado) | 13 | 0 |
 | Aplicativo | 12 | 0 |
 | Sem internet | 4 | 0 |
-| Movimento | 14 | 0 |
+| Movimento | 17 | 0 |
 | Cadastro fora da fila | 8 | 0 |
 | Estudantes | 4 | 0 |
 | Duplas | 10 | 0 |
 | Jeito de app | 9 | 0 |
+| Criptografia | 7 | 0 |
+| Segurança | 3 | 0 |
 | Console | 1 | 0 |
 
 ## Todas as verificações
@@ -152,7 +154,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 2 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:44279/4ab2d11c-6d38-4690-945b-a56ad53c |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:39955/a6a8ddd7-0f16-41a8-9b8a-4d8b9aaf |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -413,7 +415,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 15:50. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 17:05. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -490,10 +492,10 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T18:51:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T20:06:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx273w02sqfx |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx29s5zkn2aa |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -508,7 +510,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | ✓ | Aplicativo | a conexão voltou: a faixa some e um aviso rápido confirma |  |
 | ✓ | Aplicativo | sem oferta do navegador, o menu não mostra "Instalar o Vinculum" |  |
 | ✓ | Aplicativo | com a oferta do navegador, "Instalar o Vinculum" aparece no menu da conta e abre o pedido de instalação; depois o botão sai |  |
-| ✓ | Sem internet | a cópia guardada tem a página, o CSS, os scripts e o JSON de demonstração | 38 arquivos |
+| ✓ | Sem internet | a cópia guardada tem a página, o CSS, os scripts e o JSON de demonstração | 39 arquivos |
 | ✓ | Sem internet | a cópia guardada só tem arquivos do próprio site (nada de outro endereço) |  |
 | ✓ | Sem internet | sem internet, o site abre pela cópia guardada (tela de entrada) |  |
 | ✓ | Sem internet | sem internet, dá para entrar e usar o protótipo (adaptador local) |  |
@@ -524,6 +526,7 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | ✓ | Movimento | a preferência fica guardada: depois de recarregar, trocar de tela não anima |  |
 | ✓ | Movimento | desligar "Reduzir movimento" traz as animações de volta |  |
 | ✓ | Movimento | ao chegar nos indicadores, as colunas do gráfico crescem a partir do eixo |  |
+| ✓ | Movimento | com "reduzir movimento" ligado no aparelho, entrar (login) não anima |  |
 | ✓ | Movimento | com "reduzir movimento" ligado no aparelho, trocar de tela não anima |  |
 | ✓ | Movimento | com "reduzir movimento" ligado no aparelho, o menu mostra "Reduzir movimento: ligado" |  |
 | ✓ | Movimento | tentar religar avisa que é a configuração do aparelho (e as animações continuam desligadas) |  |
@@ -537,13 +540,13 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | ✓ | Acessibilidade | Sugestões do grupo · Técnica · Cadastrar paciente fora da fila: sem violações WCAG A/AA |  |
 | ✓ | Cadastro fora da fila | sem explicar o aviso de privacidade, nada é gravado (nem aparece na fila) |  |
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx274aws8w3j"} |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx29smrxchte"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
 | ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx274de78t7r', 'usu-mx274dh04lv4'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx29sp7he8ru', 'usu-mx29sp9wsu3m'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -559,8 +562,10 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | ✓ | Estudantes | estagiária não cria conta de estudante (nem pelo console) |  |
 | ✓ | Jeito de app | enquanto os dados chegam, aparece "Carregando o Vinculum" com os anéis (antes a tela ficava em branco) |  |
 | ✓ | Jeito de app | quando a tela chega, o "Carregando" some |  |
+| ✓ | Movimento | ao abrir o site, os anéis do Vinculum giram e se encaixam e o cartão da entrada sobe |  |
 | ✓ | Jeito de app | o JSON é baixado uma vez só ao abrir o site (o download começa junto com os scripts) | 1 |
 | ✓ | Jeito de app | botões e links sem o atraso do toque duplo (touch-action: manipulation) |  |
+| ✓ | Movimento | ao entrar (login), as boas-vindas: o topo e a barra chegam, os anéis giram e os números do painel dão um pulinho | ['', 'aneis-do-topo', 'menu', 'numero', 'topo'] |
 | ✓ | Movimento | outra aba do mesmo caso: o cabeçalho e as abas ficam parados, só o conteúdo e a aba escolhida animam | ['descricao-aba', 'cartao', 'ativa'] |
 | ✓ | Movimento | outro paciente: a tela entra inteira (o cabeçalho do caso também) |  |
 | ✓ | Movimento | semana seguinte na agenda: o conteúdo vem da direita; a anterior, da esquerda (o título e os botões ficam parados) | ['translateX(24px)'] / ['translateX(-24px)'] |
@@ -569,4 +574,14 @@ Gerado por `testes/testar_site.py` em 29/11/2026 18:52, no Chrome (Playwright), 
 | ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
 | ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
 | ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
+| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"Y+HIsCg6qghfkzt5","dado |
+| ✓ | Criptografia | a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave) | {'extraivel': False, 'alg': 'AES-GCM', 'bits': 256} recusado |
+| ✓ | Criptografia | o que foi gravado volta igual depois de recarregar (decifra certo) |  |
+| ✓ | Criptografia | cada gravação usa um vetor de inicialização (IV) novo |  |
+| ✓ | Criptografia | cópia antiga em texto aberto é aproveitada e regravada cifrada |  |
+| ✓ | Criptografia | anexo guardado cifrado no navegador e devolvido igual (mesmo hash SHA-256) | {'cofre': 1, 'aberto': False} True |
+| ✓ | Criptografia | cópia adulterada fora do site não decifra: o site recomeça com os dados de demonstração |  |
+| ✓ | Segurança | dentro de uma moldura (iframe), o site esconde tudo e só oferece abrir direto (contra clickjacking) |  |
+| ✓ | Segurança | nenhum texto malicioso vira HTML em 26 telas de 4 perfis (todo texto é escapado) |  |
+| ✓ | Segurança | o texto malicioso aparece como texto comum na tela (escapado, não apagado) |  |
 | ✓ | Console | nenhum erro de JavaScript no console em todas as telas |  |

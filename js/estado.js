@@ -103,32 +103,44 @@ PEP.estado = (function () {
     return d && d._meta ? d._meta.versao : '';
   }
 
-  // Usa a cópia guardada no navegador se for da mesma versão do JSON
+  // Usa a cópia guardada no navegador se for da mesma versão do JSON.
+  // A cópia fica cifrada (js/cofre.js): abrir é assíncrono, por isso devolve uma promessa.
+  // Uma cópia antiga em texto aberto (de antes da criptografia) ainda é lida uma vez e regravada cifrada.
   function carregar() {
     // Com o banco ligado, os dados chegam depois do login (só o que o usuário pode ver)
-    if (PEP.repo.adaptador().remoto) { PEP.db = PEP.repo.adaptador().estruturaVazia(); return; }
+    if (PEP.repo.adaptador().remoto) { PEP.db = PEP.repo.adaptador().estruturaVazia(); return Promise.resolve(); }
     var salvo = ler('localStorage', CHAVE_DADOS);
-    if (salvo) {
-      try {
-        var dados = JSON.parse(salvo);
-        if (dados && dados._meta && dados._meta.versao === versaoDoJson()) { PEP.db = dados; return; }
-      } catch (e) { /* dados corrompidos: recomeça */ }
-    }
-    PEP.db = PEP.criarDadosIniciais();
-    salvar();
+    var cifrada = PEP.cofre.ehCifrado(salvo);
+    var abrir = !salvo ? Promise.resolve(null) : (cifrada ? PEP.cofre.decifrarTexto(salvo) : Promise.resolve(salvo));
+    return abrir.then(function (texto) { return texto ? JSON.parse(texto) : null; }, function () { return null; })   // não decifra: recomeça
+      .then(function (dados) {
+        if (dados && dados._meta && dados._meta.versao === versaoDoJson()) {
+          PEP.db = dados;
+          if (!cifrada) salvar();   // cópia antiga em texto aberto: regrava cifrada
+          return;
+        }
+        PEP.db = PEP.criarDadosIniciais();
+        salvar();
+      }, function () { PEP.db = PEP.criarDadosIniciais(); salvar(); });
   }
 
-  var avisouEspaco = false;
-  function salvar() {
-    try { window.localStorage.setItem(CHAVE_DADOS, JSON.stringify(PEP.db)); avisouEspaco = false; }
-    catch (e) {
-      memoria.dados = JSON.stringify(PEP.db);
-      // Espaço do navegador cheio ou bloqueado: avisa, para ninguém achar que o registro ficou guardado
-      if (!avisouEspaco && PEP.ui) {
-        avisouEspaco = true;
-        PEP.ui.toast('Atenção: o navegador não deixou guardar os dados (espaço cheio ou bloqueado). O que for feito agora se perde ao recarregar.');
-      }
+  // Gravação cifrada. A foto dos dados é tirada na hora (JSON.stringify) e as gravações entram numa fila:
+  // a mais nova nunca é sobrescrita por uma mais antiga que terminou de cifrar depois.
+  var avisouEspaco = false, filaDeGravacao = Promise.resolve();
+  function avisarQueNaoGuardou() {
+    if (!avisouEspaco && PEP.ui) {
+      avisouEspaco = true;
+      PEP.ui.toast('Atenção: o navegador não deixou guardar os dados (espaço cheio, bloqueado ou sem criptografia). O que for feito agora se perde ao recarregar.');
     }
+  }
+  function salvar() {
+    var texto = JSON.stringify(PEP.db);
+    memoria.dados = texto;   // reserva em memória (só nesta página)
+    if (!PEP.cofre.disponivel()) { avisarQueNaoGuardou(); return Promise.resolve(); }   // nunca grava em texto aberto
+    filaDeGravacao = filaDeGravacao.then(function () { return PEP.cofre.cifrarTexto(texto); })
+      .then(function (cifrado) { window.localStorage.setItem(CHAVE_DADOS, cifrado); avisouEspaco = false; })
+      .catch(function () { avisarQueNaoGuardou(); });
+    return filaDeGravacao;
   }
 
   function restaurar() {

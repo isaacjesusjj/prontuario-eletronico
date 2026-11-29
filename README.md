@@ -84,10 +84,11 @@ js/config-banco.js          ÚNICO lugar para trocar o JSON pelo banco
 js/repositorio.js           camada de dados: toda gravação passa por aqui
 js/adaptador-supabase.js    adaptador do PostgreSQL/Supabase (desligado até a migração)
 js/dados.js                 lê o JSON, configuração e datas relativas
-js/seguranca.js             SHA-256, hash de senha (PBKDF2), política de senha, tokens, código da verificação em duas etapas
+js/seguranca.js             SHA-256, hash de senha (PBKDF2), política de senha, tokens, código da verificação em duas etapas, proteção contra moldura
+js/cofre.js                 criptografia do que fica no navegador (AES-GCM 256, chave não exportável)
 js/estado.js                sessão, login (com duas etapas), bloqueio progressivo e auditoria encadeada
 js/validadores.js           CPF, telefone, e-mail, datas, arquivos, máscaras e erros acessíveis
-js/arquivos.js              upload real (IndexedDB hoje; Supabase Storage com o banco)
+js/arquivos.js              upload real (IndexedDB cifrado hoje; Supabase Storage com o banco)
 js/permissoes.js            regras de acesso e de negócio (iguais às políticas RLS do banco)
 js/ui.js, acessibilidade.js topo e menu da conta, navegação (barra embaixo ou coluna), rodapé, A−/A+, contraste, VLibras
 js/privacidade.js           modo discreto e "Cobrir tela"
@@ -115,7 +116,7 @@ PostgreSQL no Supabase (região São Paulo). Projeção (conta em `banco/projeca
 
 | O quê | Como rodar | Resultado |
 |---|---|---|
-| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 495 de 495 |
+| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 508 de 508 |
 | Banco: schema, migração, imutabilidade, RLS por perfil, regras contra o uso direto da API, MFA, auditoria | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | [`banco/resultado-teste.md`](banco/resultado-teste.md) — 222 de 222 |
 | JSON antes de migrar | `python ferramentas/validar_json.py` | 0 problemas |
 
@@ -240,6 +241,22 @@ Ficaram de fora, de propósito, ferramentas do outro app que não combinam com p
 
 Testes novos (etapa `aplicativo_e_movimento`, 28 verificações): manifesto e ícones, abrir sem internet pela cópia guardada (e só com arquivos do próprio site), aviso de conexão, botão de instalar, animação só depois de ação da pessoa, "Reduzir movimento" (no menu e no aparelho), caixa de texto que cresce e cor da barra. O axe-core passou a conferir a tela depois que as animações terminam, como a pessoa lê.
 
+## Minimalismo, rodapé, boas-vindas e segurança (29/11/2026, branch `minimalismo-e-seguranca`)
+
+Pedido do grupo: design mais limpo (principalmente no celular), rodapé no lugar, animação ao entrar e ao abrir o site, e um teste de segurança com criptografia onde faltasse. Ficou o que o grupo já tinha decidido: os nomes do grupo na entrada e no rodapé, o logotipo da Faculdade e a frase que explica cada aba do caso.
+
+| O que estava | O que ficou | Por quê |
+|---|---|---|
+| Rodapé grande, repetindo textos, e no meio da tela quando a página era curta (faixa vazia embaixo) | Rodapé enxuto (quem fez, os links e o encarregado) e sempre no fim da tela: o corpo da página virou uma coluna em que o conteúdo empurra o rodapé | "O rodapé fica saindo do lugar" |
+| Cartões com contorno, avisos em caixas coloridas inteiras | Cartões sem contorno, com sombra leve e mais respiro; avisos com fundo suave e uma faixa de cor à esquerda; títulos de seção um pouco menores; textos de apoio mais discretos | Menos "caixas dentro de caixas": o olho vai para o conteúdo (no alto contraste, os contornos voltam) |
+| Entrada com um cartão para cada coisa e os nomes do grupo duas vezes | Fila de espera numa linha; "Feito por" numa linha discreta; "Restaurar dados" como link pequeno | A entrada ficou 15% menor no celular |
+| Tabelas espremidas no celular (texto quebrando palavra por palavra) | No celular, cada linha vira um bloco, com o nome da coluna em cima de cada dado; no computador nada muda | Consentimentos, auditoria e pedidos legíveis no celular |
+| Sem animação ao entrar | Ao abrir o site, os anéis do Vinculum giram e se encaixam e a entrada sobe; ao entrar (login), as boas-vindas: o topo e a barra chegam, os anéis giram, os blocos do painel sobem e os números dão um pulinho | Pedido do grupo; respeita "reduzir movimento" |
+| Cópia de trabalho com os prontuários e anexos **em texto aberto** no navegador | **Criptografia AES-GCM de 256 bits** (`js/cofre.js`): chave criada por navegador, não exportável; IV novo a cada gravação; cópia adulterada não decifra; cópia antiga é regravada cifrada | Teste de segurança: era o ponto sem criptografia |
+| O site abria dentro de outro (iframe) | Dentro de uma moldura, esconde tudo e só oferece abrir direto | Contra clickjacking (o GitHub Pages não deixa mandar o cabeçalho que proíbe) |
+
+**Teste de segurança (29/11):** texto malicioso em todos os campos de texto, em 26 telas de 4 perfis: nenhum virou HTML (todo texto já passava por `PEP.util.esc`, e a CSP bloqueia script embutido). A CSP já tinha `object-src 'none'`, `base-uri 'self'` e `form-action 'self'`; senhas com PBKDF2 (600 mil iterações), auditoria encadeada por hash, verificação em duas etapas e sessão só na aba continuam. O que faltava era a criptografia do que fica guardado no navegador e a proteção contra moldura: as duas entraram. Limite honesto: a criptografia protege o dado guardado, não a tela aberta (quem está logado vê o que o perfil pode ver). Testes novos: etapa `seguranca_e_criptografia` (10 verificações) e as animações de entrada na etapa `jeito_de_app`.
+
 ## Jeito de app e animações por navegação (29/11/2026)
 
 Análise do aplicativo com o Lighthouse (telas públicas, celular): acessibilidade 100, boas práticas 100, SEO 63 de propósito (o site pede para não ser indexado: prontuário não pode aparecer em buscador) e desempenho 80. O que mais pesava era a ordem de carregamento: o JSON só começava a baixar depois de todos os scripts, e até lá a tela ficava em branco.
@@ -290,6 +307,8 @@ Testes novos: etapa `sugestoes_do_grupo` no teste do site (29 verificações, co
 | Paciente fora da fila | A técnica cadastra pela mesma triagem; a inscrição guarda a origem (`formulario` ou `equipe`) | Mesmas regras, consentimentos e auditoria da triagem; a origem mostra quanto da procura vem por fora da fila |
 | Aplicativo (PWA) | Manifesto + service worker próprios, sem biblioteca; rede primeiro, cópia só para quando a internet cai; só arquivos do próprio site; registrado só no endereço publicado (https) | Instala e abre sem internet sem mudar a tecnologia (HTML, CSS e JS puros); dado de paciente nunca fica na cópia; os testes locais não são afetados |
 | Animações | Curtas (até meio segundo), só depois de ação da pessoa, desligáveis no menu da conta e pelo aparelho | Ajudam a perceber a mudança sem atrapalhar quem está escrevendo; acessibilidade (WCAG 2.3.3) |
+| Criptografia no navegador | AES-GCM 256 (Web Crypto), chave não exportável por navegador, IV novo a cada gravação; nunca grava em texto aberto (sem criptografia disponível, fica só na memória e avisa) | Prontuário guardado no aparelho não pode ser lido fora do site; sem biblioteca de terceiros |
+| Minimalismo | Cartões sem contorno, avisos com faixa de cor, tabelas que viram lista no celular, rodapé enxuto e sempre no fim; sem tirar informação obrigatória | Pedido do grupo: design mais limpo, principalmente no celular |
 | Selo no ícone | Só o número de pendências, só para a equipe | Ícone fica à vista na tela do celular: nada que identifique paciente |
 | Notificações | Estudadas, não implementadas: Web Push com texto sempre genérico, opt-in, inscrição apagada ao sair | Precisam de servidor; tela de bloqueio é pública (detalhes em `docs/notificacoes.md`) |
 | Exclusões | Nada é apagado; correção por adendo, revogação por novo registro, sessão cancelada | Imutabilidade do prontuário e trilha completa |

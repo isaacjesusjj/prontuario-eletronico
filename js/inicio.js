@@ -213,8 +213,8 @@ PEP.app = (function () {
 
 // Inicialização: primeiro lê o JSON de dados, depois desenha a tela
 PEP.carregarDadosJson()
+  .then(function () { return PEP.estado.carregar(); })   // a cópia guardada é cifrada: abrir é assíncrono
   .then(function () {
-    PEP.estado.carregar();
     // Banco ligado e sessão aberta: busca de novo os dados que o usuário pode ver
     var ad = PEP.repo.adaptador();
     return ad.remoto && ad.temSessao() ? ad.carregar() : null;

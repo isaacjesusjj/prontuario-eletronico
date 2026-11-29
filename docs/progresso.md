@@ -1,5 +1,7 @@
 # Progresso do trabalho
 
+**29/11/2026, minimalismo, rodapé, boas-vindas e segurança (branch `minimalismo-e-seguranca`):** rodapé enxuto e sempre no fim da tela, design mais limpo (cartões, avisos, entrada, tabelas no celular), animação ao abrir o site e ao entrar, teste de segurança (XSS em 26 telas: nada vazou) e criptografia AES-GCM do que fica no navegador, mais proteção contra moldura. Site: 508 de 508; banco: 222 de 222. Sugestão que ficou para o grupo decidir: recolher "Consentimentos" e "Passagem do caso" no Resumo do caso (a tela ainda é longa no celular).
+
 **29/11/2026, jeito de app e animações por navegação:** análise com o Lighthouse, JSON baixado junto com os scripts, "Carregando" com os anéis, animação conforme o tipo de navegação, atalhos e capturas no manifesto, selo no ícone, toque sem atraso e sem "puxar para recarregar" no aplicativo instalado; estudo das notificações no celular em `docs/notificacoes.md`. Site: 495 de 495; banco: 222 de 222.
 
 **29/11/2026, branch `sugestoes-dilson` (publicado na `main` no mesmo dia):** as sugestões do Dilson de 11/11 (busca mais fácil para a técnica, supervisão cadastra estudantes e monta duplas com a lista de todos, técnica cadastra paciente fora da fila, quartetos). Detalhes no README, seção "Sugestões do grupo". Site: 483 de 483; banco: 222 de 222.
