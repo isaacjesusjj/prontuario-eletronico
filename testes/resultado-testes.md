@@ -1,13 +1,13 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 29/11/2026 17:10, no Chrome (Playwright), com axe-core 4.14.0.
 
-**428 de 428 verificações passaram.** Acessibilidade: 74 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**454 de 454 verificações passaram.** Acessibilidade: 75 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
 | Público | 7 | 0 |
-| Acessibilidade | 84 | 0 |
+| Acessibilidade | 85 | 0 |
 | LGPD | 14 | 0 |
 | Validadores | 11 | 0 |
 | CPF | 6 | 0 |
@@ -42,7 +42,7 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | Computador | 1 | 0 |
 | Créditos | 3 | 0 |
 | Clareza | 3 | 0 |
-| Libras | 3 | 0 |
+| Libras | 1 | 0 |
 | Risco | 17 | 0 |
 | Revisor | 8 | 0 |
 | Privacidade | 15 | 0 |
@@ -62,6 +62,9 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | Visual | 1 | 0 |
 | Diálogo | 3 | 0 |
 | Banco (simulado) | 13 | 0 |
+| Aplicativo | 12 | 0 |
+| Sem internet | 4 | 0 |
+| Movimento | 11 | 0 |
 | Console | 1 | 0 |
 
 ## Todas as verificações
@@ -145,7 +148,7 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 2 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:43249/4ffeba90-afb8-444b-84b3-5ec51dc8 |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:38023/7753629e-e63e-4496-8991-18d6462b |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -175,7 +178,7 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | ✓ | Permissões | técnica não vê o registro de supervisão (fica fora do prontuário) |  |
 | ✓ | CPF | triagem avisa que o CPF já é de um paciente |  |
 | ✓ | Acessibilidade | Técnica Ana · Triagem: sem violações WCAG A/AA |  |
-| ✓ | CPF | paciente que volta: novo caso ligado ao cadastro existente, sem duplicar |  |
+| ✓ | CPF | paciente que volta: novo caso ligado ao cadastro existente, sem duplicar | Triagem concluída: novo caso ligado ao cadastro existente. |
 | ✓ | Validadores | triagem: CPF com dígitos repetidos é recusado |  |
 | ✓ | LGPD | triagem: alocar sem contrato terapêutico é recusado |  |
 | ✓ | Triagem | triagem cria paciente, caso ativo, anamnese v1 e um consentimento por finalidade |  |
@@ -291,8 +294,6 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | ✓ | Senha | banco ligado: e-mail inválido é recusado no campo, sem chamar o servidor |  |
 | ✓ | Senha | banco ligado: o pedido vai ao Supabase Auth e a resposta não revela se a conta existe |  |
 | ✓ | Libras | a política de segurança libera o VLibras (gov.br e só o caminho dele no jsDelivr) e não libera o estatístico de uso (PostHog) | default-src 'self'; script-src 'self' https://vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; style-src 'self' 'unsafe-inline' https://vlibras.gov |
-| ✓ | Libras | o item Libras abre o VLibras na hora (fecha o menu) e o avatar carrega | get_avatar, on_load_player, on_playing_state_change, update_progress |
-| ✓ | Libras | nenhum pedido vai para o estatístico de uso do VLibras (PostHog) |  |
 | ✓ | Acessibilidade | Risco e segurança · Caso · risco e segurança: sem violações WCAG A/AA |  |
 | ✓ | Risco | a aba mostra os números de urgência (SAMU 192, CVV 188) |  |
 | ✓ | Risco | avaliação sem descrição é recusada |  |
@@ -385,7 +386,7 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | ✓ | Duas etapas | configurou: os códigos de recuperação aparecem antes de seguir, e não há botão de desativar (é obrigatória) |  |
 | ✓ | Duas etapas | ... e só depois de "Já guardei" segue para o termo de sigilo | #/termo |
 | ✓ | Duas etapas | para o paciente, não é obrigatória (o portal precisa ser simples) |  |
-| ✓ | Transição | o resumo de transferência já vem com período, sessões, demanda e objetivos tirados do prontuário | Período: de 03/09/2026 a 14/11/2026 · 7 sessões com presença · 1 falta(s), 1 justificada(s). Demanda: Dificuldade em lid |
+| ✓ | Transição | o resumo de transferência já vem com período, sessões, demanda e objetivos tirados do prontuário | Período: de 18/09/2026 a 29/11/2026 · 7 sessões com presença · 1 falta(s), 1 justificada(s). Demanda: Dificuldade em lid |
 | ✓ | Acessibilidade | Transição de semestre · Caso · resumo de transferência: sem violações WCAG A/AA |  |
 | ✓ | Transição | sem completar as seções, o resumo não é enviado (o campo diz o que falta) |  |
 | ✓ | Transição | completo, o resumo é assinado e enviado à supervisão (sem sessão vinculada) |  |
@@ -408,7 +409,7 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 14/11/2026 17:38. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 29/11/2026 14:08. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -443,7 +444,7 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | ✓ | Comunicações | a cópia do prontuário leva as comunicações visíveis, e não a escondida |  |
 | ✓ | Comunicações | a paciente vê com quem os dados foram compartilhados (LGPD, art. 18, VII), menos o que a equipe escondeu com motivo |  |
 | ✓ | Gráfico | o painel da supervisão mostra os 6 meses, com a legenda das três séries e o total no topo das colunas |  |
-| ✓ | Gráfico | cada coluna diz, para quem usa leitor de tela, o mês e os três números | outubro de 2026: 8 presença, 1 falta justificada, 1 falta sem justificativa |
+| ✓ | Gráfico | cada coluna diz, para quem usa leitor de tela, o mês e os três números | outubro de 2026: 8 presença, 0 falta justificada, 0 falta sem justificativa |
 | ✓ | Gráfico | com o teclado (Tab), a coluna mostra o detalhe do mês |  |
 | ✓ | Gráfico | Esc fecha o detalhe |  |
 | ✓ | Gráfico | "Ver os números" abre a tabela com todos os valores |  |
@@ -477,7 +478,7 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | ✓ | Regras nas ações | autora sem vínculo com o caso não anula o documento (RS-04) | Sem permissão. |
 | ✓ | Textos | o menu da conta mostra o cargo da pessoa ("Estagiária"), não "Estagiário(a)" | Bia Estagiária |
 | ✓ | Visual | ficha de identificação em lista de rótulo e valor, em duas colunas no computador, sem linha em branco no meio | colunas=2 |
-| ✓ | Textos | valor vazio vira palavra: auditoria e caso recém-triado sem "—" sozinho | 0 / ‹ Casos Paciente Exemplo 07  33 anos · sem grupo · supervisão: a definir  Aguardando alocação Cópia em PDF  Caso c07 · início 11/11/2026 · estagiários: aind |
+| ✓ | Textos | valor vazio vira palavra: auditoria e caso recém-triado sem "—" sozinho | 0 / ‹ Casos Paciente Exemplo 07  33 anos · sem grupo · supervisão: a definir  Aguardando alocação Cópia em PDF  Caso c07 · início 26/11/2026 · estagiários: aind |
 | ✓ | Acessibilidade | Diálogo · Diálogo de confirmação aberto: sem violações WCAG A/AA |  |
 | ✓ | Diálogo | desativar conta abre o diálogo do Vinculum, com título ligado e foco em "Cancelar" | True nao Desativar a conta de Caio? |
 | ✓ | Diálogo | Esc fecha o diálogo, nada muda e o foco volta ao botão que abriu |  |
@@ -485,14 +486,42 @@ Gerado por `testes/testar_site.py` em 14/11/2026 20:38, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-14T20:38:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-11-29T17:09:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mwgvbr80l5mh |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx23gyro85u1 |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
 | ✓ | Banco (simulado) | código errado: o Supabase recusa e o site avisa; código certo: desafio + verificação com o challenge_id | [{"challenge_id": "desafio-fator-1", "code": "654321"}, {"challenge_id": "desafio-fator-1", "code": "123456"}] |
 | ✓ | Banco (simulado) | depois do código, todos os pedidos ao banco usam o token novo (nível aal2) |  |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript no login em duas etapas |  |
+| ✓ | Aplicativo | manifesto com nome, abertura em tela cheia (standalone) e início/escopo na pasta do site |  |
+| ✓ | Aplicativo | manifesto traz ícones de 192 e 512 px e um ícone "maskable" (Android recorta sem cortar a marca) | [('192x192', 'any'), ('512x512', 'any'), ('512x512', 'maskable')] |
+| ✓ | Aplicativo | todos os ícones abrem e têm o tamanho declarado (inclusive o do iPhone, 180 px) | img/icone-192.png=192x192; img/icone-512.png=512x512; img/icone-maskable-512.png=512x512; img/icone-180.png=180x180 |
+| ✓ | Aplicativo | em http (testes, servidor local) o site não registra service worker: roda sempre da pasta |  |
+| ✓ | Aplicativo | sem internet, a faixa avisa que o protótipo continua funcionando neste aparelho |  |
+| ✓ | Aplicativo | a conexão voltou: a faixa some e um aviso rápido confirma |  |
+| ✓ | Aplicativo | sem oferta do navegador, o menu não mostra "Instalar o Vinculum" |  |
+| ✓ | Aplicativo | com a oferta do navegador, "Instalar o Vinculum" aparece no menu da conta e abre o pedido de instalação; depois o botão sai |  |
+| ✓ | Sem internet | a cópia guardada tem a página, o CSS, os scripts e o JSON de demonstração | 38 arquivos |
+| ✓ | Sem internet | a cópia guardada só tem arquivos do próprio site (nada de outro endereço) |  |
+| ✓ | Sem internet | sem internet, o site abre pela cópia guardada (tela de entrada) |  |
+| ✓ | Sem internet | sem internet, dá para entrar e usar o protótipo (adaptador local) |  |
+| ✓ | Movimento | trocar de tela anima a entrada dos blocos |  |
+| ✓ | Movimento | o menu da conta desce do botão ao abrir |  |
+| ✓ | Movimento | redesenhar a tela depois de uma ação (sem trocar de tela) não anima nada |  |
+| ✓ | Movimento | abrir um "Ver mais" (details) faz o conteúdo aparecer deslizando |  |
+| ✓ | Aplicativo | a caixa de texto cresce com o texto (sem rolagem dentro dela) |  |
+| ✓ | Aplicativo | apagando o texto, a caixa volta ao tamanho desenhado (nunca fica menor que ele) |  |
+| ✓ | Aplicativo | no alto contraste, a barra do celular fica preta (theme-color) |  |
+| ✓ | Aplicativo | sem o alto contraste, a barra do celular volta ao verde da FCMSCSP |  |
+| ✓ | Movimento | "Reduzir movimento" no menu da conta desliga as animações e informa o estado (aria-pressed) |  |
+| ✓ | Movimento | a preferência fica guardada: depois de recarregar, trocar de tela não anima |  |
+| ✓ | Movimento | desligar "Reduzir movimento" traz as animações de volta |  |
+| ✓ | Movimento | ao chegar nos indicadores, as colunas do gráfico crescem a partir do eixo |  |
+| ✓ | Movimento | com "reduzir movimento" ligado no aparelho, trocar de tela não anima |  |
+| ✓ | Movimento | com "reduzir movimento" ligado no aparelho, o menu mostra "Reduzir movimento: ligado" |  |
+| ✓ | Movimento | tentar religar avisa que é a configuração do aparelho (e as animações continuam desligadas) |  |
+| ✓ | Acessibilidade | Movimento · Menu da conta com reduzir movimento: sem violações WCAG A/AA |  |
 | ✓ | Console | nenhum erro de JavaScript no console em todas as telas |  |

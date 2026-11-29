@@ -74,9 +74,11 @@ O roteiro da apresentação está em [`docs/roteiro-apresentacao.md`](docs/rotei
 
 ```
 index.html                  página única; carrega os scripts na ordem
+manifest.webmanifest        nome, cores e ícones do Vinculum instalado como aplicativo
+sw.js                       abre o site sem internet (cópia só dos arquivos do próprio site)
 css/estilo.css              identidade visual (verde da FCMSCSP), celular primeiro, alto contraste
 fontes/                     fonte Public Sans servida pelo próprio site (licença SIL OFL)
-img/                        logotipo da Faculdade (uso autorizado para o projeto)
+img/                        logotipo da Faculdade (uso autorizado para o projeto) e ícones do aplicativo (icone-*.png)
 dados/dados-iniciais.json   dados fictícios: uma coleção por tabela do banco, + _config (listas e regras)
 js/config-banco.js          ÚNICO lugar para trocar o JSON pelo banco
 js/repositorio.js           camada de dados: toda gravação passa por aqui
@@ -89,6 +91,8 @@ js/arquivos.js              upload real (IndexedDB hoje; Supabase Storage com o 
 js/permissoes.js            regras de acesso e de negócio (iguais às políticas RLS do banco)
 js/ui.js, acessibilidade.js topo e menu da conta, navegação (barra embaixo ou coluna), rodapé, A−/A+, contraste, VLibras
 js/privacidade.js           modo discreto e "Cobrir tela"
+js/aplicativo.js            instalar na tela inicial, abrir sem internet, aviso de conexão, caixas de texto que crescem
+js/movimento.js             animações curtas na troca de tela, no menu da conta, no "Ver mais" e no gráfico
 js/revisor.js               revisor de escrita clínica (regras em _config.revisorEscrita)
 js/telas-*.js               telas (entrada, painéis, prontuário, risco e segurança, gestão, agenda, conta, LGPD)
 js/acoes.js                 o que cada botão e formulário faz
@@ -96,6 +100,7 @@ js/inicio.js                rotas (#/rota), primeiro acesso, inatividade e inici
 banco/                      schema PostgreSQL, migração JSON → banco, testes e projeção
 testes/                     testes automáticos do site (Playwright + axe-core)
 ferramentas/validar_json.py confere o JSON antes de migrar
+ferramentas/gerar_icones.py gera os ícones do aplicativo a partir do ícone da aba
 docs/                       banco de dados e projeções, roteiro, diagramas (DER, navegação, casos de uso), LGPD, baixa fidelidade
 ```
 
@@ -109,7 +114,7 @@ PostgreSQL no Supabase (região São Paulo). Projeção (conta em `banco/projeca
 
 | O quê | Como rodar | Resultado |
 |---|---|---|
-| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 417 de 417 |
+| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 454 de 454 |
 | Banco: schema, migração, imutabilidade, RLS por perfil, regras contra o uso direto da API, MFA, auditoria | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | [`banco/resultado-teste.md`](banco/resultado-teste.md) — 201 de 201 |
 | JSON antes de migrar | `python ferramentas/validar_json.py` | 0 problemas |
 
@@ -214,6 +219,25 @@ Auditoria com o método da skill "tirar cara de IA". A base já estava boa: core
 | "Quer ser atendido(a)?", "Supervisor(a)", "Psicólogo(a) técnico(a)" | "Quer atendimento?", "Supervisão", "Psicologia técnica"; o cargo da pessoa no menu da conta | Mais natural de ler |
 | Ficha de identificação em parágrafos, com linha em branco no meio | Rótulo e valor, em duas colunas no computador | Leitura rápida, sem buraco |
 
+## Aplicativo e animações (novembro de 2026, branch `app-e-movimento`)
+
+Ferramentas reaproveitadas de outro projeto do Isaac (um app de equipe para loja), adaptadas às regras do Vinculum (prontuário, LGPD e acessibilidade). O visual continua o mesmo: verde da FCMSCSP, Public Sans e o mesmo desenho dos anéis.
+
+| O que estava | O que ficou | Por quê |
+|---|---|---|
+| Só um site: no celular, abre sempre pelo navegador | Instala na tela inicial como aplicativo (`manifest.webmanifest`, ícones em `img/`); no Chrome, no Edge e no Android aparece "Instalar o Vinculum" no menu da conta | Estagiário e supervisor usam mais o celular: o ícone abre direto, sem a barra do navegador |
+| Sem internet, o site não abre | O `sw.js` guarda uma cópia dos arquivos do próprio site e abre por ela quando a internet cai; com internet, tudo vem sempre da rede (a versão mais nova) | Sinal ruim dentro da clínica. A cópia **nunca** tem dado de outro endereço: com o banco ligado, os dados dos pacientes não ficam guardados nela |
+| Sem aviso quando a internet cai | Faixa "Sem internet" logo abaixo do topo; quando volta, aviso "Conexão de volta" | A pessoa sabe se o que fizer vai ser salvo (com o banco, só com conexão) |
+| Telas trocam de uma vez | Troca de tela com os blocos subindo em sequência; menu da conta desce do botão; "Ver mais" desliza; colunas do gráfico crescem; diálogo e avisos sobem; o botão afunda ao toque; o alto contraste muda as cores suave | Mostra o que mudou e de onde veio. Só anima depois de uma ação da pessoa: depois de salvar, nada se mexe (a pessoa não perde o lugar). A "Cortina" nunca anima: precisa esconder na hora |
+| Sem opção de desligar animação dentro do site | "Reduzir movimento" no menu da conta, junto do contraste e do tamanho do texto; com a opção do aparelho ligada, nada anima | WCAG 2.3.3 e quem tem labirintite ou enxaqueca. A escolha fica guardada no navegador |
+| Caixa de texto do tamanho fixo, com rolagem dentro | A caixa cresce com o texto e nunca fica menor do que foi desenhada | Evolução e anamnese longas ficam inteiras na tela para revisar |
+| Barra do celular sempre verde | Fica preta no alto contraste | Acompanha o tema |
+| Botão da conta clareava ao passar o mouse e com o menu aberto: nome em branco com contraste 4,4:1 e 3,8:1 | Escurece o verde: passa de 7:1 | Correção de acessibilidade (WCAG 1.4.3, mínimo 4,5:1), achada pelo teste novo |
+
+Ficaram de fora, de propósito, ferramentas do outro app que não combinam com prontuário: **desfazer** (no prontuário nada é apagado; correção é por adendo), **registro de erros dos aparelhos** (precisaria de tabela nova no banco: fica como próximo passo), **foto nas tarefas, relatório de uso, aniversários e resumo da semana** (são da rotina de loja), **abertura animada com a marca** (atrasaria a entrada) e **bloquear o zoom no aplicativo instalado** (impediria ampliar o texto, WCAG 1.4.4).
+
+Testes novos (etapa `aplicativo_e_movimento`, 28 verificações): manifesto e ícones, abrir sem internet pela cópia guardada (e só com arquivos do próprio site), aviso de conexão, botão de instalar, animação só depois de ação da pessoa, "Reduzir movimento" (no menu e no aparelho), caixa de texto que cresce e cor da barra. O axe-core passou a conferir a tela depois que as animações terminam, como a pessoa lê.
+
 ## Registro de decisões
 
 | Decisão | Escolha | Motivo |
@@ -229,6 +253,8 @@ Auditoria com o método da skill "tirar cara de IA". A base já estava boa: core
 | CPF repetido no formulário público | Mesma mensagem para todos; duplicidade só para a equipe | Avisar "CPF já cadastrado" revelaria quem é paciente da clínica |
 | Datas da demonstração | Relativas a `_meta.dataBase` | A demonstração não "envelhece" até o dia da apresentação |
 | Fontes | Servidas pelo próprio site | Nenhum dado de navegação vai para terceiros |
+| Aplicativo (PWA) | Manifesto + service worker próprios, sem biblioteca; rede primeiro, cópia só para quando a internet cai; só arquivos do próprio site; registrado só no endereço publicado (https) | Instala e abre sem internet sem mudar a tecnologia (HTML, CSS e JS puros); dado de paciente nunca fica na cópia; os testes locais não são afetados |
+| Animações | Curtas (até meio segundo), só depois de ação da pessoa, desligáveis no menu da conta e pelo aparelho | Ajudam a perceber a mudança sem atrapalhar quem está escrevendo; acessibilidade (WCAG 2.3.3) |
 | Exclusões | Nada é apagado; correção por adendo, revogação por novo registro, sessão cancelada | Imutabilidade do prontuário e trilha completa |
 | Notificação compulsória | Só o supervisor registra; o sistema sugere o órgão, a lei e o prazo, e a supervisão decide | Res. CFP 05/2025, art. 7º, III: a responsabilidade técnica é do supervisor |
 | Plano de segurança | Modelo de Stanley e Brown, em versões, feito com o paciente e assinado pela supervisão | Intervenção breve com evidência; o paciente precisa ter o plano à mão |

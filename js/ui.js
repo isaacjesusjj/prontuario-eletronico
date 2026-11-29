@@ -114,7 +114,10 @@ PEP.ui = (function () {
       '<button type="button" class="botao-acess" data-acao="fonte-menor">A−<span class="sr-only"> diminuir o texto</span></button>' +
       '<button type="button" class="botao-acess" data-acao="fonte-maior">A+<span class="sr-only"> aumentar o texto</span></button></span></div></li>' +
       itemAlternar('alto-contraste', 'Alto contraste', document.documentElement.classList.contains('contraste')) +
-      '<li><button type="button" class="item-conta" data-acao="vlibras">Libras (VLibras)</button></li>';
+      itemAlternar('reduzir-movimento', 'Reduzir movimento', PEP.acessibilidade && PEP.acessibilidade.movimentoReduzido()) +
+      '<li><button type="button" class="item-conta" data-acao="vlibras">Libras (VLibras)</button></li>' +
+      // Só aparece quando o navegador oferece a instalação (js/aplicativo.js)
+      (PEP.aplicativo && PEP.aplicativo.podeInstalar() ? '<li><button type="button" class="item-conta" data-acao="instalar-app">Instalar o Vinculum</button></li>' : '');
   }
 
   function desenharTopo(u) {

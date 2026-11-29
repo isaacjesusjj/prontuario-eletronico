@@ -139,6 +139,12 @@ class Sessao:
         if not self.p.evaluate("typeof window.axe !== 'undefined'"):
             self.p.add_script_tag(path=str(AXE))
         opcoes = {"runOnly": {"type": "rule", "values": regras}} if regras else {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}}
+        # Confere a tela parada, como a pessoa lê: espera as animações de entrada (js/movimento.js) terminarem.
+        # No meio delas o texto ainda está esmaecendo, e o axe-core mediria um contraste que ninguém lê.
+        # (animação sem fim, como um "carregando" girando, fica de fora para o teste não esperar para sempre)
+        self.p.evaluate("""() => Promise.all(document.getAnimations()
+            .filter(a => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
+            .map(a => a.finished.catch(() => null)))""")
         violacoes = self.p.evaluate("async (o) => (await axe.run(document, o)).violations.map(v => v.id + ' (' + v.nodes.length + '): ' + v.nodes[0].target.join(' '))", opcoes)
         axe_resumo.append((self.grupo, nome, violacoes))
         conferir("Acessibilidade", f"{self.grupo} · {nome}: sem violações WCAG A/AA", not violacoes, "; ".join(violacoes)[:300])
@@ -2019,7 +2025,7 @@ def regras_nas_acoes(nav, base):
     # Id que não existe: toda ação nega sem estourar erro (RS-31). Ficam de fora as que abrem
     # diálogo do sistema, saem da conta ou apagam os dados de demonstração.
     fora = ["sair", "restaurar", "imprimir", "imprimir-documento", "imprimir-plano", "exportar-auditoria", "anexar", "copiar-link",
-            "vlibras", "cobrir-tela", "descobrir-tela", "modo-discreto", "menu-conta", "alto-contraste", "fonte-menor", "fonte-maior"]
+            "vlibras", "cobrir-tela", "descobrir-tela", "modo-discreto", "menu-conta", "alto-contraste", "reduzir-movimento", "fonte-menor", "fonte-maior"]
     for login in ("ana.tecnica", "helena.supervisora", "bia.estagiaria", "paciente01"):
         s.entrar(login)
         erros = s.js("""(fora) => Object.keys(PEP.acoes).filter(n => fora.indexOf(n) === -1).map(n => {
@@ -2045,6 +2051,150 @@ def regras_nas_acoes(nav, base):
     s.fechar()
 
 
+def aplicativo_e_movimento(nav, base):
+    # Animações criadas pelo js/movimento.js (as transições de CSS, como o botão que afunda, ficam de fora)
+    ANIMACOES = "() => document.getAnimations().filter(a => a.constructor.name === 'Animation').length"
+
+    # ---------- Instalar como aplicativo: manifesto e ícones ----------
+    s = Sessao(nav, base, "Aplicativo")
+    s.abrir("#/entrar")
+    m = s.js("() => fetch(document.querySelector('link[rel=manifest]').href).then(r => r.json())")
+    icones = {(i["sizes"], i.get("purpose", "any")): i["src"] for i in m.get("icons", [])}
+    conferir("Aplicativo", "manifesto com nome, abertura em tela cheia (standalone) e início/escopo na pasta do site",
+             m.get("short_name") == "Vinculum" and m.get("display") == "standalone" and m.get("start_url") == "./" and m.get("scope") == "./" and m.get("lang") == "pt-BR")
+    conferir("Aplicativo", "manifesto traz ícones de 192 e 512 px e um ícone \"maskable\" (Android recorta sem cortar a marca)",
+             ("192x192", "any") in icones and ("512x512", "any") in icones and ("512x512", "maskable") in icones, str(sorted(icones)))
+    tamanhos = s.js("""(lista) => Promise.all(lista.map(src => new Promise(ok => {
+        const i = new Image(); i.onload = () => ok(src + '=' + i.naturalWidth + 'x' + i.naturalHeight); i.onerror = () => ok(src + '=erro'); i.src = src; })))""",
+                    list(icones.values()) + [s.js("document.querySelector('link[rel=apple-touch-icon]').getAttribute('href')")])
+    conferir("Aplicativo", "todos os ícones abrem e têm o tamanho declarado (inclusive o do iPhone, 180 px)",
+             all(t.split("=")[1] == n for t, n in zip(tamanhos, ["192x192", "512x512", "512x512", "180x180"])), "; ".join(tamanhos))
+    conferir("Aplicativo", "em http (testes, servidor local) o site não registra service worker: roda sempre da pasta",
+             s.js("() => navigator.serviceWorker.getRegistrations().then(r => r.length)") == 0)
+
+    # ---------- Aviso de conexão ----------
+    s.ctx.set_offline(True)
+    s.p.wait_for_timeout(150)
+    conferir("Aplicativo", "sem internet, a faixa avisa que o protótipo continua funcionando neste aparelho",
+             s.p.is_visible("#aviso-conexao") and "Sem internet" in s.p.inner_text("#aviso-conexao") and s.p.get_attribute("#aviso-conexao", "role") == "status")
+    s.ctx.set_offline(False)
+    s.p.wait_for_timeout(150)
+    conferir("Aplicativo", "a conexão voltou: a faixa some e um aviso rápido confirma", not s.p.is_visible("#aviso-conexao") and s.toast() == "Conexão de volta.")
+
+    # ---------- Instalar: o botão só aparece quando o navegador oferece ----------
+    s.p.click("#botao-conta")
+    conferir("Aplicativo", "sem oferta do navegador, o menu não mostra \"Instalar o Vinculum\"", s.p.locator('[data-acao="instalar-app"]').count() == 0)
+    s.p.click("#botao-conta")
+    s.js("""() => { const ev = new Event('beforeinstallprompt', { cancelable: true });
+        ev.prompt = () => { window.__pediuInstalar = true; }; ev.userChoice = Promise.resolve({ outcome: 'dismissed' });
+        window.dispatchEvent(ev); }""")
+    s.clicar('[data-acao="instalar-app"]')
+    s.p.wait_for_timeout(150)
+    conferir("Aplicativo", "com a oferta do navegador, \"Instalar o Vinculum\" aparece no menu da conta e abre o pedido de instalação; depois o botão sai",
+             s.js("window.__pediuInstalar === true") and s.p.locator('[data-acao="instalar-app"]').count() == 0)
+    s.fechar()
+
+    # ---------- Abrir sem internet (service worker) ----------
+    # Em http o site não registra o sw.js; o teste registra na mão (localhost conta como endereço seguro)
+    s = Sessao(nav, base, "Sem internet")
+    s.abrir("#/entrar")
+    s.js("() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)")
+    s.p.reload()
+    s.p.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=10000)
+    s.p.wait_for_timeout(300)
+    chaves = s.js("() => caches.open('vinculum-1').then(c => c.keys()).then(ks => ks.map(k => k.url))")
+    conferir("Sem internet", "a cópia guardada tem a página, o CSS, os scripts e o JSON de demonstração",
+             any(u.endswith("/css/estilo.css") for u in chaves) and any(u.endswith("/js/inicio.js") for u in chaves) and any(u.endswith("/dados/dados-iniciais.json") for u in chaves), f"{len(chaves)} arquivos")
+    conferir("Sem internet", "a cópia guardada só tem arquivos do próprio site (nada de outro endereço)", chaves and all(u.startswith(base) for u in chaves))
+    s.ctx.set_offline(True)
+    s.p.reload()
+    s.p.wait_for_selector("#app h1", timeout=10000)
+    conferir("Sem internet", "sem internet, o site abre pela cópia guardada (tela de entrada)", s.h1() != "" and s.js("location.hash") == "#/entrar")
+    s.entrar("bia.estagiaria")
+    conferir("Sem internet", "sem internet, dá para entrar e usar o protótipo (adaptador local)", s.js("location.hash") == "#/painel" and s.p.is_visible("#aviso-conexao"))
+    s.ctx.set_offline(False)
+    s.js("() => navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister())))")
+    s.fechar()
+
+    # ---------- Animações ----------
+    s = Sessao(nav, base, "Movimento", reduced_motion="no-preference")
+    s.entrar("bia.estagiaria")
+    s.p.wait_for_timeout(600)
+    s.js("() => { location.hash = '#/agenda'; }")
+    s.p.wait_for_timeout(40)
+    conferir("Movimento", "trocar de tela anima a entrada dos blocos", s.js(ANIMACOES) > 0)
+    s.p.wait_for_timeout(700)
+    s.p.click("#botao-conta")
+    s.p.wait_for_timeout(20)
+    conferir("Movimento", "o menu da conta desce do botão ao abrir", "menu-conta" in s.js("() => document.getAnimations().map(a => a.effect.target.id)"))
+    s.p.wait_for_timeout(300)
+    s.p.click('#menu-conta [data-acao="modo-discreto"]')
+    s.p.wait_for_timeout(40)
+    conferir("Movimento", "redesenhar a tela depois de uma ação (sem trocar de tela) não anima nada", s.js(ANIMACOES) == 0)
+    s.p.click('#menu-conta [data-acao="modo-discreto"]')
+    s.p.keyboard.press("Escape")
+    s.ir("#/caso/c01")
+    s.p.wait_for_timeout(600)
+    s.p.click('summary:has-text("Atualizar anamnese")')
+    s.p.wait_for_timeout(40)
+    conferir("Movimento", "abrir um \"Ver mais\" (details) faz o conteúdo aparecer deslizando", s.js(ANIMACOES) > 0)
+    s.p.wait_for_timeout(300)
+    altura = s.js("document.getElementById('an-objetivos').offsetHeight")
+    s.p.fill("#an-objetivos", "\n".join(f"Linha {n} do objetivo, escrita no teste para passar do tamanho da caixa." for n in range(14)))
+    conferir("Aplicativo", "a caixa de texto cresce com o texto (sem rolagem dentro dela)",
+             s.js("document.getElementById('an-objetivos').offsetHeight") > altura and s.js("(e => e.scrollHeight <= e.clientHeight + 1)(document.getElementById('an-objetivos'))"))
+    s.p.fill("#an-objetivos", "")
+    # (a anamnese já vem com texto, então a caixa abriu um pouco maior: apagando, volta ao tamanho desenhado no código)
+    conferir("Aplicativo", "apagando o texto, a caixa volta ao tamanho desenhado (nunca fica menor que ele)",
+             s.js("(e => e.offsetHeight === Number(e.getAttribute('data-altura-minima')))(document.getElementById('an-objetivos'))")
+             and s.js("document.getElementById('an-objetivos').offsetHeight") <= altura)
+    # Alto contraste: a cor da barra do celular acompanha
+    s.clicar('[data-acao="alto-contraste"]')
+    conferir("Aplicativo", "no alto contraste, a barra do celular fica preta (theme-color)", s.js("document.querySelector('meta[name=theme-color]').content") == "#000000")
+    s.clicar('[data-acao="alto-contraste"]')
+    conferir("Aplicativo", "sem o alto contraste, a barra do celular volta ao verde da FCMSCSP", s.js("document.querySelector('meta[name=theme-color]').content") == "#007931")
+    # Reduzir movimento pelo menu da conta: desliga tudo e fica guardado
+    s.clicar('[data-acao="reduzir-movimento"]')
+    conferir("Movimento", "\"Reduzir movimento\" no menu da conta desliga as animações e informa o estado (aria-pressed)",
+             s.js("document.documentElement.classList.contains('sem-movimento')") and s.p.get_attribute('[data-acao="reduzir-movimento"]', "aria-pressed") == "true")
+    s.p.reload()
+    s.p.wait_for_selector("#app h1")
+    s.js("() => { location.hash = '#/agenda'; }")
+    s.p.wait_for_timeout(40)
+    conferir("Movimento", "a preferência fica guardada: depois de recarregar, trocar de tela não anima", s.js(ANIMACOES) == 0 and s.js("document.documentElement.classList.contains('sem-movimento')"))
+    s.clicar('[data-acao="reduzir-movimento"]')
+    conferir("Movimento", "desligar \"Reduzir movimento\" traz as animações de volta",
+             not s.js("document.documentElement.classList.contains('sem-movimento')") and s.p.get_attribute('[data-acao="reduzir-movimento"]', "aria-pressed") == "false")
+    s.fechar()
+
+    # Gráfico: as colunas crescem a partir do eixo ao chegar na tela
+    s = Sessao(nav, base, "Movimento", reduced_motion="no-preference")
+    s.entrar("helena.supervisora")
+    s.ir("#/agenda")
+    s.p.wait_for_timeout(600)
+    s.js("() => { location.hash = '#/indicadores'; }")
+    s.p.wait_for_timeout(40)
+    conferir("Movimento", "ao chegar nos indicadores, as colunas do gráfico crescem a partir do eixo",
+             s.js("() => document.getAnimations().some(a => a.effect.target.classList && a.effect.target.classList.contains('grafico-pilha'))"))
+    s.fechar()
+
+    # "Reduzir movimento" ligado no aparelho: nada anima, e o menu mostra o estado certo
+    s = Sessao(nav, base, "Movimento", reduced_motion="reduce")
+    s.entrar("bia.estagiaria")
+    s.js("() => { location.hash = '#/agenda'; }")
+    s.p.wait_for_timeout(40)
+    conferir("Movimento", "com \"reduzir movimento\" ligado no aparelho, trocar de tela não anima", s.js(ANIMACOES) == 0)
+    s.p.click("#botao-conta")
+    conferir("Movimento", "com \"reduzir movimento\" ligado no aparelho, o menu mostra \"Reduzir movimento: ligado\"",
+             s.p.get_attribute('[data-acao="reduzir-movimento"]', "aria-pressed") == "true")
+    s.p.click('[data-acao="reduzir-movimento"]')
+    s.p.wait_for_timeout(150)
+    conferir("Movimento", "tentar religar avisa que é a configuração do aparelho (e as animações continuam desligadas)",
+             "configuração do aparelho" in s.toast() and s.p.get_attribute('[data-acao="reduzir-movimento"]', "aria-pressed") == "true")
+    s.axe("Menu da conta com reduzir movimento")
+    s.fechar()
+
+
 def main():
     srv, base = servidor()
     with sync_playwright() as p:
@@ -2052,7 +2202,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

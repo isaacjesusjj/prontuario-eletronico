@@ -17,7 +17,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Preparar os testes (uma vez): `pip install playwright && python -m playwright install chromium`, `cd testes && npm install` e `cd banco && npm install`.
 - Antes de todo commit, rode os três e só siga com tudo verde:
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 428 de 428 (74 telas no axe-core).
+  - `python testes/testar_site.py` → hoje 454 de 454 (75 telas no axe-core).
   - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 201 de 201.
   - No GitHub, os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
@@ -31,6 +31,8 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - `js/permissoes.js` espelha as políticas RLS de `banco/schema.sql`. Mudou um, mude o outro e rode os dois testes.
 - Toda ação repete as condições que a tela usa para mostrar o botão (estado do caso, listas do `_config`, permissão): pelo console, qualquer ação pode ser chamada direto. As funções `pode...`/`eh...` respondem `false` para registro que não existe, e a guarda `comGuarda` (fim do `js/acoes.js`) nega tudo a visitante e, com termo ou senha provisória pendente, o que não for do primeiro acesso. A etapa `regras_nas_acoes` do teste do site confere isso.
 - Texto digitado por usuário sempre passa por `PEP.util.esc()` antes de entrar no HTML.
+- Aplicativo: `manifest.webmanifest` e os ícones `img/icone-*.png` (gerados por `ferramentas/gerar_icones.py`) deixam instalar na tela inicial; o `sw.js` abre sem internet (rede primeiro, cópia só dos arquivos do próprio site, registrado em `js/aplicativo.js` só em https). Arquivo novo carregado pelo `index.html` entra na cópia sozinho; trocar `CACHE` no `sw.js` apaga as cópias antigas.
+- Animações ficam em `js/movimento.js` (troca de tela, menu da conta, "Ver mais", gráfico) e na seção "Movimento" do `css/estilo.css`. Só animam depois de ação da pessoa (nunca no redesenho depois de salvar) e respeitam "reduzir movimento" do aparelho e do menu da conta (classe `sem-movimento`): animação nova usa `PEP.movimento.ligado()`. A cortina nunca anima.
 - A CSP do `index.html` não permite scripts, fontes ou chamadas a servidores de terceiros. As fontes ficam em `fontes/`. Única exceção: o VLibras (Libras), carregado só quando a pessoa pede (`js/acessibilidade.js`): a CSP libera `https://vlibras.gov.br`, as APIs `*.vlibras.gov.br` e só o caminho `https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/` (para onde o gov.br redireciona). O estatístico de uso do VLibras (PostHog) fica bloqueado de propósito.
 
 ## JSON (`dados/dados-iniciais.json`)

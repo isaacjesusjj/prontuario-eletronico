@@ -137,6 +137,8 @@ window.PEP = PEP;
     'fonte-menor': function () { PEP.acessibilidade.mudarFonte(-1); },
     'fonte-maior': function () { PEP.acessibilidade.mudarFonte(1); },
     'alto-contraste': function () { PEP.acessibilidade.alternarContraste(); },
+    'reduzir-movimento': function () { PEP.acessibilidade.alternarMovimento(); },
+    'instalar-app': function () { PEP.aplicativo.instalar(); },
     vlibras: function () { PEP.acessibilidade.abrirVlibras(); },
     'modo-discreto': function () { PEP.privacidade.alternarDiscreto(); },
     'cobrir-tela': function () { PEP.privacidade.cobrir(); },
@@ -1306,7 +1308,7 @@ window.PEP = PEP;
   // 1) Sem login, só funcionam as ações públicas (entrada, fila, acessibilidade, leitura pelo link).
   // 2) No primeiro acesso (verificação em duas etapas obrigatória, senha provisória ou termo ainda não
   //    aceito), só funcionam as ações dessa etapa: antes a regra valia só para a navegação.
-  var PUBLICAS = { 'menu-conta': 1, 'fonte-menor': 1, 'fonte-maior': 1, 'alto-contraste': 1, vlibras: 1, 'mostrar-senha': 1, 'preencher-login': 1,
+  var PUBLICAS = { 'menu-conta': 1, 'fonte-menor': 1, 'fonte-maior': 1, 'alto-contraste': 1, 'reduzir-movimento': 1, 'instalar-app': 1, vlibras: 1, 'mostrar-senha': 1, 'preencher-login': 1,
     restaurar: 1, imprimir: 1, sair: 1, 'cancelar-mfa': 1, 'descobrir-tela': 1, login: 1, inscricao: 1, 'recuperar-senha': 1, mfa: 1, 'abrir-link': 1 };
   var DO_PRIMEIRO_ACESSO = { sair: 1, 'aceitar-termo': 1, 'trocar-senha': 1, 'mfa-iniciar': 1, 'mfa-cancelar': 1, 'mfa-ativar': 1, 'mfa-fechar-codigos': 1,
     'modo-discreto': 1, 'cobrir-tela': 1, 'continuar-sessao': 1 };

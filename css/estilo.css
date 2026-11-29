@@ -328,7 +328,7 @@ a.etiqueta { display: inline-flex; align-items: center; min-height: 28px; paddin
   cursor: pointer;
   text-decoration: none;
   min-height: 44px;
-  transition: background .15s, border-color .15s;
+  transition: background .15s, border-color .15s, transform .12s;
 }
 .botao:hover { background: var(--verde-escuro); border-color: var(--verde-escuro); }
 .botao.secundario { background: var(--superficie); color: var(--verde-escuro); border-color: var(--borda-forte); }
@@ -452,6 +452,9 @@ tbody tr:hover td { background: #f8faf9; }
   visibility: hidden; pointer-events: none; max-width: min(90vw, 32rem); z-index: 50;
 }
 .toast.visivel { visibility: visible; }
+/* Movimento: o aviso sobe e aparece suave; ao sumir, a visibilidade só muda depois do esmaecer */
+.toast { opacity: 0; transform: translate(-50%, 10px); transition: opacity .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .25s; }
+.toast.visivel { opacity: 1; transform: translate(-50%, 0); transition: opacity .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
 body.com-barra .toast { bottom: calc(var(--barra-altura) + env(safe-area-inset-bottom) + .8rem); }
 
 /* Diálogo de confirmação do Vinculum (PEP.ui.confirmar), no lugar da janela do navegador */
@@ -467,7 +470,7 @@ body.com-barra .toast { bottom: calc(var(--barra-altura) + env(safe-area-inset-b
 
 /* ---------- Impressão (PDF do prontuário) ---------- */
 @media print {
-  .faixa-aviso, .topo, .menu, .toast, .nao-imprimir, .rodape, .pular, .aviso-sessao { display: none !important; }
+  .faixa-aviso, .topo, .menu, .toast, .nao-imprimir, .rodape, .pular, .aviso-sessao, .aviso-conexao { display: none !important; }
   body, body.com-barra { background: #fff; padding: 0; }
   .layout { display: block; }
   .conteudo { padding: 0; max-width: none; }
@@ -715,6 +718,36 @@ html.contraste .dialogo { background: #000; color: #fff; border: 2px solid #ffeb
 html.contraste .dialogo p { color: #fff; }
 html.contraste .dialogo::backdrop { background: rgba(0, 0, 0, .8); }
 
+/* ---------- Aviso de conexão (js/aplicativo.js): faixa logo abaixo do topo quando a internet cai ---------- */
+.aviso-conexao {
+  background: var(--alerta-fundo); color: var(--alerta); border-bottom: 1px solid var(--alerta-borda);
+  font-size: .88rem; font-weight: 600; text-align: center; padding: .45rem 1rem;
+}
+.aviso-conexao[hidden] { display: none; }
+html.contraste .aviso-conexao { background: #000; color: #ffeb3b; border-bottom: 1px solid #ffeb3b; }
+
+/* ---------- Movimento ----------
+   Animações curtas que mostram o que mudou: o botão afunda ao toque, o diálogo e os avisos
+   sobem ao aparecer. A troca de tela, o menu da conta, o "Ver mais" e o gráfico ficam no
+   js/movimento.js (só animam depois de uma ação da pessoa).
+   Nada disso aparece com "reduzir movimento" (no aparelho ou no menu da conta): regras logo abaixo.
+   A cortina ("Cobrir a tela") nunca anima: precisa esconder tudo na hora. */
+.botao-acess, .item-conta, .botao-conta, .perfil-cartao, .menu a { transition: transform .12s ease; }
+.botao:active:not(:disabled), .botao-acess:active, .item-conta:active, .botao-conta:active,
+.perfil-cartao:active, .menu a:active { transform: scale(.97); }
+.menu-conta { transform-origin: top right; }            /* o menu da conta "desce" do botão */
+.grafico-pilha { transform-origin: bottom; }            /* as colunas do gráfico crescem a partir do eixo */
+.dialogo[open] { animation: mov-subir .22s cubic-bezier(.2, .8, .2, 1); }
+.dialogo[open]::backdrop { animation: mov-aparecer .22s ease; }
+.aviso-sessao:not([hidden]) { animation: mov-subir .3s cubic-bezier(.2, .8, .2, 1); }
+.aviso-conexao:not([hidden]) { animation: mov-aparecer .3s ease; }
+/* Alto contraste ligado ou desligado: as cores mudam suave por 0,4 s (js/movimento.js) */
+html.trocando-cores, html.trocando-cores * { transition: background-color .3s ease, color .3s ease, border-color .3s ease !important; }
+@keyframes mov-subir { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes mov-aparecer { from { opacity: 0; } to { opacity: 1; } }
+
+/* Reduzir movimento: pelo aparelho (prefers-reduced-motion) ou pelo menu da conta (classe sem-movimento) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+html.sem-movimento *, html.sem-movimento *::before, html.sem-movimento *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

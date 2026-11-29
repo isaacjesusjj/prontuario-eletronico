@@ -17,6 +17,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; style-src 'self' 'unsafe-inline' https://vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; img-src 'self' data: blob: https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; font-src 'self' https://vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; connect-src 'self' https://*.supabase.co https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; frame-src blob: https://vlibras.gov.br; object-src 'none'; base-uri 'self'; form-action 'self'">
   <!-- Ícone da aba embutido (evita o erro 404 do favicon.ico no console) -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23007931'/%3E%3Ccircle cx='25' cy='32' r='12.5' fill='none' stroke='%23fff' stroke-width='5'/%3E%3Ccircle cx='39' cy='32' r='12.5' fill='none' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E">
+  <!-- Aplicativo: instalar na tela inicial (manifesto + ícones) e abrir sem internet (sw.js, registrado em js/aplicativo.js) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/icone-180.png">
+  <meta name="apple-mobile-web-app-title" content="Vinculum">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
@@ -35,6 +39,9 @@
   <div class="faixa-aviso" role="note">Protótipo acadêmico · dados fictícios</div>
 
   <header class="topo" id="topo"></header>
+
+  <!-- Aviso de conexão: aparece quando a internet cai (js/aplicativo.js) -->
+  <div class="aviso-conexao" id="aviso-conexao" role="status" hidden></div>
 
   <div class="layout">
     <nav class="menu" id="menu" aria-label="Menu principal"></nav>
@@ -78,6 +85,8 @@
   <script src="js/ui.js"></script>
   <script src="js/acessibilidade.js"></script>
   <script src="js/privacidade.js"></script>
+  <script src="js/aplicativo.js"></script>
+  <script src="js/movimento.js"></script>
   <script src="js/telas-entrada.js"></script>
   <script src="js/telas-painel.js"></script>
   <script src="js/telas-caso.js"></script>

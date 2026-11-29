@@ -1,5 +1,7 @@
 # Progresso do trabalho
 
+**29/11/2026, branch `app-e-movimento` (ainda não publicado):** o Vinculum vira aplicativo (instala na tela inicial e abre sem internet), ganha animações curtas com "Reduzir movimento" no menu da conta, aviso de conexão e caixas de texto que crescem; o botão da conta teve o contraste corrigido. Detalhes no README, seção "Aplicativo e animações". Site: 454 de 454. **Atenção:** o teste do banco falha desde 18/11 por causa da data (a sessão `s32` do JSON é de 18/11/2026 e o `migrar_json.py` não desloca as datas como o site); com o relógio em 14/11 ele dá 201 de 201. Não tem relação com este branch.
+
 Última atualização: 14/11/2026 (revisão técnica e visual sem "cara de IA" publicados na `main`; para voltar ao estado anterior: commit `31bd555`). Antes: 09/11/2026 (etapas A, B, D e os blocos 1 a 4 da etapa E concluídos e publicados). Pausa anterior: 06/11/2026, 22h30.
 
 **Publicado em 08/11/2026:** o branch `andamento-06-11` foi juntado à `main`, e o site no ar tem todas as melhorias.

@@ -1,6 +1,6 @@
 /* =========================================================
-   acessibilidade.js — tamanho do texto, alto contraste e
-   VLibras (tradução para Libras do Governo Federal).
+   acessibilidade.js — tamanho do texto, alto contraste,
+   reduzir movimento e VLibras (tradução para Libras do Governo Federal).
    Referências: ABNT NBR 17225:2025 (baseada na WCAG 2.2) e
    Lei Brasileira de Inclusão (Lei 13.146/2015, art. 63).
    As preferências ficam só neste navegador.
@@ -11,7 +11,13 @@ window.PEP = PEP;
 PEP.acessibilidade = (function () {
   var CHAVE = 'vinculo-acessibilidade';
   var NIVEIS = [100, 112.5, 125, 150];   // % do tamanho do texto
-  var pref = { fonte: 0, contraste: false };
+  var pref = { fonte: 0, contraste: false, semMovimento: false };
+
+  // "Reduzir movimento" (WCAG 2.3.3): desliga as animações (js/movimento.js e seção Movimento do CSS).
+  // Se o próprio aparelho já pede menos movimento, as animações ficam desligadas de qualquer jeito.
+  function movimentoReduzidoNoAparelho() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
 
   function ler() { try { pref = JSON.parse(localStorage.getItem(CHAVE)) || pref; } catch (e) { /* usa o padrão */ } }
   function gravar() { try { localStorage.setItem(CHAVE, JSON.stringify(pref)); } catch (e) { /* ignora */ } }
@@ -26,6 +32,25 @@ PEP.acessibilidade = (function () {
       var estado = b.querySelector('.estado');   // "ligado/desligado" no menu da conta
       if (estado) estado.textContent = pref.contraste ? 'ligado' : 'desligado';
     }
+    document.documentElement.classList.toggle('sem-movimento', !!pref.semMovimento);
+    var reduzido = movimentoReduzido();
+    var m = document.querySelector('[data-acao="reduzir-movimento"]');
+    if (m) {
+      m.setAttribute('aria-pressed', reduzido ? 'true' : 'false');
+      var estadoM = m.querySelector('.estado');
+      if (estadoM) estadoM.textContent = reduzido ? 'ligado' : 'desligado';
+    }
+  }
+  function movimentoReduzido() { return !!pref.semMovimento || movimentoReduzidoNoAparelho(); }
+
+  function alternarMovimento() {
+    if (movimentoReduzidoNoAparelho()) {
+      PEP.ui.toast('As animações já estão desligadas pela configuração do aparelho ("reduzir movimento").');
+      return;
+    }
+    pref.semMovimento = !pref.semMovimento;
+    gravar(); aplicar();
+    PEP.ui.toast(pref.semMovimento ? 'Animações desligadas.' : 'Animações ligadas.');
   }
 
   function mudarFonte(passo) {
@@ -72,5 +97,6 @@ PEP.acessibilidade = (function () {
 
   ler();
   aplicar();
-  return { aplicar: aplicar, mudarFonte: mudarFonte, alternarContraste: alternarContraste, abrirVlibras: abrirVlibras };
+  return { aplicar: aplicar, mudarFonte: mudarFonte, alternarContraste: alternarContraste, abrirVlibras: abrirVlibras,
+    alternarMovimento: alternarMovimento, movimentoReduzido: movimentoReduzido };
 })();
