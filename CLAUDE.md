@@ -17,7 +17,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Preparar os testes (uma vez): `pip install playwright && python -m playwright install chromium`, `cd testes && npm install` e `cd banco && npm install`.
 - Antes de todo commit, rode os três e só siga com tudo verde:
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 495 de 495 (79 telas no axe-core).
+  - `python testes/testar_site.py` → hoje 497 de 497 (79 telas no axe-core). Sem acesso ao vlibras.gov.br, as 2 verificações do Libras ao vivo são puladas e dá 495: não é falha.
   - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 222 de 222.
   - No GitHub, os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
@@ -81,7 +81,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 
 ## Pendências
 
-- O andamento detalhado (o que foi feito, o que falta e o próximo passo) está em `docs/progresso.md`. Revisão técnica independente (relatório em `docs/revisao-tecnica.md`, com as decisões pendentes D-01 a D-07) e visual sem "cara de IA" publicados na `main` em 14/11/2026 (antes: commit `31bd555`). As melhorias de novembro (branch `andamento-06-11`) foram publicadas na `main` em 08/11/2026.
+- O andamento detalhado (o que foi feito, o que falta e o próximo passo) está em `docs/progresso.md`. Revisão técnica independente (relatório em `docs/revisao-tecnica.md`, com as decisões pendentes D-01 a D-07) e visual sem "cara de IA" publicados na `main` em 14/11/2026 (antes: commit `31bd555`). As melhorias de novembro (branch `andamento-06-11`) foram publicadas na `main` em 08/11/2026. Aplicativo e animações, sugestões do grupo, correção da data do banco e jeito de app: publicados na `main` em 29/11/2026. O roteiro e o relatório final da banca (03/12/2026) foram postos em dia no mesmo dia.
 - Validar com o cliente: perda de vaga também com 3 faltas intercaladas (`regras.faltasIntercaladasSugestao`), as mudanças nos requisitos da Etapa 1 (tabela no README) e "800 usuários simultâneos" × "800 estudantes".
 - Ligar o banco: seguir `banco/README.md` e trocar o adaptador em `js/config-banco.js`. A explicação do banco e das projeções de uso (para o professor) está em `docs/banco-de-dados.md`; os números saem de `python banco/projecao.py`. Mudou o schema ou as premissas: atualize o documento junto.
 - O grupo decidiu deixar as escalas PHQ-9 e GAD-7 para depois (se entrarem, só com as pontuações). O Figma (Etapa 3) ainda não tem as telas novas.

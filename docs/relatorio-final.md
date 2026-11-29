@@ -1,24 +1,26 @@
 # Relatório final das melhorias — Vinculum
 
-Para: Daniel, Dilson e Isaac. Novembro de 2026.
+Para: Daniel, Dilson e Isaac. Novembro de 2026 (atualizado em 29/11/2026).
 
 Este relatório resume o que mudou no prontuário, por quê, como mostrar na banca (03/12/2026) e o que ainda precisa ser validado por quem é de fora do grupo. O passo a passo da demonstração está em [`roteiro-apresentacao.md`](roteiro-apresentacao.md) (passo 9 e "Perguntas prováveis").
 
 ## Onde está o trabalho
 
-- **Publicado em 08/11/2026**: as melhorias foram feitas no branch `andamento-06-11` e juntadas à `main`, que publica o site: https://isaacjesusjj.github.io/prontuario-eletronico/
+- **Tudo publicado na `main`**, que publica o site: https://isaacjesusjj.github.io/prontuario-eletronico/. As linhas 1 a 9 da tabela abaixo foram feitas no branch `andamento-06-11` (juntado em 08/11/2026); as linhas 10 a 15 são as rodadas seguintes, até 29/11/2026, cada uma com uma seção no `README.md`.
 - Quem já tinha aberto o site recebe os dados novos sozinho (a versão do JSON mudou). Se algo parecer estranho, use "Restaurar dados de demonstração" na tela de entrada.
 - Para rodar no computador: `python -m http.server 8000` na pasta do projeto (detalhes no `CLAUDE.md`).
 
 ## Em números
 
-| | Antes | Agora |
-|---|---|---|
-| Verificações automáticas do site | 154 | **287** |
-| Telas conferidas no teste de acessibilidade (WCAG 2.2 AA) | 45 | **59** |
-| Verificações do banco (PostgreSQL de verdade) | 56 | **150**, quase metade tentando burlar as regras |
-| Tabelas do banco | 25 | **30** |
-| Problemas no validador do JSON | 0 | **0** |
+| | Antes (06/11) | 08/11 | Agora (29/11) |
+|---|---|---|---|
+| Verificações automáticas do site | 154 | 287 | **497** |
+| Telas conferidas no teste de acessibilidade (WCAG 2.2 AA) | 45 | 59 | **79** |
+| Verificações do banco (PostgreSQL de verdade) | 56 | 150 | **222**, quase metade tentando burlar as regras |
+| Tabelas do banco | 25 | 30 | **32** |
+| Problemas no validador do JSON | 0 | 0 | **0** |
+
+As 497 do site contam as 2 verificações do Libras ao vivo, que só rodam quando o computador alcança o site do VLibras (no GitHub Actions, rodam); sem ele, são 495.
 
 ## O que mudou, na ordem problema → o que fizemos → como mostrar
 
@@ -33,6 +35,12 @@ Este relatório resume o que mudou no prontuário, por quê, como mostrar na ban
 | 7 | A tela prometia senha provisória, mas não havia como gerar | Direção e técnica geram senha provisória e desativam ou reativam contas; a técnica cria o acesso do paciente ao portal | Passo 9: Marta → Estudantes e contas |
 | 8 | Senha vazada bastava para abrir o prontuário | Verificação em duas etapas (código do aplicativo do celular), com códigos de recuperação; no banco, quem ligou e entrou só com a senha não vê nada | Passo 9: Minha conta → Ativar |
 | 9 | No fim do semestre o estagiário sai, mas o caso ficava preso numa dupla sem ninguém | Resumo de transferência (pré-preenchido, validado pela supervisão) e passagem do caso registrada, com lista de conferência; a dupla anterior perde o acesso na hora | Passo 9: Duda → resumo; Helena → passagem |
+| 10 | O documento psicológico era só um registro simples (tipo, título e destinatário), sem as seções da Res. CFP 06/2019 nem a assinatura do supervisor; a comunicação com terceiros (encaminhamento, requisição, quebra de sigilo) não tinha registro próprio | Documentos psicológicos nas cinco modalidades da resolução, com as seções obrigatórias, assinatura do supervisor, impressão e protocolo de entrega; comunicações a terceiros com fundamento, e o paciente vê com quem os dados foram compartilhados | Passo 9: Documentos psicológicos; Comunicações |
+| 11 | Duas sessões podiam cair na mesma sala no mesmo horário; não havia como ver os atendimentos mês a mês | Toda sessão tem sala, e a sala ocupada é recusada (no site e no banco); gráfico de atendimentos por mês sem biblioteca de terceiros, com cores testadas para daltonismo | Passo 9: Gráfico e salas |
+| 12 | No celular, o topo com 9 botões ocupava um terço da tela e o prontuário tinha 8 abas em 4 linhas; as cores não eram as da Faculdade | Redesenho Vinculum: verde e logotipo da Faculdade, uma fonte só, barra de navegação embaixo no celular, painel com uma lista única de pendências, prontuário em 6 abas; textos revisados (sem travessão, sem "(a)", diálogo do próprio site no lugar da janela do navegador) | Qualquer passo, no celular |
+| 13 | Algumas ações conferiam quem pedia, mas não em que estado o caso estava (por exemplo, encerrar por abandono sem as faltas ou trocar a dupla sem a passagem), e podiam ser chamadas pelo console | Revisão técnica independente: 54 achados, todos os defeitos corrigidos com teste; as ações repetem as condições da tela, e o banco ganhou os gatilhos que faltavam | "Provas ao vivo (F12)"; relatório em [`revisao-tecnica.md`](revisao-tecnica.md) |
+| 14 | No celular, o Vinculum abria sempre pelo navegador e não abria sem internet | Instala na tela inicial como aplicativo e abre sem internet (a cópia guarda só os arquivos do próprio site); o ícone mostra o número de pendências; animações curtas, com "Reduzir movimento" | Passo 9: Aplicativo no celular |
+| 15 | A supervisão só via quem a direção já tinha posto no grupo; a técnica não tinha como cadastrar quem chegava sem passar pela fila, e no celular a busca dela ficava escondida em "Mais" | Sugestões do grupo: a supervisão também cadastra estudantes e monta duplas vendo todos (até quarteto); a técnica cadastra fora da fila pela mesma triagem e localiza o paciente pelo painel | Passo 9: Sugestões do grupo |
 
 As mensagens dos commits no GitHub explicam cada mudança em detalhe e servem de cola para as perguntas.
 
@@ -49,6 +57,10 @@ O professor (no papel de PO) quer entender o JSON. O princípio continua o mesmo
 | `transferencias` | tabela `transferencias` | Passagem do caso para outra dupla (de onde, para onde, resumo ou justificativa) |
 | campos novos: `evolucoes.tipo`, `sessoes.avisoPaciente` e `motivoFalta`, `inscricoes.sinalUrgencia`, `encerramentos.destino` | colunas novas | Resumo de transferência, falta avisada, urgência na fila, encaminhamento com destino |
 | `_config.regras` (11 regras novas) e `_config.listas` (11 listas novas), `_config.revisorEscrita` | não viram tabela: são configuração | A supervisão muda prazos, listas e regras do revisor sem mexer no código |
+| `eventosDocumento` (e as modalidades em `documentos`) | tabela `eventos_documento` | O documento psicológico nunca muda: entrega, devolutiva e anulação são registros novos |
+| `comunicacoes` | tabela `comunicacoes` | Comunicação a terceiros, com fundamento, e o que o paciente vê dela |
+| campos novos: `pacientes.emergenciaNome`, `emergenciaVinculo` e `emergenciaTelefone`, `sessoes.sala`, `inscricoes.origem` | colunas novas | Contato de emergência, sala da sessão e inscrição feita pelo formulário ou pela equipe |
+| `_config.listas.salas`, `modalidadesDocumento`, `termosClinicosDeclaracao` e `tiposComunicacao`; `_config.regras.maxEstagiariosPorDupla` | configuração | Salas, modalidades de documento e o limite de 4 estagiários por dupla, trio ou quarteto, sem mexer no código |
 
 Frase para a banca: "Toda regra nova está em três lugares que conversam: no JSON (`_config`), no site (`js/permissoes.js`) e no banco (`banco/schema.sql`). Os testes conferem os três."
 
@@ -83,15 +95,16 @@ Diga isso na banca antes que perguntem: mostra maturidade.
 - A verificação em duas etapas está pronta, mas desligada como obrigatória no protótipo, para a demonstração não exigir celular.
 - A assinatura é eletrônica simples (login + hash). Documento enviado a terceiros deveria usar assinatura avançada (gov.br).
 - As escalas PHQ-9 e GAD-7 ficaram de fora, por decisão do grupo. Podem entrar depois, só com as pontuações.
-- **O Figma (Etapa 3) foi feito a partir das telas antigas.** As telas novas (risco e segurança, passagem do caso, verificação em duas etapas, revisor, contas) ainda não estão nele.
+- **O Figma (Etapa 3) foi feito a partir das telas antigas.** Ainda não tem o visual Vinculum nem as telas novas (risco e segurança, passagem do caso, verificação em duas etapas, revisor, contas, documentos, duplas com todos os estudantes).
+- As notificações no celular estão só estudadas ([`notificacoes.md`](notificacoes.md)): o envio precisa do servidor e entra quando o banco for ligado.
 
 ## Próximos passos sugeridos
 
-1. Cada integrante abre o branch, percorre o passo 9 do roteiro e anota dúvidas.
+1. Cada integrante abre o site, percorre o passo 9 do roteiro (com os itens novos: sugestões do grupo e aplicativo no celular) e anota dúvidas.
 2. Levar a lista "O que validar" à supervisão e, se possível, ao jurídico.
 3. Atualizar o Figma com as telas novas, se o professor for cobrar a Etapa 3 junto.
 4. Mudanças novas: fazer num branch, rodar os três testes e só então juntar na `main` (isso publica o site).
-5. Depois do PIC: ligar o banco seguindo o `banco/README.md`.
+5. Depois do PIC: ligar o banco seguindo o `banco/README.md` e, com ele, as notificações no celular (passo a passo na seção 6 de [`notificacoes.md`](notificacoes.md)).
 
 ## Glossário rápido
 

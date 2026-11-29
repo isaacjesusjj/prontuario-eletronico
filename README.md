@@ -115,7 +115,7 @@ PostgreSQL no Supabase (região São Paulo). Projeção (conta em `banco/projeca
 
 | O quê | Como rodar | Resultado |
 |---|---|---|
-| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 495 de 495 |
+| Site: regras, validadores, segurança, LGPD, acessibilidade | `python testes/testar_site.py` | [`testes/resultado-testes.md`](testes/resultado-testes.md) — 497 de 497 (495 sem acesso ao vlibras.gov.br, que as 2 verificações do Libras ao vivo usam) |
 | Banco: schema, migração, imutabilidade, RLS por perfil, regras contra o uso direto da API, MFA, auditoria | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | [`banco/resultado-teste.md`](banco/resultado-teste.md) — 222 de 222 |
 | JSON antes de migrar | `python ferramentas/validar_json.py` | 0 problemas |
 

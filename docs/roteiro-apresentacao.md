@@ -9,6 +9,7 @@ Duração sugerida: 12 minutos de site + o diagnóstico de viabilidade nos slide
 3. Navegador em tela cheia, zoom entre 100% e 125%.
 4. Para trocar de perfil, toque no botão da conta (a letra no canto superior direito) → **Sair**. Senha de todas as contas: **demonstracao2026**.
 5. Para mostrar no celular: abra o mesmo link no telefone, ou no computador use a ferramenta de desenvolvedor (F12 → ícone de celular). A navegação fica na barra de baixo.
+6. **Abra o site uma vez com internet** no computador e no celular da apresentação, de preferência na véspera. Depois disso ele abre mesmo se a internet cair: a faixa "Sem internet" avisa, e o protótipo continua funcionando no aparelho.
 
 ## Cola de logins
 
@@ -70,7 +71,7 @@ Duração sugerida: 12 minutos de site + o diagnóstico de viabilidade nos slide
 
 - `marta.direcao` → **Indicadores** (sem nomes) → **Grupos** → **Encerrar estágio**: o acesso termina na hora (o aviso diz quantos casos ficam sem dupla, sem nome de paciente).
 - `iara.estagiaria`: entra, mas não vê nenhum caso (vínculo do semestre passado).
-- Botão da conta (no topo, à direita): tamanho do texto, alto contraste e **Libras** (o avatar do VLibras abre e sinaliza; toque num texto, como o título, para ver a tradução). Rodapé: **Regras e leis** (cada regra com a norma) e **Acessibilidade**.
+- Botão da conta (no topo, à direita): tamanho do texto, alto contraste, **Reduzir movimento** e **Libras** (o avatar do VLibras abre e sinaliza; toque num texto, como o título, para ver a tradução). Rodapé: **Regras e leis** (cada regra com a norma) e **Acessibilidade**.
 - Passe para os slides: "Agora, por que isso é viável."
 
 ## 9. Diferenciais — se sobrar tempo, ou para as perguntas (3 min)
@@ -89,6 +90,8 @@ Escolha dois ou três, conforme o tempo.
 - **Gráfico e salas:** no painel de `helena.supervisora`, o gráfico de atendimentos por mês: passe o mouse ou use Tab numa coluna; "Ver os números" abre a tabela. Em **Sessões**, agende escolhendo a sala: a sala ocupada é recusada. Em **Agenda**, o filtro **Sala** mostra a ocupação.
 - **Contas:** `marta.direcao` → **Estudantes** → **Gerar senha provisória** (aparece uma vez; no banco fica só o hash).
 - **Verificação em duas etapas:** **Minha conta** → **Ativar a verificação em duas etapas** → a chave para o aplicativo autenticador. Se alguém do grupo tiver o app no celular, mostre ao vivo: depois de **Sair**, a senha certa não basta. Ao terminar, use **"Restaurar dados de demonstração"**.
+- **Sugestões do grupo:** `ana.tecnica` → no painel, **Localizar paciente** → digite "Exemplo" → Enter: abre a busca, e o termo não vai para o endereço da página. Na **Fila**, **Cadastrar paciente que não está na fila**: a mesma triagem, vazia; sem confirmar que o aviso de privacidade foi explicado, nada é gravado. Depois, `helena.supervisora` → **Duplas e trios** (no celular, em **Mais**): em "Todos os estudantes cadastrados", Hugo está "sem grupo" → escolha **Dupla 1** → **Incluir**: a dupla vira trio. O limite é de quatro estagiários; o quinto é recusado, também no banco. Frase: "A supervisão monta as duplas vendo todos os estudantes e também cadastra a turma, em **Estudantes**. Quem atribui o paciente continua sendo o supervisor."
+- **Aplicativo no celular:** no celular, abra o site → botão da conta → **Instalar o Vinculum** (no Android, e no computador com Chrome ou Edge; no iPhone, Safari → **Compartilhar** → **Adicionar à Tela de Início**; se já estiver instalado, o botão não aparece: abra pelo ícone). O Vinculum abre pelo ícone, sem a barra do navegador; no Android, o toque longo no ícone mostra os atalhos **Agenda** e **Minha conta**. No computador, instalado, o ícone mostra só o número de pendências (evoluções para validar, por exemplo). Sem internet: F12 → **Network** → **Offline** → recarregue: o site abre pela cópia guardada, com a faixa "Sem internet". Frase: "A cópia guarda só os arquivos do próprio site. Quando o banco for ligado, dado de paciente nunca fica nela, e o ícone nunca mostra nome."
 
 ## Provas ao vivo (F12)
 
@@ -104,7 +107,7 @@ Escolha dois ou três, conforme o tempo.
 - **Quais as stacks?** Hoje: HTML, CSS e JavaScript puros no GitHub Pages. Banco: PostgreSQL no Supabase (região São Paulo), com Supabase Auth e Storage. A troca é `js/config-banco.js`.
 - **O banco aguenta?** ~109 MB por ano no cenário atual (2,1 GB em 20 anos, mais 2,9 GB de anexos); ~21 GB em 20 anos no cenário ×10. O pico é de ~47 pessoas ao mesmo tempo. Cabe no plano Pro do Supabase (US$ 25/mês, 8 GB de banco); quem mais cresce é a auditoria (registro de quem abriu cada prontuário). Detalhes em `docs/banco-de-dados.md`.
 - **Por que não MySQL?** Também aguentaria, mas não tem regra de acesso por linha: o sigilo ficaria só no código.
-- **Como provam que funciona?** 417 verificações automáticas no site (73 telas conferidas no teste de acessibilidade), 201 no banco (PostgreSQL de verdade, quase metade tentando burlar as regras) e o validador do JSON.
+- **Como provam que funciona?** 497 verificações automáticas no site (79 telas conferidas no teste de acessibilidade), 222 no banco (PostgreSQL de verdade, quase metade tentando burlar as regras) e o validador do JSON. Os três rodam sozinhos no GitHub a cada envio (aba **Actions**).
 - **E se alguém chamar a API direto?** O banco aplica as mesmas regras (RLS e triggers): a estagiária só recebe as linhas dos casos dela e não consegue, por exemplo, gravar uma evolução já "validada".
 - **E se roubarem a senha?** Com a verificação em duas etapas, a senha sozinha não abre nada, nem no banco. Em produção, ela é obrigatória para a equipe.
 - **E se o paciente estiver em risco?** O risco é registrado no caso, a supervisão precisa dar ciência, a notificação obrigatória tem órgão e prazo à vista e o plano de segurança fica com o paciente. O sistema não é canal de crise: mostra CVV 188 e SAMU 192.
@@ -116,9 +119,12 @@ Escolha dois ou três, conforme o tempo.
 - **Por que a direção não vê o prontuário?** Sigilo: a função dela é acadêmica; indicadores bastam.
 - **Por que o paciente pode ler o prontuário?** É direito dele (Res. CFP 05/2025, art. 13). Por isso o registro é técnico e a supervisão fica separada.
 - **E o Figma?** É a Etapa 3, feita a partir das telas do site.
+- **Tem aplicativo?** Tem: o Vinculum instala na tela inicial do celular e do computador e abre sem internet, sem passar por loja. Na App Store seria preciso um aplicativo nativo, conta paga de desenvolvedor e a revisão da Apple; para o PIC, a instalação pela tela inicial resolve, e o aplicativo se atualiza sozinho a cada publicação.
+- **E notificação no celular?** Está estudada em `docs/notificacoes.md`: funciona no Android, no iPhone com o Vinculum instalado e no computador, mas o envio precisa do servidor, então entra quando o banco for ligado. O texto é sempre genérico: nem nome, nem conteúdo clínico.
+- **Por que trio e quarteto?** Decisão do grupo a partir de uma sugestão do Dilson: o limite é de pessoas (até 4 estagiários), não de pacientes. Direção e supervisão cadastram os estudantes; a supervisão monta as duplas e atribui os pacientes. Ainda precisa ser confirmado com o cliente.
 
 ## Plano B
 
-- **Sem internet:** abra a pasta no VS Code com a extensão **Live Server**.
+- **Sem internet:** se o site já foi aberto uma vez no aparelho, ele abre pela cópia guardada (aparece a faixa "Sem internet"). Se nunca foi aberto: abra a pasta no VS Code com a extensão **Live Server**.
 - **Algo estranho na tela:** **Sair** → **"Restaurar dados de demonstração"**.
 - **VLibras não abre:** depende do site do governo e da internet; mostre a declaração de acessibilidade. Se perguntarem de privacidade: o VLibras só carrega quando a pessoa pede, envia ao governo só o texto escolhido e o estatístico de uso dele fica bloqueado.

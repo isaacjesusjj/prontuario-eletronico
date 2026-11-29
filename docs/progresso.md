@@ -1,5 +1,7 @@
 # Progresso do trabalho
 
+**29/11/2026, documentos da banca em dia (branch `claude/vibrant-mendel-bw3ucp`):** o roteiro da apresentação ganhou os passos das sugestões do grupo e do aplicativo no celular, os números atuais dos testes, perguntas sobre aplicativo, notificações e quartetos e o plano B sem internet; o relatório final ganhou os números de hoje, as rodadas de 08/11 a 29/11 (linhas 10 a 15) e o que entrou no JSON; este arquivo, como retomar pela `main`. Nenhuma mudança no site. Testes: site 497 de 497 (as 2 do Libras ao vivo só rodam com acesso ao vlibras.gov.br; sem ele, 495); banco 222 de 222; JSON 0 problemas.
+
 **29/11/2026, jeito de app e animações por navegação:** análise com o Lighthouse, JSON baixado junto com os scripts, "Carregando" com os anéis, animação conforme o tipo de navegação, atalhos e capturas no manifesto, selo no ícone, toque sem atraso e sem "puxar para recarregar" no aplicativo instalado; estudo das notificações no celular em `docs/notificacoes.md`. Site: 495 de 495; banco: 222 de 222.
 
 **29/11/2026, branch `sugestoes-dilson` (publicado na `main` no mesmo dia):** as sugestões do Dilson de 11/11 (busca mais fácil para a técnica, supervisão cadastra estudantes e monta duplas com a lista de todos, técnica cadastra paciente fora da fila, quartetos). Detalhes no README, seção "Sugestões do grupo". Site: 483 de 483; banco: 222 de 222.
@@ -8,7 +10,7 @@
 
 **29/11/2026, teste do banco corrigido (branch `claude/friendly-faraday-ggkr0r`, juntado à `main` no mesmo dia):** falhava desde 18/11 por causa da data: a sessão `s32` do JSON é de 18/11/2026 ("futura" para a `dataBase` 06/11) e o `migrar_json.py` não deslocava as datas como o site, então em 18/11 ela virou passado e o banco passou a recusar o aviso de falta do paciente. Correção: o `migrar_json.py` anda as datas pela mesma regra de `js/dados.js` (diferença entre hoje, no fuso de São Paulo, e `_meta.dataBase`; a data de nascimento não anda). O resultado é igual ao do site, e o teste passa com a data de hoje e simulando outras (virada do ano às 22h30 de São Paulo, 01/03/2027, 29/02/2028). Consequência: o `dados-demo.sql` sai com as datas do dia em que é gerado (gere no dia de carregar no Supabase; commite só quando o JSON ou a migração mudar).
 
-Última atualização: 14/11/2026 (revisão técnica e visual sem "cara de IA" publicados na `main`; para voltar ao estado anterior: commit `31bd555`). Antes: 09/11/2026 (etapas A, B, D e os blocos 1 a 4 da etapa E concluídos e publicados). Pausa anterior: 06/11/2026, 22h30.
+Última atualização: 29/11/2026 (aplicativo, sugestões do grupo, correção da data do banco e jeito de app, tudo publicado na `main`; depois, os documentos da banca). Antes: 14/11/2026 (revisão técnica e visual sem "cara de IA" publicados na `main`; para voltar ao estado anterior: commit `31bd555`) e 09/11/2026 (etapas A, B, D e os blocos 1 a 4 da etapa E concluídos e publicados). Pausa anterior: 06/11/2026, 22h30.
 
 **Publicado em 08/11/2026:** o branch `andamento-06-11` foi juntado à `main`, e o site no ar tem todas as melhorias.
 
@@ -18,25 +20,25 @@ Pedido em andamento: "deixar o prontuário profissional, com todas as regras de 
 
 ## Como retomar em casa
 
-O branch está no GitHub. Na pasta do projeto:
+Tudo está na `main` (é o que o site publicado mostra). Na pasta do projeto:
 
 ```bash
-git fetch origin andamento-06-11
+git checkout main
 ```
 
 ```bash
-git checkout andamento-06-11
+git pull origin main
 ```
 
 Depois, rode os três testes (comandos no `CLAUDE.md`) antes de mexer em qualquer coisa.
 
-## Resultado dos testes (no último commit deste branch)
+## Resultado dos testes (29/11/2026, na `main`)
 
 | Teste | Comando | Resultado |
 |---|---|---|
 | Validador do JSON | `python ferramentas/validar_json.py` | **0 problemas**. 1 aviso de propósito: a sessão s40 do caso c03 está sem evolução, para mostrar o alerta de 48 h |
-| Site | `python testes/testar_site.py` | **417 de 417** (73 telas conferidas com axe-core, WCAG 2.2 AA) |
-| Banco | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | **201 de 201** |
+| Site | `python testes/testar_site.py` | **497 de 497** (79 telas conferidas com axe-core, WCAG 2.2 AA). Sem acesso ao vlibras.gov.br, as 2 verificações do Libras ao vivo são puladas e dá 495 |
+| Banco | `cd banco && python3 migrar_json.py && node testar_banco.mjs` | **222 de 222** |
 
 Antes deste trabalho eram 154 verificações no site e 56 no banco.
 
@@ -98,7 +100,7 @@ Ficou **de fora, por decisão do grupo**:
 1. Revisão do grupo: cada integrante percorre o passo 9 do roteiro (lista em `relatorio-final.md`).
 2. Validar com a supervisão e o jurídico (lista abaixo e no relatório).
 3. Atualizar o Figma com as telas novas, se a Etapa 3 for cobrada junto.
-4. Próximas conversas: passo a passo do banco de dados e versão em aplicativo (instalável no celular ou outra opção). O Figma (Etapa 3) precisa ganhar o visual novo.
+4. A versão em aplicativo foi feita em 29/11 (instala na tela inicial e abre sem internet). Próximas conversas: passo a passo do banco de dados e, com ele, as notificações no celular ([`notificacoes.md`](notificacoes.md)). O Figma (Etapa 3) precisa ganhar o visual novo.
 
 ## Para validar com quem é de fora do grupo
 
@@ -108,5 +110,5 @@ Ficou **de fora, por decisão do grupo**:
 
 ## Observação sobre os branches
 
-- `andamento-06-11` tem tudo e está no GitHub: os 8 commits de trabalho, os deste documento, o da documentação, o da transição de semestre e o do relatório final.
-- `melhorias-prontuario` existia só nesta máquina e tem os 7 primeiros commits. Não precisa ser usado: o `andamento-06-11` o substitui.
+- Tudo está na `main`. Os branches de cada rodada (`andamento-06-11`, `melhorias-bloco-1-2`, `melhorias-bloco-3`, `redesign-vinculum`, `ajustes-vinculum-2`, `banco-e-projecoes`, `revisao-tecnica`, `visual-sem-cara-de-ia`, `app-e-movimento`, `sugestoes-dilson`, `jeito-de-app` e `claude/friendly-faraday-ggkr0r`) já foram juntados e ficam no GitHub só como histórico.
+- `melhorias-prontuario` existia só numa máquina e tem os 7 primeiros commits. Não precisa ser usado.
