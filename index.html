@@ -77,36 +77,39 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="sr-only" id="anuncio" aria-live="polite"></div>
 
-  <!-- Scripts clássicos; os dados ficam em dados/dados-iniciais.json -->
-  <script src="js/config-banco.js"></script>
-  <script src="js/dados.js"></script>
-  <script src="js/seguranca.js"></script>
-  <script src="js/cofre.js"></script>
-  <script src="js/estado.js"></script>
-  <script src="js/repositorio.js"></script>
-  <script src="js/adaptador-supabase.js"></script>
-  <script src="js/validadores.js"></script>
-  <script src="js/revisor.js"></script>
-  <script src="js/grafico.js"></script>
-  <script src="js/exportar.js"></script>
-  <script src="js/arquivos.js"></script>
-  <script src="js/permissoes.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/acessibilidade.js"></script>
-  <script src="js/privacidade.js"></script>
-  <script src="js/aplicativo.js"></script>
-  <script src="js/movimento.js"></script>
-  <script src="js/telas-entrada.js"></script>
-  <script src="js/telas-painel.js"></script>
-  <script src="js/telas-caso.js"></script>
-  <script src="js/telas-caso-extra.js"></script>
-  <script src="js/telas-risco.js"></script>
-  <script src="js/telas-gestao.js"></script>
-  <script src="js/telas-gestao2.js"></script>
-  <script src="js/telas-agenda.js"></script>
-  <script src="js/telas-conta.js"></script>
-  <script src="js/telas-legal.js"></script>
-  <script src="js/acoes.js"></script>
-  <script src="js/inicio.js"></script>
+  <!-- Scripts clássicos; os dados ficam em dados/dados-iniciais.json.
+       defer (Bloco 9): o navegador baixa todos juntos e roda na mesma ordem, depois de ler a página.
+       Sem o defer, a política de segurança (meta CSP acima) desliga a busca antecipada do Chrome e os
+       30 arquivos desciam um de cada vez: no celular em 4G lento, 6,2 s até a tela; com defer, 1,9 s. -->
+  <script defer src="js/config-banco.js"></script>
+  <script defer src="js/dados.js"></script>
+  <script defer src="js/seguranca.js"></script>
+  <script defer src="js/cofre.js"></script>
+  <script defer src="js/estado.js"></script>
+  <script defer src="js/repositorio.js"></script>
+  <script defer src="js/adaptador-supabase.js"></script>
+  <script defer src="js/validadores.js"></script>
+  <script defer src="js/revisor.js"></script>
+  <script defer src="js/grafico.js"></script>
+  <script defer src="js/exportar.js"></script>
+  <script defer src="js/arquivos.js"></script>
+  <script defer src="js/permissoes.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/acessibilidade.js"></script>
+  <script defer src="js/privacidade.js"></script>
+  <script defer src="js/aplicativo.js"></script>
+  <script defer src="js/movimento.js"></script>
+  <script defer src="js/telas-entrada.js"></script>
+  <script defer src="js/telas-painel.js"></script>
+  <script defer src="js/telas-caso.js"></script>
+  <script defer src="js/telas-caso-extra.js"></script>
+  <script defer src="js/telas-risco.js"></script>
+  <script defer src="js/telas-gestao.js"></script>
+  <script defer src="js/telas-gestao2.js"></script>
+  <script defer src="js/telas-agenda.js"></script>
+  <script defer src="js/telas-conta.js"></script>
+  <script defer src="js/telas-legal.js"></script>
+  <script defer src="js/acoes.js"></script>
+  <script defer src="js/inicio.js"></script>
 </body>
 </html>

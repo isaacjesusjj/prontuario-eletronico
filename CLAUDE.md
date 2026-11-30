@@ -17,7 +17,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Preparar os testes (uma vez): `pip install playwright && python -m playwright install chromium`, `cd testes && npm install` e `cd banco && npm install`.
 - Antes de todo commit, rode os três e só siga com tudo verde:
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 598 de 598 (93 telas no axe-core).
+  - `python testes/testar_site.py` → hoje 601 de 601 (93 telas no axe-core).
   - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 224 de 224.
   - No GitHub, os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
@@ -25,7 +25,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 
 ## Arquitetura em poucas linhas
 
-- HTML, CSS e JavaScript puros, sem framework nem build. Scripts clássicos (sem `type="module"`), carregados em ordem no `index.html`, todos pendurados no objeto global `PEP`.
+- HTML, CSS e JavaScript puros, sem framework nem build. Scripts clássicos (sem `type="module"`), carregados em ordem no `index.html` com `defer` (baixam juntos; sem ele, a meta CSP desliga a busca antecipada do Chrome e os 30 arquivos descem um de cada vez), todos pendurados no objeto global `PEP`. Script novo entra com `defer`; o teste `desempenho` confere. Para medir a primeira visita: `python ferramentas/medir_desempenho.py` (relatório em `docs/desempenho.md`).
 - `js/inicio.js` inicializa: lê o JSON (`js/dados.js`), desloca as datas para que `_meta.dataBase` vire o dia de hoje, carrega a cópia de trabalho (`js/estado.js`) e desenha a tela pela rota `#/rota/...`.
 - Cada tela (`js/telas-*.js`) é uma função que devolve o HTML montado a partir dos dados. Risco e segurança ficam em `js/telas-risco.js`; o revisor de escrita em `js/revisor.js` (regras em `_config.revisorEscrita`); o modo discreto em `js/privacidade.js`. Botões têm `data-acao` e formulários têm `data-form`. O `js/acoes.js` trata todos por delegação: confere a permissão, grava pelo repositório, registra a auditoria e redesenha.
 - Toda gravação passa por `js/repositorio.js`. O adaptador é escolhido em `js/config-banco.js`: `'local'` hoje (JSON + cópia no navegador) e `'supabase'` quando o banco for ligado.

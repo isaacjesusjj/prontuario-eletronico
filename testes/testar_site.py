@@ -2237,6 +2237,26 @@ def telas_no_celular(nav, base):
     s.fechar()
 
 
+def desempenho(nav, base):
+    # Bloco 9 da auditoria: os scripts descem todos juntos (defer). Sem o defer, a meta CSP desliga a busca
+    # antecipada do Chrome e os 30 arquivos desciam um de cada vez (6,2 s até a tela no celular em 4G lento).
+    html = (RAIZ / "index.html").read_text(encoding="utf-8")
+    tags = re.findall(r"<script[^>]*>", html)
+    conferir("Desempenho", "todos os scripts do index.html têm defer (baixam juntos e rodam na mesma ordem)",
+             tags and all(" defer" in t and "src=" in t for t in tags) and 'type="module"' not in html, f"{len(tags)} scripts")
+    s = Sessao(nav, base, "Desempenho")
+    cdp = s.ctx.new_cdp_session(s.p)
+    cdp.send("Network.enable")
+    cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 60, "downloadThroughput": 2e6 / 8, "uploadThroughput": 1e6 / 8})
+    s.abrir("#/entrar")
+    levas = s.js("""() => { const l = performance.getEntriesByType('resource').filter(r => r.initiatorType === 'script').sort((a, b) => a.startTime - b.startTime);
+        let n = l.length ? 1 : 0; for (let i = 1; i < l.length; i++) if (l[i].startTime >= l[i - 1].responseEnd - 1) n++; return [n, l.length]; }""")
+    conferir("Desempenho", "com a rede lenta, os scripts descem juntos (no máximo 2 levas, antes eram 30)", levas[1] >= 30 and levas[0] <= 2, f"{levas[0]} levas para {levas[1]} scripts")
+    ordem = s.js("Object.keys(PEP).length > 10 && typeof PEP.app === 'object' && typeof PEP.acoes === 'object'")
+    conferir("Desempenho", "com defer, os scripts continuam rodando na ordem (a entrada abre e o PEP tem tudo)", ordem and s.h1() != "" and not erros_console)
+    s.fechar()
+
+
 def entrada_e_atalhos(nav, base):
     # Bloco 7 da auditoria: entrada com dois caminhos, menu da técnica mais curto e o atalho "Registrar evolução"
     s = Sessao(nav, base, "Entrada e atalhos", viewport={"width": 390, "height": 844}, reduced_motion="reduce")
@@ -2989,7 +3009,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras
