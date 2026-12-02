@@ -1,13 +1,13 @@
 # Resultado do teste do banco
 
-Gerado por `banco/testar_banco.mjs` em 2026-11-29 22:38 (UTC), num PostgreSQL 18.6 (PGlite).
+Gerado por `banco/testar_banco.mjs` em 2026-12-02 02:18 (UTC), num PostgreSQL 18.6 (PGlite).
 
-**224 de 224 verificações passaram.**
+**238 de 238 verificações passaram.**
 
 | | Verificação | Detalhe |
 |---|---|---|
-| ✓ | schema.sql roda sem erro | 36 tabelas |
-| ✓ | migração JSON → banco: mesmas quantidades em todas as tabelas | 268 registros em 26 tabelas (1871 ms) |
+| ✓ | schema.sql roda sem erro | 37 tabelas |
+| ✓ | migração JSON → banco: mesmas quantidades em todas as tabelas | 270 registros em 27 tabelas (1586 ms) |
 | ✓ | CPF com dígito verificador errado é recusado | recusado: new row for relation "pacientes" violates check constraint "pacientes_cpf_check" |
 | ✓ | CPF repetido é recusado | recusado: duplicate key value violates unique constraint "pacientes_cpf_unico" |
 | ✓ | telefone inválido é recusado | recusado: value for domain app.telefone violates check constraint "telefone_check" |
@@ -219,6 +219,20 @@ Gerado por `banco/testar_banco.mjs` em 2026-11-29 22:38 (UTC), num PostgreSQL 18
 | ✓ | técnica não grava inscrição já triada (a triagem vem pela atualização, com as regras dela) | recusado: new row violates row-level security policy for table "inscricoes" |
 | ✓ | técnica cadastra quem não está na fila (origem "equipe") e a triagem segue igual |  |
 | ✓ | as inscrições do JSON chegaram com origem "formulario" |  |
+| ✓ | paciente pede outro horário para a própria sessão, pelo portal |  |
+| ✓ | não abre dois pedidos para a mesma sessão | recusado: Já existe um pedido de agendamento em aberto para esta sessão. |
+| ✓ | paciente não escreve texto livre no pedido (o sistema não é canal de crise) | recusado: Pelo portal, o paciente pede outro horário ou um horário novo, sem texto livre. |
+| ✓ | paciente não pede pelo caso de outra pessoa | recusado: new row violates row-level security policy for table "pedidos_agenda" |
+| ✓ | estagiária de outro caso não vê os pedidos de agendamento de c01 |  |
+| ✓ | a técnica registra o canal real (não "portal") | recusado: A técnica registra o canal por onde o pedido chegou. |
+| ✓ | técnica registra pedido de cancelamento que chegou por telefone |  |
+| ✓ | recusar pedido exige o motivo | recusado: Para recusar, escreva o motivo ao paciente. |
+| ✓ | atender um pedido de cancelamento cancela a sessão agendada |  |
+| ✓ | a resposta ao pedido não é alterada depois | recusado: A resposta ao pedido de agendamento não é alterada. |
+| ✓ | a equipe anexa Word de até 10 MB e escolhe se o paciente pode baixar |  |
+| ✓ | arquivo acima de 10 MB é recusado pelo banco | recusado: new row for relation "anexos" violates check constraint "anexos_tamanho_check" |
+| ✓ | o paciente vê o anexo liberado e não vê o que ficou só para a equipe |  |
+| ✓ | o paciente pode baixar do depósito só o arquivo liberado |  |
 | ✓ | visitante se inscreve na fila sem login |  |
 | ✓ | visitante não lê a fila | recusado: permission denied for table inscricoes |
 | ✓ | visitante não lê pacientes | recusado: permission denied for table pacientes |
@@ -226,9 +240,9 @@ Gerado por `banco/testar_banco.mjs` em 2026-11-29 22:38 (UTC), num PostgreSQL 18
 | ✓ | a inscrição gerou evento de auditoria e a cadeia continua íntegra |  |
 | ✓ | indicadores do banco = indicadores da tela | atendidos 6, retorno 83%, em risco 1, ativos 4, na fila 6, motivos {"Horário incompatível":1} |
 | ✓ | caso com 2 faltas seguidas aparece em risco de abandono (c02) |  |
-| ✓ | atendimentos por mês do banco = contagem direta das sessões (6 meses, presença e os dois tipos de falta) | 2026-06: 0/0/0 · 2026-07: 0/0/0 · 2026-08: 0/0/0 · 2026-09: 7/1/2 · 2026-10: 13/0/0 · 2026-11: 8/2/2 |
+| ✓ | atendimentos por mês do banco = contagem direta das sessões (6 meses, presença e os dois tipos de falta) | 2026-07: 0/0/0 · 2026-08: 0/0/0 · 2026-09: 7/1/2 · 2026-10: 11/0/0 · 2026-11: 10/2/2 · 2026-12: 0/2/0 |
 | ✓ | indicadores trazem os motivos das faltas avisadas pelo paciente | {"transporte":1,"trabalho-estudo":1} |
-| ✓ | indicadores com filtro (3 meses, Grupo A) = contagem direta das sessões desse grupo no período, com 3 meses no gráfico | 11 presenças (direto: 11); sem filtro 28 |
+| ✓ | indicadores com filtro (3 meses, Grupo A) = contagem direta das sessões desse grupo no período, com 3 meses no gráfico | 9 presenças (direto: 9); sem filtro 28 |
 | ✓ | o filtro de grupo não amplia o acesso: a supervisora do Grupo A, filtrando o Grupo B, não vê nada | {"falta":0,"presente":0,"faltaJustificada":0} |
 
-Tamanho do banco de demonstração: 10.3 MB (inclui o catálogo do PostgreSQL). Maiores tabelas: usuarios 96 KB, assinaturas 96 KB, casos 64 KB, alocacoes 64 KB, auditoria_2026 64 KB.
+Tamanho do banco de demonstração: 10.4 MB (inclui o catálogo do PostgreSQL). Maiores tabelas: usuarios 96 KB, assinaturas 96 KB, casos 64 KB, alocacoes 64 KB, auditoria_2026 64 KB.
