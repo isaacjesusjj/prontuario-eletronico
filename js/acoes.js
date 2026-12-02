@@ -1225,6 +1225,7 @@ window.PEP = PEP;
       var resultado = b.getAttribute('data-resultado');
       if (!c || !R().podeResponderPedidoAgenda(u, c) || p.status !== 'aberto' || ['atendido', 'recusado'].indexOf(resultado) === -1) return negar();
       var resp = val('rpa-' + p.id);
+      PEP.telas._pedidoAberto = p.id;   // se a tela for redesenhada, o "Responder" deste pedido continua aberto
       if (resultado === 'recusado' && resp.length < 5) { PEP.form.aplicar(document, [['rpa-' + p.id, 'Para recusar, escreva o motivo ao paciente.']]); return; }
       if (resp.length > 300) { PEP.form.aplicar(document, [['rpa-' + p.id, 'No máximo 300 caracteres.']]); return; }
       repo().atualizar('pedidosAgenda', p.id, { status: resultado, resposta: resp, respondidoPor: u.id, respondidoEm: U().agora() });

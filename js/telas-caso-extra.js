@@ -26,14 +26,16 @@ PEP.telas = PEP.telas || {};
     PEP.lista('canaisPedidoAgenda').forEach(function (t) { canais[t.valor] = t.nome; });
     var html = '';
     if (abertos.length) {
+      // Compacto (meta do celular): uma linha por pedido; a resposta fica recolhida em "Responder"
       html += '<div class="cartao destaque-alerta"><h2>Pedidos de agendamento' + (comNome ? ': ' + esc(PEP.ui.nomePacienteDoCaso(caso)) : '') + '</h2>' + abertos.map(function (p) {
         var s = p.sessaoId ? PEP.util.porId(PEP.db.sessoes, p.sessaoId) : null, pz = R().prazoPedidoAgenda(p);
-        return '<div class="pedido-agenda"><p><strong>' + esc(nomes[p.tipo] || p.tipo) + '</strong>' + (s ? ' da sessão de ' + data(s.data) + ', ' + esc(s.hora) : '') +
-          (p.preferencia ? ' · prefere ' + esc(p.preferencia.toLowerCase()) : '') + '<br><span class="suave pequeno">' + esc(canais[p.canal] || p.canal) + ', em ' + data(p.em) +
-          ' · responder até ' + data(pz.limite) + ' (' + R().textoPrazo(pz.restam) + ')' + (p.observacao ? '. ' + esc(p.observacao) : '') + '</span></p>' +
-          (responde ? '<div class="campo"><label for="rpa-' + p.id + '">Resposta ao paciente (obrigatória para recusar)</label><input id="rpa-' + p.id + '" type="text" maxlength="300"></div>' +
+        return '<div class="pedido-agenda"><p><strong>' + esc(nomes[p.tipo] || p.tipo) + '</strong>' + (s ? ' de ' + data(s.data) + ', ' + esc(s.hora) : '') +
+          (p.preferencia ? ' · prefere ' + esc(p.preferencia.toLowerCase()) : '') + ' <span class="suave pequeno">· ' + esc(canais[p.canal] || p.canal) +
+          ' · até ' + data(pz.limite) + (p.observacao ? ' · ' + esc(p.observacao) : '') + '</span></p>' +
+          (responde ? '<details class="responder-pedido"' + (PEP.telas._pedidoAberto === p.id ? ' open' : '') + '><summary>Responder</summary>' +
+            '<div class="campo"><label for="rpa-' + p.id + '">Resposta ao paciente (obrigatória para recusar)</label><input id="rpa-' + p.id + '" type="text" maxlength="300"></div>' +
             '<div class="linha"><button class="botao pequeno" data-acao="responder-pedido-agenda" data-id="' + p.id + '" data-resultado="atendido">' + (p.tipo === 'cancelar' ? 'Cancelar a sessão' : 'Marcar como atendido') + '</button>' +
-            '<button class="botao secundario pequeno" data-acao="responder-pedido-agenda" data-id="' + p.id + '" data-resultado="recusado">Recusar</button></div>' : '') + '</div>';
+            '<button class="botao secundario pequeno" data-acao="responder-pedido-agenda" data-id="' + p.id + '" data-resultado="recusado">Recusar</button></div></details>' : '') + '</div>';
       }).join('') + '</div>';
     }
     if (R().podeRegistrarPedidoAgenda(u, caso) && !comNome) {

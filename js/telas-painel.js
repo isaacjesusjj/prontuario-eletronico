@@ -226,7 +226,7 @@ PEP.telas = PEP.telas || {};
     if (aberto) return '<p class="pequeno suave" style="margin:.3rem 0 0">Você pediu ' + (s ? 'outro horário' : 'um horário') + ': a clínica responde até ' + data(PEP.regras.prazoPedidoAgenda(aberto).limite) + '.</p>';
     var chave = s ? s.id : c.id;
     var periodos = '<option value="">Qualquer período</option>' + PEP.lista('periodos').map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
-    return '<details class="aviso-falta"><summary>' + (s ? 'Pedir outro horário' : 'Pedir um horário') + '</summary><div class="linha" style="margin-top:.4rem">' +
+    return '<details class="pedido-horario"><summary>' + (s ? 'Pedir outro horário' : 'Pedir um horário') + '</summary><div class="linha" style="margin-top:.4rem">' +
       '<label class="pequeno" for="pa-pref-' + chave + '">Melhor período</label><select id="pa-pref-' + chave + '" style="width:auto">' + periodos + '</select>' +
       '<button class="botao secundario pequeno" data-acao="pedir-agenda" data-caso="' + c.id + '"' + (s ? ' data-sessao="' + s.id + '"' : '') + '>Enviar pedido</button></div></details>';
   };

@@ -710,7 +710,7 @@ dl.plano dd { margin: .15rem 0 0; white-space: pre-wrap; }
 /* ---------- Portal do paciente: sessões ---------- */
 .sessao-paciente { border-bottom: 1px dashed var(--borda); padding: .5rem 0 .7rem; margin-bottom: .4rem; }
 .sessao-paciente:last-of-type { border-bottom: 0; }
-.aviso-falta summary { font-size: .9rem; color: var(--verde); font-weight: 600; margin-top: .3rem; }
+.aviso-falta summary, .pedido-horario summary { font-size: .9rem; color: var(--verde); font-weight: 600; margin-top: .3rem; }
 
 /* ---------- Privacidade na tela: cortina ---------- */
 .cortina { --anel-1: #fff; --anel-2: #bfe3cb; position: fixed; inset: 0; z-index: 200; background: #0f2a19; color: #fff; display: flex; flex-direction: column;
