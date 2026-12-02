@@ -17,6 +17,40 @@ PEP.telas = PEP.telas || {};
   function nomeMotivoFalta(id) { var m = PEP.lista('motivosFaltaPaciente').filter(function (x) { return x.id === id; })[0]; return m ? m.nome : id; }
 
   // ---------- Aba: sessões e faltas ----------
+  // Pedidos de agendamento do caso: os em aberto, com "Atender" e "Recusar" (motivo obrigatório), e o
+  // registro da técnica para o que chegou por telefone, e-mail ou presencialmente
+  PEP.telas.pedidosAgendaCaso = function (u, caso, comNome) {
+    var abertos = R().pedidosAgendaDoCaso(caso, 'aberto'), responde = R().podeResponderPedidoAgenda(u, caso);
+    var nomes = {}, canais = {};
+    PEP.lista('tiposPedidoAgenda').forEach(function (t) { nomes[t.valor] = t.nome; });
+    PEP.lista('canaisPedidoAgenda').forEach(function (t) { canais[t.valor] = t.nome; });
+    var html = '';
+    if (abertos.length) {
+      html += '<div class="cartao destaque-alerta"><h2>Pedidos de agendamento' + (comNome ? ': ' + esc(PEP.ui.nomePacienteDoCaso(caso)) : '') + '</h2>' + abertos.map(function (p) {
+        var s = p.sessaoId ? PEP.util.porId(PEP.db.sessoes, p.sessaoId) : null, pz = R().prazoPedidoAgenda(p);
+        return '<div class="pedido-agenda"><p><strong>' + esc(nomes[p.tipo] || p.tipo) + '</strong>' + (s ? ' da sessão de ' + data(s.data) + ', ' + esc(s.hora) : '') +
+          (p.preferencia ? ' · prefere ' + esc(p.preferencia.toLowerCase()) : '') + '<br><span class="suave pequeno">' + esc(canais[p.canal] || p.canal) + ', em ' + data(p.em) +
+          ' · responder até ' + data(pz.limite) + ' (' + R().textoPrazo(pz.restam) + ')' + (p.observacao ? '. ' + esc(p.observacao) : '') + '</span></p>' +
+          (responde ? '<div class="campo"><label for="rpa-' + p.id + '">Resposta ao paciente (obrigatória para recusar)</label><input id="rpa-' + p.id + '" type="text" maxlength="300"></div>' +
+            '<div class="linha"><button class="botao pequeno" data-acao="responder-pedido-agenda" data-id="' + p.id + '" data-resultado="atendido">' + (p.tipo === 'cancelar' ? 'Cancelar a sessão' : 'Marcar como atendido') + '</button>' +
+            '<button class="botao secundario pequeno" data-acao="responder-pedido-agenda" data-id="' + p.id + '" data-resultado="recusado">Recusar</button></div>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    if (R().podeRegistrarPedidoAgenda(u, caso) && !comNome) {
+      var sessoes = PEP.db.sessoes.filter(function (s) { return s.casoId === caso.id && s.presenca === 'agendada' && s.data >= PEP.util.hoje(); });
+      var opc = function (lista, vazio) { return (vazio ? '<option value="">' + vazio + '</option>' : '') + lista; };
+      html += '<details class="cartao secao"><summary><h2>Registrar pedido do paciente</h2></summary>' +
+        '<form data-form="registrar-pedido-agenda" data-caso="' + caso.id + '" novalidate><p class="suave pequeno">Para o que chegou por telefone, e-mail ou na recepção. O pedido pelo portal o paciente faz sozinho.</p><div class="grade-2">' +
+        '<div class="campo"><label for="rpa-tipo">Tipo</label><select id="rpa-tipo" name="tipo">' + PEP.ui.opcoes(PEP.lista('tiposPedidoAgenda')) + '</select></div>' +
+        '<div class="campo"><label for="rpa-sessao">Sessão</label><select id="rpa-sessao" name="sessao">' + opc(sessoes.map(function (s) { return '<option value="' + s.id + '">' + data(s.data) + ', ' + esc(s.hora) + '</option>'; }).join(''), 'Nenhuma (novo horário)') + '</select></div>' +
+        '<div class="campo"><label for="rpa-canal">Chegou por</label><select id="rpa-canal" name="canal">' + PEP.ui.opcoes(PEP.lista('canaisPedidoAgenda').filter(function (x) { return x.valor !== 'portal'; })) + '</select></div>' +
+        '<div class="campo"><label for="rpa-pref">Melhor período</label><select id="rpa-pref" name="preferencia">' + opc(PEP.lista('periodos').map(function (p) { return '<option>' + esc(p) + '</option>'; }).join(''), 'Qualquer período') + '</select></div></div>' +
+        '<div class="campo"><label for="rpa-obs">Observação (opcional)</label><input id="rpa-obs" name="observacao" type="text" maxlength="300"></div>' +
+        '<button type="submit" class="botao">Registrar pedido</button></form></details>';
+    }
+    return html;
+  };
+
   function abaSessoes(u, caso) {
     var sessoes = PEP.db.sessoes.filter(function (s) { return s.casoId === caso.id; })
       .sort(function (a, b) { return (b.data + b.hora).localeCompare(a.data + a.hora); });
@@ -24,7 +58,7 @@ PEP.telas = PEP.telas || {};
     var canaisLembrete = R().canaisDeLembrete(caso);   // vazio = sem autorização ou "não quero lembretes"
     var nomeCanal = { whatsapp: 'WhatsApp', email: 'e-mail' };
     var hoje = PEP.util.hoje();
-    var html = '';
+    var html = PEP.telas.pedidosAgendaCaso(u, caso);
 
     // Fluxo de abandono: aparece com N faltas seguidas sem justificativa (N vem do JSON)
     var contatos = PEP.db.contatos.filter(function (c) { return c.casoId === caso.id; });

@@ -25,7 +25,7 @@ PEP.app = (function () {
     caso: 'Prontuário', imprimir: 'Cópia do prontuário', supervisao: 'Validação de evoluções', fila: 'Fila de espera', triagem: 'Triagem', alocacao: 'Alocação',
     agenda: 'Agenda', indicadores: 'Indicadores', solicitacoes: 'Pedidos: cópia do prontuário', 'meu-prontuario': 'Meu prontuário', 'meus-dados': 'Meus dados',
     'meu-plano': 'Meu plano de segurança',
-    auditoria: 'Auditoria', 'pedidos-lgpd': 'Pedidos: direitos LGPD', conta: 'Minha conta', estudantes: 'Estudantes e contas', paciente: 'Editar cadastro',
+    auditoria: 'Auditoria', 'pedidos-lgpd': 'Pedidos: direitos LGPD', 'pedidos-agenda': 'Pedidos: agendamento', conta: 'Minha conta', estudantes: 'Estudantes e contas', paciente: 'Editar cadastro',
     'trocar-senha': 'Primeiro acesso', termo: 'Termo de responsabilidade', 'configurar-mfa': 'Verificação em duas etapas', busca: 'Busca de paciente', documento: 'Documento psicológico',
     mais: 'Mais'
   };
@@ -80,6 +80,7 @@ PEP.app = (function () {
       case 'indicadores': return T.indicadores(u);
       case 'solicitacoes': return T.solicitacoes(u);
       case 'pedidos-lgpd': return T.pedidosLgpd(u);
+      case 'pedidos-agenda': return T.pedidosAgenda(u);
       case 'meu-prontuario': return T.meuProntuario(u);
       case 'meus-dados': return T.meusDados(u);
       case 'meu-plano': return T.meuPlano(u);

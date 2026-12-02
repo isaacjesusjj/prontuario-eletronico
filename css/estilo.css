@@ -933,3 +933,8 @@ html.sem-movimento *, html.sem-movimento *::before, html.sem-movimento *::after 
 .paginacao span { color: var(--texto-suave); }
 .busca-contas { align-items: flex-end; gap: .5rem; margin: .5rem 0 1rem; }
 .busca-contas .campo { flex: 1; min-width: 12rem; margin: 0; }
+
+/* Pedidos de agendamento (aba Sessões do caso e Pedidos da técnica) */
+.pedido-agenda { padding: .6rem 0; border-top: 1px solid var(--borda); }
+.pedido-agenda:first-of-type { border-top: none; }
+.pedido-agenda p { margin: 0 0 .4rem; }

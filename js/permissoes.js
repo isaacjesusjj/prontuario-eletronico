@@ -526,6 +526,27 @@ PEP.regras = (function () {
     var limite = PEP.util.somarDias(p.em.slice(0, 10), PEP.regra('prazoRespostaTitularDias'));
     return { limite: limite, restam: p.status === 'respondido' ? null : PEP.util.diasEntre(PEP.util.hoje(), limite) };
   }
+  // ---------- Pedidos de agendamento (pedidosAgenda; no banco, app.pedido_agenda_regras) ----------
+  // O paciente pede pelo portal outro horário (para uma sessão) ou um horário novo, sem texto livre; a técnica
+  // registra o que chega por telefone, e-mail ou presencialmente. A dupla do caso ou a técnica responde.
+  function pedidosAgendaDoCaso(caso, status) {
+    return (PEP.db.pedidosAgenda || []).filter(function (p) { return p.casoId === caso.id && (!status || p.status === status); })
+      .sort(function (a, b) { return b.em.localeCompare(a.em); });
+  }
+  function pedidoAgendaAberto(casoId, sessaoId) {
+    return (PEP.db.pedidosAgenda || []).filter(function (p) { return p.casoId === casoId && p.status === 'aberto' && (p.sessaoId || null) === (sessaoId || null); })[0] || null;
+  }
+  function podePedirAgenda(u, caso) { return u.perfil === 'paciente' && caso.pacienteId === u.pacienteId && caso.status === 'ativo'; }
+  function podeRegistrarPedidoAgenda(u, caso) { return u.perfil === 'tecnico' && caso.status === 'ativo'; }
+  function podeResponderPedidoAgenda(u, caso) {
+    return caso.status === 'ativo' && (u.perfil === 'tecnico' || ehEstagiarioDoCaso(u, caso) || ehSupervisorDoCaso(u, caso));
+  }
+  // Prazo de resposta (prazoRespostaAgendaDias no JSON), como o dos pedidos LGPD
+  function prazoPedidoAgenda(p) {
+    var limite = PEP.util.somarDias(p.em.slice(0, 10), PEP.regra('prazoRespostaAgendaDias') || 2);
+    return { limite: limite, restam: p.status === 'aberto' ? PEP.util.diasEntre(PEP.util.hoje(), limite) : null };
+  }
+
   // "faltam 3 dias", "último dia: hoje", "vencido há 2 dias"
   function textoPrazo(restam) {
     if (restam === null) return '';
@@ -582,6 +603,8 @@ PEP.regras = (function () {
   }
 
   var regras = {
+    pedidosAgendaDoCaso: pedidosAgendaDoCaso, pedidoAgendaAberto: pedidoAgendaAberto, podePedirAgenda: podePedirAgenda,
+    podeRegistrarPedidoAgenda: podeRegistrarPedidoAgenda, podeResponderPedidoAgenda: podeResponderPedidoAgenda, prazoPedidoAgenda: prazoPedidoAgenda,
     nomePerfil: nomePerfil, alocacaoAtiva: alocacaoAtiva, alocacaoDoEstagiario: alocacaoDoEstagiario,
     estagiariosDoSubgrupo: estagiariosDoSubgrupo, estagiariosSemDupla: estagiariosSemDupla, estagiariosSemGrupo: estagiariosSemGrupo,
     estagiariosDoGrupo: estagiariosDoGrupo, subgruposDoGrupo: subgruposDoGrupo,

@@ -43,6 +43,7 @@ PEP.telas = PEP.telas || {};
       if (u.perfil === 'paciente' && !s.confirmada && s.data >= U().hoje()) extra = ' <button class="botao pequeno" data-acao="confirmar-sessao" data-id="' + s.id + '">Confirmar presença</button>';
       else extra = s.confirmada ? ' <span class="etiqueta validada">confirmada</span>' : ' <span class="etiqueta rascunho">a confirmar</span>';
       if (PEP.regras.podeAvisarFalta(u, s)) extra += PEP.telas.avisoFaltaPaciente(s);
+      if (u.perfil === 'paciente' && s.data >= U().hoje()) extra += PEP.telas.pedidoAgendaPaciente(PEP.util.porId(PEP.db.casos, s.casoId), s);
     }
     return '<li class="sessao-item"><span class="hora">' + esc(s.hora) + '</span> ' + link + (s.sala ? ' <span class="suave pequeno">' + esc(s.sala) + '</span>' : '') + ' <span class="etiqueta ' + CLASSE[s.presenca] + '">' + esc(status) + '</span>' + extra + '</li>';
   }

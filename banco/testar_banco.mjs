@@ -566,6 +566,33 @@ conferir('técnica cadastra quem não está na fila (origem "equipe") e a triage
   (await valores("select origem, status from inscricoes where id = 'i-equipe'"))[0].status === 'encaminhado-externo');
 conferir('as inscrições do JSON chegaram com origem "formulario"', (await valores("select count(*)::int n from inscricoes where origem = 'formulario'"))[0].n === json.inscricoes.length);
 
+// ---------- 6m. Pedidos de agendamento (paciente pelo portal, técnica pelos outros canais) ----------
+const sessoesC01 = (await valores("select id from sessoes where caso_id = 'c01' and presenca = 'agendada' and data >= current_date and id not in (select sessao_id from pedidos_agenda where status = 'aberto' and sessao_id is not null) order by data, hora limit 3")).map((r) => r.id);
+await como('u-pac1', async () => {
+  let erro = '';
+  try { await db.query(`insert into pedidos_agenda (caso_id, sessao_id, tipo, canal, preferencia, registrado_por) values ('c01', '${sessoesC01[1]}', 'remarcar', 'portal', 'Tarde', 'u-pac1')`); } catch (e) { erro = e.message.split('\n')[0]; }
+  conferir('paciente pede outro horário para a própria sessão, pelo portal', !erro, erro);
+  await recusaCom('não abre dois pedidos para a mesma sessão', `insert into pedidos_agenda (caso_id, sessao_id, tipo, canal, registrado_por) values ('c01', '${sessoesC01[1]}', 'remarcar', 'portal', 'u-pac1')`, 'Já existe um pedido');
+  await recusaCom('paciente não escreve texto livre no pedido (o sistema não é canal de crise)', `insert into pedidos_agenda (caso_id, sessao_id, tipo, canal, observacao, registrado_por) values ('c01', '${sessoesC01[2]}', 'remarcar', 'portal', 'texto livre', 'u-pac1')`, 'sem texto livre');
+  await recusaCom('paciente não pede pelo caso de outra pessoa', "insert into pedidos_agenda (caso_id, tipo, canal, registrado_por) values ('c02', 'agendar', 'portal', 'u-pac1')", 'row-level security');
+});
+conferir('estagiária de outro caso não vê os pedidos de agendamento de c01', (await como('u-est5', () => valores("select count(*)::int as n from pedidos_agenda where caso_id = 'c01'")))[0].n === 0);
+await como('u-tec', async () => {
+  await recusaCom('a técnica registra o canal real (não "portal")', `insert into pedidos_agenda (caso_id, sessao_id, tipo, canal, registrado_por) values ('c01', '${sessoesC01[2]}', 'cancelar', 'portal', 'u-tec')`, 'canal por onde');
+  let erro = '';
+  try { await db.query(`insert into pedidos_agenda (caso_id, sessao_id, tipo, canal, observacao, registrado_por) values ('c01', '${sessoesC01[2]}', 'cancelar', 'telefone', 'Ligou avisando viagem.', 'u-tec')`); } catch (e) { erro = e.message.split('\n')[0]; }
+  conferir('técnica registra pedido de cancelamento que chegou por telefone', !erro, erro);
+});
+const [{ id: pedidoCancelar }] = await valores(`select id from pedidos_agenda where sessao_id = '${sessoesC01[2]}' and status = 'aberto'`);
+await como('u-est1', async () => {
+  await recusaCom('recusar pedido exige o motivo', `update pedidos_agenda set status = 'recusado' where id = '${pedidoCancelar}'`, 'escreva o motivo');
+  await db.query(`update pedidos_agenda set status = 'atendido', resposta = 'Sessão cancelada.' where id = '${pedidoCancelar}'`);
+});
+conferir('atender um pedido de cancelamento cancela a sessão agendada', (await valores(`select presenca from sessoes where id = '${sessoesC01[2]}'`))[0].presenca === 'cancelada');
+await como('u-est1', async () => {
+  await recusaCom('a resposta ao pedido não é alterada depois', `update pedidos_agenda set resposta = 'trocada' where id = '${pedidoCancelar}'`, 'não é alterada');
+});
+
 // ---------- 7. Visitante (formulário público da fila) ----------
 const p05 = json.pacientes.find((p) => p.id === 'p05');
 await comoVisitante(async () => {

@@ -82,6 +82,15 @@ PEP.telas = PEP.telas || {};
     casos.filter(PEP.regras.emRiscoDeAbandono).forEach(function (c) {
       l.push(item('perigo', linkCaso(c, 'sessoes'), 'Risco de abandono: ' + PEP.regras.faltasSeguidas(c) + ' faltas seguidas. Registre a tentativa de contato antes de liberar a vaga.'));
     });
+    // Pedidos de agendamento em aberto: o prazo de resposta aparece na própria pendência
+    var nomesPedido = {};
+    PEP.lista('tiposPedidoAgenda').forEach(function (t) { nomesPedido[t.valor] = t.nome; });
+    casos.forEach(function (c) {
+      PEP.regras.pedidosAgendaDoCaso(c, 'aberto').forEach(function (p) {
+        var pz = PEP.regras.prazoPedidoAgenda(p);
+        l.push(item(pz.restam <= 0 ? 'alerta' : 'info', linkCaso(c, 'sessoes'), 'Pedido de agendamento (' + esc(nomesPedido[p.tipo] || p.tipo).toLowerCase() + '): responder até ' + data(pz.limite) + ', ' + PEP.regras.textoPrazo(pz.restam) + '.'));
+      });
+    });
     var ids = casos.map(function (c) { return c.id; }), hoje = PEP.util.hoje();
     var nomesFalta = {};
     PEP.lista('motivosFaltaPaciente').forEach(function (m) { nomesFalta[m.id] = m.nome; });
@@ -189,6 +198,8 @@ PEP.telas = PEP.telas || {};
       var pz = PEP.regras.prazoPedidoTitular(p);
       if (pz.restam <= 3) pend.push(item(pz.restam < 0 ? 'perigo' : 'alerta', '<a href="#/pedidos-lgpd">Pedido LGPD</a>', 'Prazo de resposta: ' + PEP.regras.textoPrazo(pz.restam) + ' (até ' + data(pz.limite) + ').'));
     });
+    var agendaAbertos = (PEP.db.pedidosAgenda || []).filter(function (p) { return p.status === 'aberto'; });
+    if (agendaAbertos.length) pend.push(item('info', '<a href="#/pedidos-agenda">Pedidos de agendamento</a>', agendaAbertos.length + ' em aberto (novo horário, remarcação ou cancelamento).'));
     if (pedidos.length || lgpd.length) pend.push(item('info', '<a href="#/solicitacoes">Pedidos dos pacientes</a>', pedidos.length + ' pedido(s) de cópia do prontuário e ' + lgpd.length + ' pedido(s) LGPD em aberto.'));
 
     return '<h1>Olá, ' + esc(u.nome) + '</h1><p class="subtitulo">' + esc(PEP.regras.descricaoUsuario(u)) + ' · ' + esc(u.crp) + '</p>' +
@@ -208,6 +219,31 @@ PEP.telas = PEP.telas || {};
       '<p class="suave pequeno" style="margin:.3rem 0 0">A falta avisada não conta como abandono. Se for uma crise, não espere a sessão: CVV 188 · SAMU 192.</p></details>';
   };
 
+  // Paciente: "Pedir outro horário" (ou um horário novo, sem sessão). Só o período preferido, de uma
+  // lista; quem responde é a clínica, no prazo de prazoRespostaAgendaDias. Pedido em aberto: mostra o andamento.
+  PEP.telas.pedidoAgendaPaciente = function (c, s) {
+    var aberto = PEP.regras.pedidoAgendaAberto(c.id, s ? s.id : null);
+    if (aberto) return '<p class="pequeno suave" style="margin:.3rem 0 0">Você pediu ' + (s ? 'outro horário' : 'um horário') + ': a clínica responde até ' + data(PEP.regras.prazoPedidoAgenda(aberto).limite) + '.</p>';
+    var chave = s ? s.id : c.id;
+    var periodos = '<option value="">Qualquer período</option>' + PEP.lista('periodos').map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
+    return '<details class="aviso-falta"><summary>' + (s ? 'Pedir outro horário' : 'Pedir um horário') + '</summary><div class="linha" style="margin-top:.4rem">' +
+      '<label class="pequeno" for="pa-pref-' + chave + '">Melhor período</label><select id="pa-pref-' + chave + '" style="width:auto">' + periodos + '</select>' +
+      '<button class="botao secundario pequeno" data-acao="pedir-agenda" data-caso="' + c.id + '"' + (s ? ' data-sessao="' + s.id + '"' : '') + '>Enviar pedido</button></div></details>';
+  };
+  // Os pedidos de agendamento do paciente, com a resposta da clínica
+  PEP.telas.meusPedidosAgenda = function (casos) {
+    var lista = [];
+    casos.forEach(function (c) { lista = lista.concat(PEP.regras.pedidosAgendaDoCaso(c)); });
+    if (!lista.length) return '';
+    var nomes = {};
+    PEP.lista('tiposPedidoAgenda').forEach(function (t) { nomes[t.valor] = t.nome; });
+    return '<div class="cartao"><h2>Seus pedidos de horário</h2><ul class="lista-itens">' + lista.slice(0, 3).map(function (p) {
+      var situacao = p.status === 'aberto' ? 'Em análise: resposta até ' + data(PEP.regras.prazoPedidoAgenda(p).limite) + '.' :
+        (p.status === 'atendido' ? 'Atendido.' : 'Não foi possível.') + (p.resposta ? ' ' + esc(p.resposta) : '');
+      return '<li><div class="resto"><strong>' + esc(nomes[p.tipo] || p.tipo) + '</strong><small>Pedido em ' + data(p.em) + '. ' + situacao + '</small></div></li>';
+    }).join('') + '</ul></div>';
+  };
+
   function painelPaciente(u) {
     var casos = PEP.db.casos.filter(function (c) { return c.pacienteId === u.pacienteId && c.status === 'ativo'; });
     var sessoes = proximasSessoes(casos);
@@ -220,14 +256,17 @@ PEP.telas = PEP.telas || {};
       html += '<div class="sessao-paciente"><div class="linha entre"><strong>' + PEP.util.diaRelativo(s.data) + ', ' + esc(s.hora) + (s.sala ? ' · ' + esc(s.sala) : '') + '</strong>' +
         (s.confirmada ? '<span class="etiqueta validada">Presença confirmada</span>' :
           '<button class="botao pequeno" data-acao="confirmar-sessao" data-id="' + s.id + '">Confirmar presença</button>') + '</div>' +
-        PEP.telas.avisoFaltaPaciente(s) + '</div>';
+        PEP.telas.avisoFaltaPaciente(s) + PEP.telas.pedidoAgendaPaciente(PEP.util.porId(PEP.db.casos, s.casoId), s) + '</div>';
     });
+    // Sem sessão marcada: pedir um horário novo
+    if (!sessoes.length) casos.forEach(function (c) { html += PEP.telas.pedidoAgendaPaciente(c, null); });
     var ids = casos.map(function (c) { return c.id; });
     var avisadas = PEP.db.sessoes.filter(function (s) { return ids.indexOf(s.casoId) !== -1 && s.avisoPaciente && s.data >= PEP.util.hoje(); });
     var temPlano = casos.some(function (c) { return PEP.regras.planoAtual(c); });
     html += (avisadas.length ? '<p class="pequeno"><strong>Você avisou que não vai:</strong> ' + avisadas.map(function (s) { return data(s.data) + ' às ' + esc(s.hora); }).join(', ') + '.</p>' : '') +
       (sessoes.length > 3 ? '<p><a href="#/agenda">Ver todas as ' + sessoes.length + ' sessões</a></p>' : '') +
       '<p class="suave pequeno" style="margin:0">Não vai poder vir? Use "Não vou poder ir" na sessão: a falta avisada não conta como abandono.</p></div>' +
+      PEP.telas.meusPedidosAgenda(casos) +
       '<div class="aviso perigo" role="note"><strong>Em crise, não espere a sessão:</strong> ' + PEP.telas.contatosUrgencia(true) + '. Mensagens pelo sistema não são acompanhadas em tempo real.' +
       (temPlano ? ' <a href="#/meu-plano">Abrir meu plano de segurança</a>.' : '') + '</div>' +
       '<p class="suave pequeno">Você tem direito de acesso ao seu prontuário (menu "Prontuário") e aos seus dados ("Meus dados", pela LGPD). ' +

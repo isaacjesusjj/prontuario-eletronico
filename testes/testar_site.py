@@ -2025,6 +2025,59 @@ def dialogo_de_confirmacao(nav, base):
     s.fechar()
 
 
+def pedidos_agenda(nav, base):
+    # Pedido de agendamento: o paciente pede pelo portal (sem texto livre); a técnica registra o que chega
+    # por telefone; a dupla do caso ou a técnica responde; recusar exige motivo; atender um cancelamento
+    # cancela a sessão. As mesmas regras estão no banco (app.pedido_agenda_regras).
+    s = Sessao(nav, base, "Pedidos de agendamento", viewport={"width": 390, "height": 844})
+    s.entrar("paciente01")
+    futuras = s.js("""() => PEP.db.sessoes.filter(x => x.casoId === 'c01' && x.presenca === 'agendada' && x.data >= PEP.util.hoje()
+        && !PEP.regras.pedidoAgendaAberto('c01', x.id)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)).map(x => x.id)""")
+    alvo = futuras[0]
+    n0 = s.js("PEP.db.pedidosAgenda.length")
+    s.ir("#/agenda/lista")
+    s.p.locator(f'details:has([data-acao="pedir-agenda"][data-sessao="{alvo}"]) summary').first.click()
+    s.p.select_option(f"#pa-pref-{alvo}", "Manhã")
+    s.clicar(f'[data-acao="pedir-agenda"][data-sessao="{alvo}"]')
+    novo = s.js("PEP.db.pedidosAgenda[PEP.db.pedidosAgenda.length - 1]")
+    conferir("Agendamento", "o paciente pede outro horário pelo portal, só com o período (sem texto livre)",
+             s.js("PEP.db.pedidosAgenda.length") == n0 + 1 and novo["canal"] == "portal" and novo["tipo"] == "remarcar" and novo["preferencia"] == "Manhã" and novo["observacao"] == "")
+    s.ir("#/painel")
+    conferir("Agendamento", "o painel do paciente mostra os pedidos e o prazo de resposta", "Seus pedidos de horário" in s.p.locator("#app").inner_text())
+    r = s.js(BURLA_JS, ["pedir-agenda", {"caso": "c02"}, {}])
+    conferir("Agendamento", "o paciente não pede pelo caso de outra pessoa", s.js("PEP.db.pedidosAgenda.length") == n0 + 1, r)
+    s.sair()
+    s.entrar("bia.estagiaria")
+    conferir("Agendamento", "a dupla do caso vê o pedido nas pendências do Início, com o prazo", "Pedido de agendamento" in s.p.locator("#app").inner_text())
+    s.ir("#/caso/c01/sessoes")
+    s.clicar(f'[data-acao="responder-pedido-agenda"][data-id="{novo["id"]}"][data-resultado="recusado"]')
+    conferir("Agendamento", "recusar sem escrever o motivo não vale", s.js(f"PEP.util.porId(PEP.db.pedidosAgenda, '{novo['id']}').status") == "aberto"
+             and s.p.get_attribute(f"#rpa-{novo['id']}", "aria-invalid") == "true")
+    s.p.fill(f"#rpa-{novo['id']}", "Não há horário de manhã nesta semana.")
+    s.clicar(f'[data-acao="responder-pedido-agenda"][data-id="{novo["id"]}"][data-resultado="recusado"]')
+    conferir("Agendamento", "com o motivo, a estagiária recusa e a resposta fica registrada",
+             s.js(f"PEP.util.porId(PEP.db.pedidosAgenda, '{novo['id']}').status") == "recusado")
+    s.sair()
+    s.entrar("ana.tecnica")
+    s.justificar("c01")
+    s.ir("#/caso/c01/sessoes")
+    s.p.locator("details:has(#rpa-tipo) summary").first.click()
+    s.p.select_option("#rpa-tipo", "cancelar")
+    s.p.select_option("#rpa-sessao", futuras[1])
+    s.p.select_option("#rpa-canal", "telefone")
+    s.clicar('[data-form="registrar-pedido-agenda"] button[type="submit"]')
+    cancel = s.js("PEP.db.pedidosAgenda[PEP.db.pedidosAgenda.length - 1]")
+    conferir("Agendamento", "a técnica registra o pedido que chegou por telefone", cancel["canal"] == "telefone" and cancel["tipo"] == "cancelar" and cancel["status"] == "aberto")
+    s.ir("#/pedidos-agenda")
+    s.axe("Pedidos de agendamento (técnica)")
+    s.clicar(f'[data-acao="responder-pedido-agenda"][data-id="{cancel["id"]}"][data-resultado="atendido"]')
+    conferir("Agendamento", "atender o pedido de cancelamento cancela a sessão", s.js(f"PEP.util.porId(PEP.db.sessoes, '{futuras[1]}').presenca") == "cancelada")
+    s.sair()
+    s.entrar("paciente01")
+    conferir("Agendamento", "o paciente vê a resposta da clínica no pedido recusado", "Não há horário de manhã" in s.p.locator("#app").inner_text())
+    s.fechar()
+
+
 def paginacao(nav, base):
     # Listas longas mostram 20 por vez (regras.itensPorPagina), com "Anterior" e "Próxima"
     s = Sessao(nav, base, "Paginação")
@@ -3093,7 +3146,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

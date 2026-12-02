@@ -27,7 +27,7 @@ except json.JSONDecodeError as e:
 
 COLECOES = ["usuarios", "grupos", "subgrupos", "alocacoes", "pacientes", "inscricoes", "casos", "anamneses", "consentimentos",
             "encerramentos", "sessoes", "evolucoes", "assinaturas", "adendos", "orientacoes", "documentos", "anexos", "avaliacoes",
-            "riscos", "notificacoes", "planosSeguranca", "contatos", "lembretes", "solicitacoes", "linksAcesso", "pedidosTitular", "aceites", "acessosJustificados", "transferencias", "eventosDocumento", "comunicacoes", "auditoria"]
+            "riscos", "notificacoes", "planosSeguranca", "contatos", "lembretes", "solicitacoes", "linksAcesso", "pedidosTitular", "pedidosAgenda", "aceites", "acessosJustificados", "transferencias", "eventosDocumento", "comunicacoes", "auditoria"]
 for c in COLECOES:
     if c not in db:
         p(f"coleção ausente: {c}")
@@ -108,7 +108,9 @@ for col, campo, dest, nulo in [
     ("transferencias", "paraGrupoId", "grupos", False), ("transferencias", "paraSubgrupoId", "subgrupos", False),
     ("transferencias", "resumoId", "evolucoes", True), ("transferencias", "registradoPor", "usuarios", False),
     ("eventosDocumento", "documentoId", "documentos", False), ("eventosDocumento", "casoId", "casos", False), ("eventosDocumento", "registradoPor", "usuarios", False),
-    ("comunicacoes", "casoId", "casos", False), ("comunicacoes", "registradoPor", "usuarios", False)]:
+    ("comunicacoes", "casoId", "casos", False), ("comunicacoes", "registradoPor", "usuarios", False),
+    ("pedidosAgenda", "casoId", "casos", False), ("pedidosAgenda", "sessaoId", "sessoes", True), ("pedidosAgenda", "registradoPor", "usuarios", False),
+    ("pedidosAgenda", "respondidoPor", "usuarios", True)]:
     fk(col, campo, dest, nulo)
 
 # ---------- usuários e senhas ----------
@@ -439,6 +441,29 @@ for k, n in Counter((x["casoId"], x["versao"]) for x in db["planosSeguranca"]).i
 for x in db["planosSeguranca"]:
     if not x.get("revisadoComPaciente"):
         p(f"plano {x['id']}: o plano de segurança é construído com o paciente")
+# Pedidos de agendamento: listas fechadas, sessão do próprio caso, paciente só pelo portal e sem texto livre,
+# recusa com motivo, um pedido aberto por sessão (as mesmas regras de app.pedido_agenda_regras)
+TIPOS_PA = {t["valor"] for t in cfg["listas"]["tiposPedidoAgenda"]}
+CANAIS_PA = {t["valor"] for t in cfg["listas"]["canaisPedidoAgenda"]}
+abertos_pa = Counter()
+for x in db.get("pedidosAgenda", []):
+    onde = f"pedido de agendamento {x['id']}"
+    data_ok(x["em"], onde, dh=True)
+    if x["tipo"] not in TIPOS_PA: p(f"{onde}: tipo fora de _config.listas.tiposPedidoAgenda")
+    if x["canal"] not in CANAIS_PA: p(f"{onde}: canal fora de _config.listas.canaisPedidoAgenda")
+    if x.get("preferencia", "") not in [""] + cfg["listas"]["periodos"]: p(f"{onde}: preferência fora de _config.listas.periodos")
+    if (x["tipo"] == "agendar") != (x.get("sessaoId") is None): p(f"{onde}: só o pedido de novo horário vem sem sessão")
+    s_pa = IDX["sessoes"].get(x.get("sessaoId"))
+    if s_pa and s_pa["casoId"] != x["casoId"]: p(f"{onde}: a sessão é de outro caso")
+    autor = U.get(x["registradoPor"], {})
+    if autor.get("perfil") == "paciente" and (x["canal"] != "portal" or x.get("observacao")): p(f"{onde}: pelo portal, o paciente pede sem texto livre")
+    if autor.get("perfil") == "tecnico" and x["canal"] == "portal": p(f"{onde}: a técnica registra o canal por onde o pedido chegou")
+    if x["status"] not in ("aberto", "atendido", "recusado"): p(f"{onde}: status inválido")
+    if x["status"] == "recusado" and len(x.get("resposta", "")) < 5: p(f"{onde}: recusa sem motivo")
+    if x["status"] == "aberto": abertos_pa[(x["casoId"], x.get("sessaoId"))] += 1
+for chave, n in abertos_pa.items():
+    if n > 1: p(f"pedidos de agendamento: {n} em aberto para o mesmo caso e sessão {chave}")
+
 for x in db["auditoria"]:
     data_ok(x["em"], f"auditoria {x['id']}", dh=True)
     if x["usuarioId"] != "visitante" and x["usuarioId"] not in U:

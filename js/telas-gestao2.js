@@ -113,8 +113,20 @@ PEP.telas = PEP.telas || {};
     var item = function (rota, nome, n) {
       return '<a href="#/' + rota + '"' + (rota === atual ? ' class="ativo" aria-current="page"' : '') + '>' + nome + (n ? ' (' + n + ')' : '') + '</a>';
     };
-    return '<nav class="seletor" aria-label="Tipos de pedido" style="margin-bottom:1rem">' + item('solicitacoes', 'Cópia do prontuário', abertos) + item('pedidos-lgpd', 'Direitos LGPD', lgpd) + '</nav>';
+    var agenda = (PEP.db.pedidosAgenda || []).filter(function (p) { return p.status === 'aberto'; }).length;
+    return '<nav class="seletor" aria-label="Tipos de pedido" style="margin-bottom:1rem">' + item('solicitacoes', 'Cópia do prontuário', abertos) + item('pedidos-agenda', 'Agendamento', agenda) + item('pedidos-lgpd', 'Direitos LGPD', lgpd) + '</nav>';
   }
+
+  // Técnica: todos os pedidos de agendamento em aberto, do mais antigo para o mais novo (prazo correndo)
+  PEP.telas.pedidosAgenda = function (u) {
+    if (u.perfil !== 'tecnico') return PEP.ui.semPermissao();
+    var casos = PEP.db.casos.filter(function (c) { return PEP.regras.pedidosAgendaDoCaso(c, 'aberto').length; });
+    var html = '<h1>Pedidos dos pacientes</h1>' + seletorPedidos('pedidos-agenda') +
+      '<p class="suave">Pedidos de novo horário, remarcação e cancelamento. O paciente pede pelo portal; o que chega por telefone, e-mail ou na recepção, registre na aba Sessões do caso. ' +
+      'Prazo de resposta: ' + PEP.regra('prazoRespostaAgendaDias') + ' dias. A dupla do caso também responde.</p>';
+    if (!casos.length) return html + '<p class="vazio">Nenhum pedido em aberto.</p>';
+    return html + casos.map(function (c) { return PEP.telas.pedidosAgendaCaso(u, c, true) + '<p class="pequeno" style="margin-top:-.5rem"><a href="#/caso/' + c.id + '/sessoes">Abrir a agenda do caso</a></p>'; }).join('');
+  };
 
   PEP.telas.solicitacoes = function (u) {
     if (u.perfil !== 'tecnico') return PEP.ui.semPermissao();

@@ -49,7 +49,7 @@ PEP.ui = (function () {
       ['#/agenda', 'Agenda', 'agenda'], ['#/alocacao', 'Duplas', 'pessoas'], ['#/estudantes', 'Estudantes', 'estudantes'], ['#/indicadores', 'Indicadores', 'indicadores'], ['#/busca', 'Buscar', 'buscar']],
     // Técnica: sem "Buscar" (o campo de busca fica no Início e em Casos; a tela de resultados deixa "Casos" marcado)
     tecnico: [['#/painel', 'Início', 'inicio'], ['#/fila', 'Fila', 'fila', ['#/triagem/']], ['#/casos', 'Casos', 'casos', ['#/caso/', '#/documento/', '#/imprimir/', '#/paciente/', '#/busca']],
-      ['#/agenda', 'Agenda', 'agenda'], ['#/alocacao', 'Alocação', 'pessoas'], ['#/solicitacoes', 'Pedidos', 'pedidos', ['#/pedidos-lgpd']],
+      ['#/agenda', 'Agenda', 'agenda'], ['#/alocacao', 'Alocação', 'pessoas'], ['#/solicitacoes', 'Pedidos', 'pedidos', ['#/pedidos-lgpd', '#/pedidos-agenda']],
       ['#/indicadores', 'Indicadores', 'indicadores'], ['#/auditoria', 'Auditoria', 'auditoria']],
     paciente: [['#/painel', 'Início', 'inicio'], ['#/agenda', 'Sessões', 'agenda'], ['#/meu-prontuario', 'Prontuário', 'prontuario'],
       ['#/meu-plano', 'Meu plano', 'plano'], ['#/meus-dados', 'Meus dados', 'dados']],

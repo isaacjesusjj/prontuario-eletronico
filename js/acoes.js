@@ -1194,6 +1194,34 @@ window.PEP = PEP;
       repo().atualizar('pedidosTitular', p.id, { status: 'respondido', resposta: resp, respondidoPor: u.id, respondidoEm: U().agora() });
       concluir('Resposta registrada.', 'Respondeu pedido de titular (LGPD)', p.id);
     },
+    // ----- Pedidos de agendamento -----
+    // Paciente, pelo portal: outro horário para uma sessão (data-sessao) ou um horário novo; só o período
+    // preferido, de uma lista (sem texto livre: o sistema não é canal de crise)
+    'pedir-agenda': function (b) {
+      var u = usuario(), c = caso(b.getAttribute('data-caso')), sid = b.getAttribute('data-sessao') || null;
+      if (!c || !R().podePedirAgenda(u, c)) return negar();
+      var s = sid ? repo().porId('sessoes', sid) : null;
+      if (sid && (!s || s.casoId !== c.id || s.presenca !== 'agendada' || s.data < U().hoje())) return negar();
+      if (R().pedidoAgendaAberto(c.id, sid)) return PEP.ui.toast('Você já fez este pedido. A clínica vai responder.');
+      var pref = val('pa-pref-' + (sid || c.id));
+      if (pref && PEP.lista('periodos').indexOf(pref) === -1) return negar();
+      repo().inserir('pedidosAgenda', { casoId: c.id, sessaoId: sid, tipo: sid ? 'remarcar' : 'agendar', canal: 'portal', preferencia: pref || '', observacao: '',
+        em: U().agora(), registradoPor: u.id, status: 'aberto', resposta: '', respondidoPor: null, respondidoEm: null });
+      concluir('Pedido enviado. A clínica responde em até ' + PEP.regra('prazoRespostaAgendaDias') + ' dias.', 'Pediu ' + (sid ? 'outro horário' : 'um horário') + ' pelo portal', c.id);
+    },
+    // Dupla do caso ou técnica: atende ou recusa (com motivo). Atender um cancelamento cancela a sessão.
+    'responder-pedido-agenda': function (b) {
+      var u = usuario(), p = repo().porId('pedidosAgenda', b.getAttribute('data-id')), c = p && caso(p.casoId);
+      var resultado = b.getAttribute('data-resultado');
+      if (!c || !R().podeResponderPedidoAgenda(u, c) || p.status !== 'aberto' || ['atendido', 'recusado'].indexOf(resultado) === -1) return negar();
+      var resp = val('rpa-' + p.id);
+      if (resultado === 'recusado' && resp.length < 5) { PEP.form.aplicar(document, [['rpa-' + p.id, 'Para recusar, escreva o motivo ao paciente.']]); return; }
+      if (resp.length > 300) { PEP.form.aplicar(document, [['rpa-' + p.id, 'No máximo 300 caracteres.']]); return; }
+      repo().atualizar('pedidosAgenda', p.id, { status: resultado, resposta: resp, respondidoPor: u.id, respondidoEm: U().agora() });
+      var s = p.sessaoId ? repo().porId('sessoes', p.sessaoId) : null;
+      if (resultado === 'atendido' && p.tipo === 'cancelar' && s && s.presenca === 'agendada') repo().atualizar('sessoes', s.id, { presenca: 'cancelada' });
+      concluir(resultado === 'atendido' ? 'Pedido atendido.' : 'Pedido recusado; o paciente vê o motivo.', (resultado === 'atendido' ? 'Atendeu' : 'Recusou') + ' pedido de agendamento', c.id);
+    },
     // Paginação: troca a página da lista e leva o foco para o "Página X de Y" (o leitor de tela anuncia)
     pagina: function (b) {
       var chave = b.getAttribute('data-lista'), n = Number(b.getAttribute('data-pagina'));
@@ -1422,6 +1450,26 @@ window.PEP = PEP;
       if (window.location.hash !== '#/busca') { window.location.hash = '#/busca'; return; }
       PEP.app.renderizar();
       if (el('busca-paciente')) el('busca-paciente').focus();   // continua no campo para refinar a busca
+    },
+    // Técnica registra o pedido que chegou por telefone, e-mail ou presencialmente (com o canal)
+    'registrar-pedido-agenda': function (form) {
+      var u = usuario(), c = caso(form.getAttribute('data-caso')), f = form.elements;
+      if (!c || !R().podeRegistrarPedidoAgenda(u, c)) return negar();
+      var tipo = f.tipo.value, sid = f.sessao.value || null, canal = f.canal.value, pref = f.preferencia.value, obs = f.observacao.value.trim();
+      var tipos = PEP.lista('tiposPedidoAgenda').map(function (x) { return x.valor; }), canais = PEP.lista('canaisPedidoAgenda').map(function (x) { return x.valor; });
+      var s = sid ? repo().porId('sessoes', sid) : null, erros = [];
+      if (tipos.indexOf(tipo) === -1) erros.push(['rpa-tipo', 'Escolha o tipo de pedido.']);
+      if (tipo !== 'agendar' && !s) erros.push(['rpa-sessao', 'Escolha a sessão a remarcar ou cancelar.']);
+      if (tipo === 'agendar' && sid) erros.push(['rpa-sessao', 'Novo horário não é de uma sessão: deixe "nenhuma".']);
+      if (s && (s.casoId !== c.id || s.presenca !== 'agendada')) erros.push(['rpa-sessao', 'A sessão precisa ser deste caso e estar agendada.']);
+      if (canais.indexOf(canal) === -1 || canal === 'portal') erros.push(['rpa-canal', 'Diga por onde o pedido chegou.']);
+      if (pref && PEP.lista('periodos').indexOf(pref) === -1) erros.push(['rpa-pref', 'Período inválido.']);
+      if (obs.length > 300) erros.push(['rpa-obs', 'No máximo 300 caracteres.']);
+      if (!erros.length && R().pedidoAgendaAberto(c.id, sid)) erros.push(['rpa-sessao', 'Já existe um pedido em aberto para esta sessão.']);
+      if (!PEP.form.aplicar(form, erros)) return;
+      repo().inserir('pedidosAgenda', { casoId: c.id, sessaoId: tipo === 'agendar' ? null : sid, tipo: tipo, canal: canal, preferencia: pref || '', observacao: obs,
+        em: U().agora(), registradoPor: u.id, status: 'aberto', resposta: '', respondidoPor: null, respondidoEm: null });
+      concluir('Pedido registrado. A dupla do caso vê nas pendências.', 'Registrou pedido de agendamento (' + canal + ')', c.id);
     },
     // Busca nas contas (nome, usuário ou matrícula): o termo fica só na memória da tela, nunca no endereço
     'buscar-contas': function (form) {

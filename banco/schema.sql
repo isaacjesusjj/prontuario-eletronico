@@ -445,6 +445,27 @@ create table pedidos_titular (
   respondido_em  timestamptz
 );
 
+-- Pedido de agendamento: o paciente pede pelo portal (outro horário ou um horário novo) e a técnica
+-- registra o que chega por telefone, e-mail ou presencialmente. Quem responde é a dupla do caso ou a
+-- técnica; recusar exige motivo, e atender um cancelamento cancela a sessão (_config.listas.tiposPedidoAgenda)
+create table pedidos_agenda (
+  id              text primary key default gen_random_uuid()::text,
+  caso_id         text not null references casos (id),
+  sessao_id       text references sessoes (id),
+  tipo            text not null check (tipo in ('agendar', 'remarcar', 'cancelar')),
+  canal           text not null check (canal in ('portal', 'presencial', 'telefone', 'email')),
+  preferencia     text not null default '' check (preferencia in ('', 'Manhã', 'Tarde', 'Noite')),
+  observacao      text not null default '' check (length(observacao) <= 300),
+  em              timestamptz not null default now(),
+  registrado_por  text not null references usuarios (id),
+  status          text not null default 'aberto' check (status in ('aberto', 'atendido', 'recusado')),
+  resposta        text not null default '' check (length(resposta) <= 300),
+  respondido_por  text references usuarios (id),
+  respondido_em   timestamptz,
+  check ((tipo = 'agendar') = (sessao_id is null))
+);
+create index on pedidos_agenda (caso_id, status);
+
 create table aceites (
   id         text primary key default gen_random_uuid()::text,
   usuario_id text not null references usuarios (id),
@@ -1116,6 +1137,48 @@ begin
 end $$;
 create trigger regras before update on pedidos_titular for each row execute function app.pedido_titular_regras();
 
+-- Pedido de agendamento: a sessão é do caso; um pedido aberto por sessão (ou por caso, no "novo
+-- horário"); o paciente pede só pelo portal e sem observação (o sistema não é canal de crise); a
+-- técnica registra pelos outros canais. A resposta vem uma vez: recusar exige motivo; atender um
+-- cancelamento cancela a sessão ainda agendada.
+create or replace function app.pedido_agenda_regras() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare perfil text := coalesce(app.perfil_atual(), '');
+begin
+  if app.em_migracao() then return new; end if;
+  if tg_op = 'INSERT' then
+    if not exists (select 1 from casos c where c.id = new.caso_id and c.status = 'ativo') then raise exception 'Pedido de agendamento só para caso ativo.'; end if;
+    if new.sessao_id is not null and not exists (select 1 from sessoes s where s.id = new.sessao_id and s.caso_id = new.caso_id and s.presenca = 'agendada') then
+      raise exception 'A sessão do pedido precisa ser deste caso e ainda estar agendada.';
+    end if;
+    if exists (select 1 from pedidos_agenda x where x.caso_id = new.caso_id and x.status = 'aberto' and x.sessao_id is not distinct from new.sessao_id) then
+      raise exception 'Já existe um pedido de agendamento em aberto para esta sessão.';
+    end if;
+    if perfil = 'paciente' and (new.canal <> 'portal' or new.observacao <> '' or new.tipo = 'cancelar') then
+      raise exception 'Pelo portal, o paciente pede outro horário ou um horário novo, sem texto livre.';
+    end if;
+    if perfil = 'tecnico' and new.canal = 'portal' then raise exception 'A técnica registra o canal por onde o pedido chegou.'; end if;
+    if new.status <> 'aberto' then raise exception 'O pedido nasce em aberto.'; end if;
+    new.registrado_por := app.usuario_atual();
+    return new;
+  end if;
+  if old.status <> 'aberto' then raise exception 'A resposta ao pedido de agendamento não é alterada.'; end if;
+  if (new.caso_id, new.sessao_id, new.tipo, new.canal, new.preferencia, new.observacao, new.em, new.registrado_por)
+     is distinct from (old.caso_id, old.sessao_id, old.tipo, old.canal, old.preferencia, old.observacao, old.em, old.registrado_por) then
+    raise exception 'O pedido de agendamento não é alterado; só respondido.';
+  end if;
+  if new.status = 'recusado' and length(new.resposta) < 5 then raise exception 'Para recusar, escreva o motivo ao paciente.'; end if;
+  if new.status <> 'aberto' then
+    new.respondido_por := app.usuario_atual();
+    new.respondido_em := now();
+    if new.status = 'atendido' and new.tipo = 'cancelar' then
+      update sessoes set presenca = 'cancelada' where id = new.sessao_id and presenca = 'agendada';
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger regras before insert or update on pedidos_agenda for each row execute function app.pedido_agenda_regras();
+
 -- Pedido de cópia do prontuário: um por vez, e cada passo depois do anterior
 -- (recebida → identidade conferida → entregue, com a forma de entrega da lista)
 create or replace function app.solicitacao_regras() returns trigger
@@ -1200,6 +1263,7 @@ create trigger carimbo before insert on lembretes for each row execute function 
 create trigger carimbo before insert on solicitacoes for each row execute function app.carimbo('em', 'hora');
 create trigger carimbo before insert on links_acesso for each row execute function app.carimbo('criado_em', 'hora');
 create trigger carimbo before insert on pedidos_titular for each row execute function app.carimbo('em', 'hora');
+create trigger carimbo before insert on pedidos_agenda for each row execute function app.carimbo('em', 'hora');
 create trigger carimbo before insert on aceites for each row execute function app.carimbo('em', 'hora');
 create trigger carimbo before insert on acessos_justificados for each row execute function app.carimbo('em', 'hora');
 create trigger carimbo before insert on transferencias for each row execute function app.carimbo('em', 'hora');
@@ -1420,6 +1484,7 @@ alter table lembretes enable row level security;
 alter table solicitacoes enable row level security;
 alter table links_acesso enable row level security;
 alter table pedidos_titular enable row level security;
+alter table pedidos_agenda enable row level security;
 alter table aceites enable row level security;
 alter table acessos_justificados enable row level security;
 alter table transferencias enable row level security;
@@ -1574,6 +1639,12 @@ create policy ver on pedidos_titular for select to authenticated using (app.perf
 create policy pedir on pedidos_titular for insert to authenticated with check (status = 'aberto'
   and ((titular_tipo = 'paciente' and titular_id = app.paciente_atual()) or (titular_tipo = 'usuario' and titular_id = app.usuario_atual())));
 create policy tecnico_responde on pedidos_titular for update to authenticated using (app.perfil_atual() = 'tecnico');
+
+-- Pedido de agendamento: a equipe do caso e a técnica veem e respondem; o paciente vê e pede os do próprio caso
+create policy ver on pedidos_agenda for select to authenticated using (app.pode_ver_caso(caso_id) or app.eh_paciente_do_caso(caso_id));
+create policy pedir on pedidos_agenda for insert to authenticated with check (status = 'aberto'
+  and ((app.perfil_atual() = 'paciente' and app.eh_paciente_do_caso(caso_id)) or app.perfil_atual() = 'tecnico'));
+create policy responder on pedidos_agenda for update to authenticated using (app.perfil_atual() = 'tecnico' or app.eh_estagiario_do_caso(caso_id) or app.eh_supervisor_do_caso(caso_id));
 
 create policy ver on aceites for select to authenticated using (usuario_id = app.usuario_atual() or app.perfil_atual() = 'tecnico');
 

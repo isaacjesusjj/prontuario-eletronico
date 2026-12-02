@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "versao": "2026-12-02.2",
+    "versao": "2026-12-02.3",
     "descricao": "Dados 100% fictícios para a demonstração do protótipo Vinculum (PIC de ADS, Santa Casa de SP). Cada coleção corresponde a uma tabela do banco (banco/schema.sql).",
     "dataBase": "2026-11-06",
     "sobreDatas": "As datas foram escritas como se hoje fosse dataBase. Com _config.demo.datasRelativas, o protótipo desloca todas as datas para que dataBase vire o dia de hoje.",
@@ -50,6 +50,7 @@
       "guardaProntuarioAnos": 20,
       "guardaMinimaCfpAnos": 5,
       "prazoRespostaTitularDias": 15,
+      "prazoRespostaAgendaDias": 2,
       "maxEstagiariosPorGrupo": 10,
       "maxEstagiariosPorDupla": 4,
       "riscoDescricaoMaxCaracteres": 1000,
@@ -430,6 +431,38 @@
           "id": "lembretes",
           "nome": "Receber lembretes de sessão (sem conteúdo clínico)",
           "obrigatoria": false
+        }
+      ],
+      "tiposPedidoAgenda": [
+        {
+          "valor": "agendar",
+          "nome": "Novo horário"
+        },
+        {
+          "valor": "remarcar",
+          "nome": "Remarcar sessão"
+        },
+        {
+          "valor": "cancelar",
+          "nome": "Cancelar sessão"
+        }
+      ],
+      "canaisPedidoAgenda": [
+        {
+          "valor": "portal",
+          "nome": "Portal do paciente"
+        },
+        {
+          "valor": "presencial",
+          "nome": "Presencial"
+        },
+        {
+          "valor": "telefone",
+          "nome": "Telefone"
+        },
+        {
+          "valor": "email",
+          "nome": "E-mail"
         }
       ],
       "tiposPedidoTitular": [
@@ -3669,6 +3702,38 @@
       "resposta": "",
       "respondidoPor": null,
       "respondidoEm": null
+    }
+  ],
+  "pedidosAgenda": [
+    {
+      "id": "pa01",
+      "casoId": "c01",
+      "sessaoId": "s31",
+      "tipo": "remarcar",
+      "canal": "portal",
+      "preferencia": "Manhã",
+      "observacao": "",
+      "em": "2026-11-05T20:10",
+      "registradoPor": "u-pac1",
+      "status": "aberto",
+      "resposta": "",
+      "respondidoPor": null,
+      "respondidoEm": null
+    },
+    {
+      "id": "pa02",
+      "casoId": "c02",
+      "sessaoId": null,
+      "tipo": "agendar",
+      "canal": "telefone",
+      "preferencia": "Tarde",
+      "observacao": "Ligou pedindo para voltar às quintas.",
+      "em": "2026-10-28T09:30",
+      "registradoPor": "u-tec",
+      "status": "atendido",
+      "resposta": "Sessão marcada para quinta às 15h.",
+      "respondidoPor": "u-est1",
+      "respondidoEm": "2026-10-28T16:00"
     }
   ],
   "aceites": [
