@@ -68,7 +68,13 @@ PEP.arquivos = (function () {
       return PEP.cofre.decifrarBytes(guardado).then(function (b) { return new Blob([b], { type: guardado.tipo }); });
     });
   }
+  // Cópia de segurança restaurada: devolve o arquivo ao cofre deste navegador, cifrado de novo
+  function repor(id, bytes, tipo) {
+    return PEP.cofre.cifrarBytes(bytes).then(function (p) {
+      return operar('readwrite', function (loja) { return loja.put({ cofre: 1, tipo: tipo, iv: p.iv, dados: p.dados }, id); });
+    });
+  }
   function limparTudo() { return operar('readwrite', function (loja) { return loja.clear(); }).catch(function () {}); }
 
-  return { guardar: guardar, obter: obter, limparTudo: limparTudo };
+  return { guardar: guardar, obter: obter, repor: repor, limparTudo: limparTudo };
 })();

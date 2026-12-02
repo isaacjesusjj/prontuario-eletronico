@@ -2066,6 +2066,62 @@ def anexos_word_e_paciente(nav, base):
     s.fechar()
 
 
+def copia_seguranca(nav, base):
+    # Cópia de segurança cifrada: a técnica gera um arquivo com tudo (dados e anexos), protegido por uma
+    # senha da cópia. A restauração confere senha, SHA-256, versão e a cadeia da auditoria antes de trocar.
+    import json as _json
+    s = Sessao(nav, base, "Cópia de segurança")
+    s.entrar("ana.tecnica")
+    s.justificar("c01")
+    s.ir("#/caso/c01/documentos")
+    s.p.set_input_files("#ax-arquivo", files=[{"name": "exame.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"}])
+    s.clicar('[data-acao="anexar"]')
+    s.p.wait_for_timeout(800)
+    anexo = s.js("PEP.db.anexos[PEP.db.anexos.length - 1]")
+    s.ir("#/auditoria")
+    s.clicar('a[href="#/copia-seguranca"]')
+    s.p.fill("#cs-senha", "curta")
+    s.clicar('[data-acao="gerar-copia"]')
+    conferir("Cópia", "senha da cópia curta é recusada", s.p.get_attribute("#cs-senha", "aria-invalid") == "true")
+    senha = "cópia de segurança da clínica 2026"
+    s.p.fill("#cs-senha", senha)
+    s.p.fill("#cs-senha2", senha)
+    with s.p.expect_download() as baixado:
+        s.p.click('[data-acao="gerar-copia"]')
+    bruto = open(baixado.value.path(), "rb").read()
+    arquivo = _json.loads(bruto)
+    conferir("Cópia", "a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro",
+             arquivo["cifra"] == "AES-GCM-256" and arquivo["iteracoes"] >= 600000 and b"Paciente Exemplo" not in bruto, baixado.value.suggested_filename)
+    # Depois da cópia: um nome muda e os arquivos deste navegador somem
+    nome_antes = s.js("PEP.util.porId(PEP.db.pacientes, 'p01').nome")
+    s.js("PEP.util.porId(PEP.db.pacientes, 'p01').nome = 'Nome trocado depois da cópia'")
+    s.js("PEP.arquivos.limparTudo()")
+    s.ir("#/copia-seguranca")
+    def tentar(conteudo, senha_r):
+        s.p.set_input_files("#cs-arquivo", files=[{"name": "copia.vinculum", "mimeType": "application/octet-stream", "buffer": conteudo}])
+        s.p.fill("#cs-senha-r", senha_r)
+        s.clicar('[data-acao="conferir-copia"]')
+        s.p.wait_for_timeout(2500)
+    tentar(bruto, "senha errada de propósito 123")
+    conferir("Cópia", "senha da cópia errada: a restauração recusa e nada muda",
+             "Senha da cópia errada" in s.p.locator("#app").inner_text() and s.p.locator('[data-acao="restaurar-copia"]').count() == 0)
+    adulterado = dict(arquivo); d = adulterado["dados"]; adulterado["dados"] = d[:40] + ("A" if d[40] != "A" else "B") + d[41:]
+    tentar(_json.dumps(adulterado).encode(), senha)
+    conferir("Cópia", "arquivo adulterado (um caractere trocado): a restauração recusa", s.p.locator('[data-acao="restaurar-copia"]').count() == 0)
+    tentar(bruto, senha)
+    conferir("Cópia", "com a senha certa, a cópia é conferida e mostra o que tem antes de restaurar",
+             "Cópia conferida" in s.p.locator("#app").inner_text() and s.p.locator('[data-acao="restaurar-copia"]').count() == 1)
+    s.clicar('[data-acao="restaurar-copia"]')
+    s.p.wait_for_timeout(1500)
+    volta = s.js(f"PEP.arquivos.obter('{anexo['arquivoId']}').then(b => !!b)")
+    conferir("Cópia", "restaurar pede a identidade e devolve os dados e os anexos da cópia",
+             s.js("PEP.util.porId(PEP.db.pacientes, 'p01').nome") == nome_antes and volta is True, str(volta))
+    conferir("Cópia", "a restauração entra na auditoria e a cadeia continua íntegra",
+             s.js("PEP.db.auditoria.some(a => a.acao.indexOf('Restaurou cópia de segurança') === 0)") and s.js("PEP.estado.verificarAuditoria().ok"))
+    s.axe("Cópia de segurança")
+    s.fechar()
+
+
 def pedidos_agenda(nav, base):
     # Pedido de agendamento: o paciente pede pelo portal (sem texto livre); a técnica registra o que chega
     # por telefone; a dupla do caso ou a técnica responde; recusar exige motivo; atender um cancelamento
@@ -3187,7 +3243,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

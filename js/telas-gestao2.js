@@ -254,6 +254,38 @@ PEP.telas = PEP.telas || {};
       PEP.ui.menuExportar('exportar-auditoria', ['xlsx', 'csv', 'json']) + '</div></form>';
   }
 
+  // ---------- Cópia de segurança cifrada (técnica; só no modo do navegador) ----------
+  PEP.telas.copiaSeguranca = function (u) {
+    if (u.perfil !== 'tecnico') return PEP.ui.semPermissao();
+    var html = '<p><a class="voltar" href="#/auditoria">‹ Auditoria</a></p><h1>Cópia de segurança</h1>';
+    if (PEP.repo.adaptador().remoto) {
+      return html + '<div class="cartao"><p>Com o banco ligado, a cópia de segurança é feita pelo próprio banco: o plano Pro do Supabase guarda uma cópia por dia, por 7 dias, ' +
+        'e a restauração é feita pelo painel do Supabase, por quem administra o banco. Assim ninguém troca os dados de todos a partir de um navegador.</p></div>';
+    }
+    var min = PEP.regra('senhaMinimo');
+    html += '<p class="suave">Um arquivo com todos os dados e os anexos deste navegador, cifrado com uma senha da cópia (AES de 256 bits). Sem a senha, o arquivo não abre; se alguém mexer nele, a restauração recusa.</p>' +
+      '<div class="cartao"><h2>Gerar cópia</h2><p class="suave pequeno">Guarde a senha da cópia longe do arquivo (por exemplo, com a coordenação). Sem ela, a cópia não pode ser restaurada.</p><div class="grade-2">' +
+      '<div class="campo"><label for="cs-senha">Senha da cópia (mínimo ' + min + ' caracteres)</label><input id="cs-senha" type="password" autocomplete="new-password"></div>' +
+      '<div class="campo"><label for="cs-senha2">Repita a senha</label><input id="cs-senha2" type="password" autocomplete="new-password"></div></div>' +
+      '<button class="botao" data-acao="gerar-copia">Gerar e baixar a cópia</button></div>';
+    var c = PEP.telas._copiaConferida;
+    html += '<div class="cartao"><h2>Restaurar cópia</h2>';
+    if (c && c.ok) {
+      var r = c.miolo.resumo;
+      html += '<div class="aviso info" role="status"><strong>Cópia conferida.</strong> Gerada em ' + data(c.miolo.criadoEm) + ' por ' + esc(PEP.ui.nomeUsuario(c.miolo.criadoPor)) + ': ' +
+        r.pacientes + ' pacientes, ' + r.casos + ' casos, ' + r.evolucoes + ' evoluções, ' + r.arquivos + ' arquivo(s) e ' + r.eventosAuditoria + ' eventos de auditoria. ' +
+        'Senha, impressão digital (SHA-256), versão e cadeia da auditoria conferem.</div>' +
+        '<p class="pequeno">Restaurar troca os dados atuais deste navegador pelos da cópia. O que foi feito depois dela se perde.</p>' +
+        '<div class="linha"><button class="botao perigo" data-acao="restaurar-copia">Restaurar esta cópia</button><button class="botao secundario" data-acao="descartar-copia">Escolher outro arquivo</button></div>';
+    } else {
+      html += '<p class="suave pequeno">Primeiro o sistema confere a cópia (nada muda); depois mostra o que tem nela e pede a sua confirmação.</p><div class="grade-2">' +
+        '<div class="campo"><label for="cs-arquivo">Arquivo da cópia (.vinculum)</label><input id="cs-arquivo" type="file" accept=".vinculum"></div>' +
+        '<div class="campo"><label for="cs-senha-r">Senha da cópia</label><input id="cs-senha-r" type="password" autocomplete="off"></div></div>' +
+        '<button class="botao secundario" data-acao="conferir-copia">Conferir a cópia</button>';
+    }
+    return html + '</div>';
+  };
+
   PEP.telas.auditoria = function (u) {
     if (!PEP.regras.podeVerAuditoria(u)) return PEP.ui.semPermissao();
     var filtrada = PEP.telas.auditoriaFiltrada();
@@ -269,6 +301,7 @@ PEP.telas = PEP.telas || {};
     return '<h1>Trilha de auditoria</h1><p class="suave">Quem fez o quê, quando e em qual caso. Guarda só a ação e o identificador, nunca o conteúdo clínico nem senhas. ' +
       'Cada evento leva o hash SHA-256 do anterior: se alguém mexer num evento, a verificação acusa.</p>' +
       '<div class="linha" style="margin-bottom:1rem"><button class="botao" data-acao="verificar-auditoria">Verificar integridade</button>' +
+      (PEP.regras.podeVerAuditoria(u) && u.perfil === 'tecnico' ? '<a class="botao secundario" href="#/copia-seguranca">Cópia de segurança</a>' : '') +
       '<span class="suave pequeno">' + PEP.db.auditoria.length + ' eventos · último hash: <span class="codigo">' + esc((PEP.db.auditoria[PEP.db.auditoria.length - 1] || {}).hash ? PEP.db.auditoria[PEP.db.auditoria.length - 1].hash.slice(0, 16) + '…' : 'sem eventos') + '</span></span></div>' +
       resultado + formularioFiltroAuditoria() +
       '<p class="suave pequeno" role="status">' + filtrada.length + ' evento(s)' + (PEP.telas._filtroAuditoria ? ' com este filtro' : '') +

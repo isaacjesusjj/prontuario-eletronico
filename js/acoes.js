@@ -1232,6 +1232,51 @@ window.PEP = PEP;
       if (resultado === 'atendido' && p.tipo === 'cancelar' && s && s.presenca === 'agendada') repo().atualizar('sessoes', s.id, { presenca: 'cancelada' });
       concluir(resultado === 'atendido' ? 'Pedido atendido.' : 'Pedido recusado; o paciente vê o motivo.', (resultado === 'atendido' ? 'Atendeu' : 'Recusou') + ' pedido de agendamento', c.id);
     },
+    // ----- Cópia de segurança cifrada (técnica, modo do navegador) -----
+    'gerar-copia': function (b) {
+      var u = usuario();
+      if (!u || u.perfil !== 'tecnico' || repo().adaptador().remoto) return negar();
+      var senha = val('cs-senha'), min = PEP.regra('senhaMinimo'), erros = [];
+      if (senha.length < min) erros.push(['cs-senha', 'Use pelo menos ' + min + ' caracteres.']);
+      else if (senha !== val('cs-senha2')) erros.push(['cs-senha2', 'As duas senhas não são iguais.']);
+      if (!PEP.form.aplicar(document, erros)) return;
+      b.disabled = true;
+      PEP.backup.gerar(senha, u.id).then(function (r) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(r.blob);
+        a.download = r.nome;
+        document.body.appendChild(a); a.click(); a.remove();
+        concluir('Cópia gerada: ' + r.resumo.casos + ' casos e ' + r.resumo.arquivos + ' arquivo(s). Guarde o arquivo e a senha em lugares diferentes.', 'Gerou cópia de segurança cifrada', '—');
+      }, function () { b.disabled = false; PEP.ui.toast('Não foi possível gerar a cópia neste navegador.'); });
+    },
+    'conferir-copia': function (b) {
+      var u = usuario();
+      if (!u || u.perfil !== 'tecnico' || repo().adaptador().remoto) return negar();
+      var input = el('cs-arquivo'), file = input && input.files && input.files[0];
+      if (!file) { PEP.form.aplicar(document, [['cs-arquivo', 'Escolha o arquivo da cópia.']]); return; }
+      b.disabled = true;
+      file.text().then(function (texto) { return PEP.backup.conferir(texto, val('cs-senha-r')); }).then(function (r) {
+        b.disabled = false;
+        if (!r.ok) { PEP.form.aplicar(document, [['cs-senha-r', r.motivo]]); return; }
+        PEP.telas._copiaConferida = r;   // só na memória da página (some ao trocar de usuário)
+        PEP.app.renderizar();
+      });
+    },
+    'descartar-copia': function () { PEP.telas._copiaConferida = null; PEP.app.renderizar(); },
+    'restaurar-copia': function () {
+      var u = usuario(), c = PEP.telas._copiaConferida;
+      if (!u || u.perfil !== 'tecnico' || repo().adaptador().remoto || !c || !c.ok) return negar();
+      // Ação sensível: troca os dados de todos neste navegador. Pede a identidade e a confirmação.
+      PEP.ui.confirmarComIdentidade({ titulo: 'Restaurar a cópia de ' + PEP.util.formatarData(c.miolo.criadoEm) + '?', botao: 'Restaurar',
+        texto: 'Os dados atuais deste navegador são trocados pelos da cópia. O que foi feito depois dela se perde.' }, function () {
+        PEP.backup.aplicar(c).then(function () {
+          PEP.telas._copiaConferida = null;
+          PEP.estado.registrarAuditoria('Restaurou cópia de segurança de ' + c.miolo.criadoEm, '—');
+          PEP.ui.toast('Cópia restaurada. A trilha de auditoria registra a restauração.');
+          PEP.app.renderizar();
+        });
+      });
+    },
     // Paginação: troca a página da lista e leva o foco para o "Página X de Y" (o leitor de tela anuncia)
     pagina: function (b) {
       var chave = b.getAttribute('data-lista'), n = Number(b.getAttribute('data-pagina'));

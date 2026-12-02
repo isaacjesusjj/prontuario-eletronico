@@ -442,8 +442,9 @@ PEP.estado = (function () {
     PEP.repo.salvar();
   }
 
-  function verificarAuditoria() {
-    var lista = PEP.db.auditoria, anterior = '0';
+  // Confere a cadeia de hashes da auditoria (a desta página, ou a lista dada: por exemplo, a de uma cópia de segurança)
+  function verificarAuditoria(listaDada) {
+    var lista = listaDada || PEP.db.auditoria, anterior = '0';
     for (var i = 0; i < lista.length; i++) {
       var ev = lista[i];
       if (ev.hashAnterior !== anterior || ev.hash !== PEP.seguranca.sha256(conteudoDoEvento(ev))) {
