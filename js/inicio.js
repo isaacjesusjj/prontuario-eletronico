@@ -117,9 +117,9 @@ PEP.app = (function () {
     if (!pendencia && (rota.nome === 'trocar-senha' || rota.nome === 'termo' || rota.nome === 'configurar-mfa')) { window.location.hash = '#/painel'; rota = lerRota(); }
 
     if (rota.nome === 'caso' || rota.nome === 'documento') auditarAbertura(u, rota);
+    else if (navegou) ultimaRotaAuditada = '';
     // Quem consulta a trilha de auditoria também fica registrado nela (uma vez por navegação)
     if (rota.nome === 'auditoria' && navegou && u && PEP.regras.podeVerAuditoria(u)) PEP.estado.registrarAuditoria('Consultou a trilha de auditoria', '—');
-    else if (navegou) ultimaRotaAuditada = '';
     if (navegou) carregarDoServidor(u, rota);
 
     document.body.setAttribute('data-tela', rota.nome);   // o CSS ajusta o topo na entrada
