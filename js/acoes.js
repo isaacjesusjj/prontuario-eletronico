@@ -212,15 +212,38 @@ window.PEP = PEP;
   }
 
   // ---------- Importação de estudantes (CSV) ----------
+  // Importação de estudantes (simplificada em 02/12): aceita o que a pessoa copia da planilha da universidade.
+  // - Separador: tabulação (copiar do Excel ou do Google Planilhas), ponto e vírgula ou vírgula.
+  // - Colunas em qualquer ordem: o e-mail é a célula com "@", a matrícula é a de 6 a 12 letras ou números
+  //   (com pelo menos um número) e o nome é a que sobra. Aspas da planilha são tiradas.
+  // - Cabeçalho (linha sem "@" que fala em nome, matrícula ou e-mail) é pulado sozinho.
+  function separarCelulas(l) {
+    var sep = l.indexOf('\t') !== -1 ? '\t' : (l.indexOf(';') !== -1 ? ';' : ',');
+    return l.split(sep).map(function (x) { return x.trim().replace(/^"(.*)"$/, '$1').trim(); }).filter(Boolean);
+  }
+  function lerLinhaEstudante(c) {
+    var r = { nome: '', matricula: '', email: '' }, resto = [];
+    c.forEach(function (x) {
+      if (!r.email && x.indexOf('@') !== -1) r.email = x.toLowerCase();
+      else if (!r.matricula && /^[A-Za-z0-9]{6,12}$/.test(x) && /\d/.test(x)) r.matricula = x;
+      else resto.push(x);
+    });
+    r.nome = resto.join(' ');
+    // Sem "@" em nenhuma célula, a posição decide (nome; matrícula; e-mail), para o erro apontar o campo certo
+    if (!r.email && c.length >= 3) { r.nome = c[0]; r.matricula = r.matricula || c[1]; r.email = c[2].toLowerCase(); }
+    return r;
+  }
   function conferirLinhas(texto) {
     var linhas = String(texto || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
-    if (linhas.length && /nome/i.test(linhas[0]) && /mail/i.test(linhas[0])) linhas.shift();
+    if (linhas.length && linhas[0].indexOf('@') === -1 && /matr[ií]cula|e-?mail/i.test(linhas[0])) linhas.shift();
     var vistos = { mat: {}, email: {}, login: {} };
     return linhas.slice(0, 500).map(function (l, i) {
-      var c = l.split(l.indexOf(';') !== -1 ? ';' : ',').map(function (x) { return x.trim(); });
-      var r = { n: i + 1, nome: c[0] || '', matricula: c[1] || '', email: (c[2] || '').toLowerCase() };
+      var c = separarCelulas(l);
+      var r = lerLinhaEstudante(c);
+      r.n = i + 1;
       r.login = r.email.split('@')[0];
-      if (!V().nome(r.nome)) r.erro = 'nome inválido';
+      if (c.length < 3) r.erro = 'faltam colunas (nome, matrícula e e-mail)';
+      else if (!V().nome(r.nome)) r.erro = 'nome inválido';
       else if (!V().matricula(r.matricula)) r.erro = 'matrícula inválida';
       else if (!V().email(r.email)) r.erro = 'e-mail inválido';
       else if (vistos.mat[r.matricula] || PEP.db.usuarios.some(function (u) { return u.matricula === r.matricula; })) r.erro = 'matrícula já cadastrada';
@@ -1017,8 +1040,11 @@ window.PEP = PEP;
       var campo = el('im-arquivo'), arq = campo && campo.files && campo.files[0];   // sem a tela aberta, não há arquivo
       var ler = arq ? arq.text() : Promise.resolve(val('im-texto'));
       ler.then(function (texto) {
+        if (!String(texto || '').trim()) return PEP.ui.toast('Cole a lista ou escolha o arquivo.');
         PEP.telas._importacao = { texto: texto, linhas: conferirLinhas(texto) };
         PEP.app.renderizar();
+        var res = el('im-resultado');
+        if (res) res.focus();   // leitor de tela e celular vão direto ao resultado da conferência
       });
     },
     'importar-estudantes': function (b) {
@@ -1688,6 +1714,8 @@ window.PEP = PEP;
     }
   });
   document.addEventListener('change', function (ev) {
+    // Importar estudantes: escolheu o arquivo, a conferência roda sozinha (um passo a menos)
+    if (ev.target.id === 'im-arquivo' && ev.target.files && ev.target.files[0]) PEP.acoes['conferir-importacao']();
     if (ev.target.id === 'f-semcpf') { var cpf = el('f-cpf'); cpf.disabled = ev.target.checked; if (ev.target.checked) cpf.value = ''; }
     // Indicadores: trocar o período ou o grupo redesenha a tela (com o banco ligado, busca os números de novo)
     if ((ev.target.id === 'ind-periodo' || ev.target.id === 'ind-grupo') && el('ind-periodo')) {

@@ -82,14 +82,6 @@ p { margin: 0 0 .75rem; }
 img { max-width: 100%; height: auto; }
 :focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
 
-/* Aviso do protótipo: uma linha discreta acima de tudo, em verde mais escuro que o topo */
-.faixa-aviso {
-  background: #0d4a23;
-  color: #d7ecdf;
-  font-size: .78rem;
-  text-align: center;
-  padding: .3rem 1rem;
-}
 
 /* ---------- Topo ---------- */
 .topo {
@@ -379,6 +371,7 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(0, 121, 49, .2);
 }
 select { max-width: 100%; }   /* opção comprida não pode alargar a tela no celular estreito */
+input, select, textarea { min-width: 0; max-width: 100%; }   /* com o texto em 200%, a data não passa da borda da tela */
 textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
 .check { display: flex; gap: .6rem; align-items: flex-start; margin-bottom: .6rem; }
 .check input { margin-top: .05rem; flex: none; }
@@ -514,7 +507,7 @@ body.com-barra .toast { bottom: calc(var(--barra-altura) + env(safe-area-inset-b
 
 /* ---------- Impressão (PDF do prontuário) ---------- */
 @media print {
-  .faixa-aviso, .topo, .menu, .toast, .nao-imprimir, .rodape, .pular, .aviso-sessao, .aviso-conexao { display: none !important; }
+  .topo, .menu, .toast, .nao-imprimir, .rodape, .pular, .aviso-sessao, .aviso-conexao { display: none !important; }
   body, body.com-barra { background: #fff; padding: 0; display: block; }
   .layout { display: block; }
   .conteudo { padding: 0; max-width: none; }
@@ -657,6 +650,13 @@ dl.plano dd { margin: .15rem 0 0; white-space: pre-wrap; }
 .grafico-dica .traco { display: inline-block; width: .9rem; height: 2px; }
 .grafico-dica strong { min-width: 1.4rem; text-align: right; font-variant-numeric: tabular-nums; }
 .grafico-tabela table td, .grafico-tabela table th[scope="row"] { font-variant-numeric: tabular-nums; }
+/* Tabela de números do gráfico: compacta, uma linha por mês, números alinhados à direita (cabe em 320 px) */
+.tabela-numeros { min-width: 0; width: 100%; font-size: .88rem; }
+.tabela-numeros th, .tabela-numeros td { padding: .45rem .3rem; }
+.tabela-numeros thead th { font-size: .76rem; line-height: 1.25; vertical-align: bottom; }
+.tabela-numeros td, .tabela-numeros thead th:not(:first-child) { text-align: right; }
+.tabela-numeros th[scope="row"] { white-space: nowrap; font-weight: 600; }
+.tabela-numeros td:last-child { font-weight: 700; }
 
 /* ---------- Documento psicológico (tela e impressão) ---------- */
 .documento-psicologico { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1.5rem 1.2rem; margin: 0 0 1.2rem; max-width: 46rem; line-height: 1.6; }
@@ -735,7 +735,7 @@ html.contraste { --grafico-1: #1a7f43; --grafico-2: #8f70cf; --grafico-3: #c9841
 html.contraste { --fundo: #000; --superficie: #000; --texto: #fff; --texto-suave: #f0f0f0; --borda: #fff; --borda-forte: #fff; --borda-campo: #fff;
   --verde: #ffeb3b; --verde-escuro: #ffeb3b; --verde-claro: #1a1a1a; --verde-borda: #fff;
   --info: #9fd4ff; --info-fundo: #000; --alerta: #ffd54f; --alerta-fundo: #000; --perigo: #ff8a80; --perigo-fundo: #000; --sucesso: #b9f6ca; --sucesso-fundo: #000; --sombra: none; --sombra-flutuante: none; }
-html.contraste body, html.contraste .topo, html.contraste .menu, html.contraste .rodape, html.contraste .faixa-aviso, html.contraste .menu-conta, html.contraste .faixa-entrada { background: #000; color: #fff; }
+html.contraste body, html.contraste .topo, html.contraste .menu, html.contraste .rodape, html.contraste .menu-conta, html.contraste .faixa-entrada { background: #000; color: #fff; }
 html.contraste a { color: #ffeb3b; text-decoration: underline; }
 html.contraste .menu a, html.contraste .marca-topo, html.contraste .item-conta, html.contraste .lista-mais a { text-decoration: none; }
 html.contraste .menu a.ativo { background: #ffeb3b; color: #000; }
@@ -786,8 +786,12 @@ html.contraste .aviso-conexao { background: #000; color: #ffeb3b; border-bottom:
   table.empilhavel td, table.empilhavel tbody th { border: 0; padding: .12rem 0; }
   table.empilhavel tbody th { font-size: 1rem; }
   /* Rótulo à esquerda e valor à direita, na mesma linha (antes o rótulo ficava em cima: o dobro da altura) */
-  table.empilhavel td[data-rotulo] { position: relative; padding-left: calc(36% + .6rem); min-height: 1.5em; }
-  table.empilhavel td[data-rotulo]::before { content: attr(data-rotulo); position: absolute; left: 0; top: .2rem; width: 36%;
+  /* O rótulo flutua dentro da margem esquerda da célula (não mais "absolute"): assim a célula cresce junto
+     com um rótulo de duas linhas ("Falta sem justificativa") e ele não invade a linha de baixo (02/12).
+     Conta: a margem é 36% da célula inteira = 56,25% da área de conteúdo (64% - .6rem) + ajuste em rem. */
+  table.empilhavel td[data-rotulo] { display: flow-root; padding-left: calc(36% + .6rem); min-height: 1.5em; }
+  table.empilhavel td[data-rotulo]::before { content: attr(data-rotulo); float: left; box-sizing: border-box;
+    width: calc(56.25% + .3375rem); margin-left: calc(-56.25% - .9375rem); padding-top: .1rem;
     font-size: .76rem; font-weight: 600; color: var(--texto-suave); line-height: 1.35; overflow-wrap: anywhere; }
   table.empilhavel td[data-rotulo=""] { padding-left: 0; }
   table.empilhavel td[data-rotulo=""]::before { content: none; }
@@ -888,12 +892,14 @@ html.emoldurado body > *:not(.aviso-moldura) { display: none !important; }
 .aviso-moldura { max-width: 26rem; margin: 3rem auto; padding: 1.2rem; text-align: center; }
 
 /* ---------- Jeito de app (toque e rolagem) ----------
-   - Toque sem o atraso do "toque duplo para dar zoom" (o zoom com dois dedos continua: WCAG 1.4.4)
+   - Toque sem o atraso do "toque duplo para dar zoom". Sem zoom de pinça na tela de toque (pedido do grupo,
+     02/12): o texto cresce até 200% pelo "A+" do menu da conta (WCAG 1.4.4)
      e sem o quadrado cinza do navegador (o retorno do toque é o botão que afunda, na seção Movimento).
    - Menus, abas e botões não selecionam texto num toque longo; o conteúdo continua selecionável.
    - Aberto como aplicativo instalado: sem "puxar para recarregar" (recarregaria no meio de uma
      evolução) e sem o efeito elástico no fim da página. */
 a, button, input, select, textarea, label, summary { touch-action: manipulation; }
+html.sem-pinca, html.sem-pinca body { touch-action: pan-x pan-y; }   /* tela de toque: rola, mas a pinça não dá zoom (aplicativo.js, item 9) */
 html { -webkit-tap-highlight-color: transparent; }
 .topo, .menu, .abas, .seletor, .botao, .botao-conta, .item-conta, .botao-acess { -webkit-user-select: none; user-select: none; }
 @media (display-mode: standalone) { html, body { overscroll-behavior-y: none; } }
@@ -938,3 +944,59 @@ html.sem-movimento *, html.sem-movimento *::before, html.sem-movimento *::after 
 .pedido-agenda { padding: .6rem 0; border-top: 1px solid var(--borda); }
 .pedido-agenda:first-of-type { border-top: none; }
 .pedido-agenda p { margin: 0 0 .4rem; }
+
+/* ---------- Grupos de estágio (02/12) ----------
+   Cada pessoa da dupla numa linha: a inicial num círculo, o nome e, para a direção, "Encerrar estágio"
+   como texto discreto à direita (antes, um botão grande colado em cada nome, no meio da frase).
+   Alocar (estudante, caso): nome, lista e botão em colunas que não dançam no celular. */
+.grupo-titulo { margin-bottom: .15rem; }
+.grupo-supervisao { margin: 0 0 .6rem; }
+.dupla-cabeca { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin: 0 0 .25rem; }
+.membros { list-style: none; margin: 0; padding: 0; }
+.lista-duplas .membros li, .membros li { display: flex; align-items: center; gap: .6rem; padding: .2rem 0; border: 0; min-height: 44px; }
+.membro-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.inicial { flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--verde-claro); color: var(--verde-escuro); font-weight: 700; font-size: .85rem; }
+.botao-texto.encerrar { flex: none; color: var(--texto-suave); text-decoration: none; font-weight: 600; min-height: 44px; padding: 0 .3rem; }
+.botao-texto.encerrar:hover, .botao-texto.encerrar:focus-visible { color: var(--perigo); text-decoration: underline; }
+.sem-dupla { padding-top: .5rem; border-top: 1px solid var(--borda); margin-bottom: .9rem; }
+.linha-alocar { display: grid; grid-template-columns: minmax(5.5rem, 1fr) minmax(6.5rem, 8.5rem) auto; align-items: center; gap: .6rem; margin: 0 0 .6rem; }
+.linha-alocar label { display: flex; align-items: center; gap: .6rem; min-width: 0; overflow-wrap: break-word; }
+.cartao > .lista-duplas:last-child { margin-bottom: 0; }
+.linha-alocar select { width: 100%; }
+html.contraste .inicial { background: #000; color: #fff; border: 1px solid #fff; }
+html.contraste .botao-texto.encerrar { color: #ffeb3b; text-decoration: underline; }
+/* Agenda: "Sala [lista] Mostrar" numa linha só (antes, o "Mostrar" caía sozinho na linha de baixo) */
+.filtro-sala { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem; margin: 0 0 .8rem; }
+.filtro-sala select { width: 100%; }
+.filtro-sala [role="status"] { grid-column: 1 / -1; }
+/* Sobre (02/12): abertura um pouco maior e lista curta sem marcadores */
+.sobre-abertura { font-size: 1.08rem; line-height: 1.55; }
+.lista-sobre { list-style: none; margin: 0; padding: 0; }
+.lista-sobre li { padding: .55rem 0; border-top: 1px solid var(--borda); }
+.lista-sobre li:first-child { border-top: 0; padding-top: 0; }
+/* Importar a turma (02/12): colar da planilha, conferir e criar. O arquivo abre por um texto discreto
+   (o campo de arquivo do navegador fica escondido, mas continua com foco e leitor de tela). */
+.caixa-importar { min-height: 96px; font-size: max(16px, 1rem); }
+.importar-acoes { gap: .4rem 1rem; }
+.arquivo-importar { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+#im-arquivo:focus-visible + .arquivo-importar { outline: 3px solid var(--foco, var(--verde)); outline-offset: 2px; border-radius: 4px; }
+.resultado-importacao { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--borda); }
+.resultado-importacao:focus { outline: none; }
+.resumo-importacao { font-size: 1.05rem; margin: 0 0 .5rem; }
+.texto-perigo { color: var(--perigo); font-weight: 600; }
+.problemas-importacao { list-style: none; margin: 0 0 .4rem; padding: 0; }
+.problemas-importacao li { padding: .35rem 0; border-top: 1px solid var(--borda); }
+.problemas-importacao li:first-child { border-top: 0; }
+.prontas-importacao { margin: .4rem 0 .9rem; }
+.prontas-importacao > summary { font-weight: 600; color: var(--verde-escuro); padding: .4rem 0; cursor: pointer; }
+.prontas-importacao ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+/* Abertura depois do login (js/movimento.js): as marcas do Vinculum e da Faculdade sobre o verde da FCMSCSP */
+.abertura { --anel-1: #fff; --anel-2: #bfe3cb; position: fixed; inset: 0; z-index: 300; display: grid; place-items: center;
+  background: radial-gradient(120% 80% at 50% 40%, #0a8a3c 0%, var(--verde, #007931) 55%, #005a24 100%); color: #fff; cursor: pointer; }
+.abertura-centro { display: flex; flex-direction: column; align-items: center; gap: 1.3rem; padding: 1rem; }
+.abertura-marca { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.abertura-marca .aneis { width: 66px; height: 44px; }
+.abertura-linha { display: block; width: 4.5rem; height: 2px; background: rgba(255, 255, 255, .55); transform-origin: center; }
+.abertura .logo-inst { height: 40px; width: auto; }
+html.contraste .abertura { background: #000; }

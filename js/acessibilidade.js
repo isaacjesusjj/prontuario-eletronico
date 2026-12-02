@@ -10,7 +10,9 @@ window.PEP = PEP;
 
 PEP.acessibilidade = (function () {
   var CHAVE = 'vinculo-acessibilidade';
-  var NIVEIS = [100, 112.5, 125, 150];   // % do tamanho do texto
+  // % do tamanho do texto. Vai até 200% (WCAG 1.4.4): no celular, o zoom de pinça está desligado (aplicativo.js)
+  var NIVEIS = [100, 112.5, 125, 150, 175, 200];
+  var GRANDE = 3;   // a partir de 150%, o CSS enxuga o topo no celular (classe fonte-maxima)
   var pref = { fonte: 0, contraste: false, semMovimento: false };
 
   // "Reduzir movimento" (WCAG 2.3.3): desliga as animações (js/movimento.js e seção Movimento do CSS).
@@ -24,7 +26,7 @@ PEP.acessibilidade = (function () {
 
   function aplicar() {
     document.documentElement.style.fontSize = NIVEIS[pref.fonte] + '%';
-    document.documentElement.classList.toggle('fonte-maxima', pref.fonte === NIVEIS.length - 1);   // o CSS enxuga o topo no celular
+    document.documentElement.classList.toggle('fonte-maxima', pref.fonte >= GRANDE);   // o CSS enxuga o topo no celular
     document.documentElement.classList.toggle('contraste', !!pref.contraste);
     var b = document.querySelector('[data-acao="alto-contraste"]');
     if (b) {

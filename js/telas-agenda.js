@@ -137,7 +137,7 @@ PEP.telas = PEP.telas || {};
     if (u.perfil !== 'paciente') {
       var atual = PEP.telas._salaAgenda || '';
       titulo += '<form class="linha filtro-sala" data-form="filtrar-sala" novalidate><label for="ag-filtro-sala" class="suave">Sala</label>' +
-        '<select id="ag-filtro-sala" name="sala" style="width:auto"><option value="">Todas</option>' + PEP.lista('salas').map(function (x) {
+        '<select id="ag-filtro-sala" name="sala"><option value="">Todas</option>' + PEP.lista('salas').map(function (x) {
           return '<option' + (x === atual ? ' selected' : '') + '>' + esc(x) + '</option>';
         }).join('') + '</select><button class="botao secundario pequeno" type="submit">Mostrar</button>' +
         (atual ? '<span class="suave pequeno" role="status">Mostrando só a ' + esc(atual) + (u.perfil === 'tecnico' ? '' : ', entre os seus casos') + '.</span>' : '') + '</form>';

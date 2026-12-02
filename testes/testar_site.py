@@ -175,6 +175,13 @@ class Sessao:
         if aceitar and self.p.evaluate("location.hash") == "#/termo":
             self.p.check("#tm-ok")
             self.clicar('[data-acao="aceitar-termo"]')
+            self.p.wait_for_timeout(80)
+        self.pular_abertura()
+
+    def pular_abertura(self):
+        # A abertura do login (marcas do Vinculum e da Faculdade, 1,5 s) é pulada com um toque, como a pessoa
+        # faria; a etapa "abertura_do_login" confere a abertura inteira
+        self.p.evaluate("() => { const a = document.getElementById('abertura'); if (a) a.click(); }")
 
     def sair(self):
         self.clicar('[data-acao="sair"]')
@@ -728,8 +735,9 @@ def direcao(nav, base):
     s.preencher("#im-texto", csv)
     s.clicar('[data-acao="conferir-importacao"]')
     s.p.wait_for_timeout(300)
-    tabela = s.p.locator("#form-importar table").inner_text().lower()
-    conferir("Importação", "conferência aponta matrícula repetida e e-mail inválido", "matrícula já cadastrada" in tabela and "e-mail inválido" in tabela and "1 válida" in tabela)
+    tabela = s.p.locator("#im-resultado").inner_text().lower()
+    conferir("Importação", "conferência aponta matrícula repetida e e-mail inválido", "matrícula já cadastrada" in tabela and "e-mail inválido" in tabela and "1 pronta para criar" in tabela)
+    conferir("Importação", "depois de conferir, o foco vai ao resultado (resumo, problemas e o botão de criar)", s.js("document.activeElement.id") == "im-resultado")
     s.clicar('[data-acao="importar-estudantes"]')
     s.p.wait_for_selector("td.codigo", timeout=20000)
     provisoria = s.p.locator("td.codigo").first.inner_text()
@@ -880,7 +888,7 @@ def navegacao_e_identidade(nav, base):
              s.p.is_visible("#menu-conta") and s.p.get_attribute('[data-acao="modo-discreto"]', "aria-pressed") == "true"
              and "ligado" in s.p.locator('[data-acao="modo-discreto"] .estado').inner_text())
     s.clicar('#menu-conta [data-acao="modo-discreto"]')
-    s.p.click(".faixa-aviso")   # fora do menu (a faixa do topo nunca fica embaixo dele)
+    s.p.mouse.click(8, 500)   # fora do menu (a margem esquerda da tela, longe do menu da conta)
     s.p.wait_for_timeout(150)
     conferir("Menu da conta", "clicar fora fecha o menu", not s.p.is_visible("#menu-conta"))
     s.clicar("#botao-conta")
@@ -3039,6 +3047,7 @@ def sugestoes_do_grupo(nav, base):
     conferir("Estudantes", "a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe",
              s.p.locator("#form-importar").count() == 1 and "Contas da equipe" not in s.p.locator("#app").inner_text())
     s.axe("Supervisora · Estudantes")
+    s.preencher("#im-texto", "nome;matricula;email\nJoana Exemplo;20240101;joana.exemplo@aluno.example.org\nPedro Exemplo;20240102;pedro.exemplo@aluno.example.org")
     s.clicar('[data-acao="conferir-importacao"]')
     s.p.wait_for_timeout(300)
     s.clicar('[data-acao="importar-estudantes"]')
@@ -3236,6 +3245,182 @@ def aplicativo_e_movimento(nav, base):
     s.fechar()
 
 
+
+def ajustes_do_celular(nav, base):
+    """Ajustes pedidos pelo grupo em 02/12, com as capturas do celular: sem avisos de protótipo, "Sobre" curto,
+    tabelas sem rótulo sobreposto, Grupos sem botões grandes colados nos nomes, filtro da agenda numa linha,
+    importação simples (colar da planilha), abertura com as duas marcas no login e sem zoom de pinça."""
+    CEL = {"width": 390, "height": 844}
+
+    # ---------- Sem avisos de protótipo; "Sobre" curto ----------
+    s = Sessao(nav, base, "Ajustes do celular", viewport=CEL, reduced_motion="reduce")
+    s.abrir("#/entrar")
+    s.p.wait_for_selector("#app h1")
+    texto = s.p.locator("body").inner_text()
+    conferir("Ajustes do celular", "sem a faixa \"Protótipo acadêmico\" no topo nem no rodapé",
+             s.p.locator(".faixa-aviso").count() == 0 and "Protótipo" not in texto and "protótipo" not in texto)
+    conferir("Ajustes do celular", "a descrição do site (meta) e o manifesto do aplicativo não falam em protótipo",
+             "Protótipo" not in s.js("document.querySelector('meta[name=description]').content")
+             and "Protótipo" not in s.js("() => fetch('manifest.webmanifest').then(r => r.text())"))
+    s.ir("#/sobre")
+    sobre = s.p.locator("#app").inner_text()
+    conferir("Ajustes do celular", "\"Sobre\" curto: o que é, em poucas palavras e quem fez, sem as versões antigas nem a tabela técnica",
+             all(n in sobre for n in ("Daniel Dantas", "Dilson Rodrigues", "Isaac de Jesus Lima", "Em poucas palavras"))
+             and not any(n in sobre for n in ("Versões anteriores", "Adônis", "Gustavo", "Ryan", "Felipe", "Giovane", "Hoje (protótipo)", "simulado")))
+    conferir("Ajustes do celular", "\"Sobre\" cabe em até 2,5 telas do celular", s.js("document.documentElement.scrollHeight") <= 844 * 2.5,
+             str(s.js("document.documentElement.scrollHeight")))
+    s.axe("Sobre (curto)")
+    s.fechar()
+
+    # ---------- Tabelas no celular: o rótulo nunca invade a linha de baixo ----------
+    # Para cada dado com rótulo (data-rotulo), mede o rótulo numa cópia com o mesmo estilo e confere se a célula
+    # é pelo menos tão alta quanto ele (antes, "Falta sem justificativa" em duas linhas cobria o "Total").
+    MEDIR = """() => {
+      const cels = [...document.querySelectorAll('table.empilhavel td[data-rotulo]')].filter(td => td.offsetParent && td.getAttribute('data-rotulo'));
+      const ruins = cels.filter(td => {
+        const est = getComputedStyle(td, '::before'), m = document.createElement('div');
+        m.textContent = td.getAttribute('data-rotulo');
+        Object.assign(m.style, { position: 'absolute', visibility: 'hidden', width: est.width, fontSize: est.fontSize, fontWeight: est.fontWeight,
+          lineHeight: est.lineHeight, fontFamily: est.fontFamily, overflowWrap: 'anywhere', paddingTop: est.paddingTop, boxSizing: 'border-box' });
+        document.body.appendChild(m);
+        const alto = m.getBoundingClientRect().height; m.remove();
+        return td.getBoundingClientRect().height + 0.5 < alto;
+      });
+      return [cels.length, ruins.length, ruins.slice(0, 3).map(td => td.getAttribute('data-rotulo'))];
+    }"""
+    s = Sessao(nav, base, "Ajustes do celular", viewport=CEL, reduced_motion="reduce")
+    s.entrar("ana.tecnica")
+    total, ruins, exemplos = 0, 0, []
+    for rota in ("#/fila", "#/auditoria", "#/pedidos"):
+        s.ir(rota)
+        s.p.evaluate("document.querySelectorAll('#app details').forEach(d => d.open = true)")
+        n, r, ex = s.js(MEDIR)
+        total, ruins, exemplos = total + n, ruins + r, exemplos + ex
+    conferir("Ajustes do celular", "tabelas que viram lista: nenhum rótulo de coluna invade a linha de baixo (mesmo em duas linhas)",
+             total > 0 and ruins == 0, f"{total} dados, {ruins} sobrepostos: {exemplos}")
+    s.fechar()
+    s = Sessao(nav, base, "Ajustes do celular", viewport=CEL, reduced_motion="reduce")
+    s.entrar("helena.supervisora")
+    s.p.evaluate("document.querySelectorAll('.grafico-tabela').forEach(d => d.open = true)")
+    conferir("Ajustes do celular", "\"Ver os números\" do gráfico: tabela compacta, uma linha por mês (não vira quatro linhas por mês)",
+             s.p.locator("table.tabela-numeros").count() > 0 and s.p.locator("table.tabela-numeros.empilhavel").count() == 0
+             and s.js("[...document.querySelectorAll('table.tabela-numeros')].every(t => t.scrollWidth <= t.parentElement.clientWidth + 1)")
+             and s.js("(() => { const r = document.querySelector('table.tabela-numeros tbody tr'); return r.getBoundingClientRect().height < 60; })()"))
+    conferir("Ajustes do celular", "na tabela de números, o mês aparece curto na tela e por extenso para o leitor de tela",
+             s.js("document.querySelector('table.tabela-numeros tbody th .sr-only').textContent").find(" de 20") > 0)
+    # Agenda: "Sala [lista] Mostrar" numa linha só
+    s.ir("#/agenda")
+    topos = s.js("['#ag-filtro-sala', '.filtro-sala button'].map(x => document.querySelector(x).getBoundingClientRect()).map(r => Math.round(r.top + r.height / 2))")
+    conferir("Ajustes do celular", "agenda: \"Sala\", a lista e \"Mostrar\" ficam na mesma linha no celular", abs(topos[0] - topos[1]) <= 4, str(topos))
+    s.fechar()
+
+    # ---------- Grupos: cada pessoa numa linha, "Encerrar estágio" discreto ----------
+    s = Sessao(nav, base, "Ajustes do celular", viewport=CEL, reduced_motion="reduce")
+    s.entrar("marta.direcao")
+    s.ir("#/alocacao")
+    botoes = s.p.locator('[data-acao="encerrar-estagio"]')
+    conferir("Ajustes do celular", "grupos: \"Encerrar estágio\" é um texto discreto ao lado de cada nome (não um botão grande no meio da frase)",
+             botoes.count() > 0 and all(b.evaluate("e => e.classList.contains('botao-texto') && !!e.closest('.membros li')") for b in botoes.all()))
+    conferir("Ajustes do celular", "grupos: cada pessoa ocupa uma linha só, com a inicial, o nome e a ação alinhados",
+             s.js("[...document.querySelectorAll('.membros li')].every(li => li.getBoundingClientRect().height < 56)")
+             and s.js("[...document.querySelectorAll('.membros li')].every(li => { const n = li.querySelector('.membro-nome').getBoundingClientRect(), b = li.querySelector('button'); return !b || Math.abs((n.top + n.height / 2) - (b.getBoundingClientRect().top + b.getBoundingClientRect().height / 2)) < 6; })"))
+    conferir("Ajustes do celular", "grupos: o leitor de tela ouve de quem é o estágio a encerrar (\"Encerrar estágio de Bia\")",
+             "Encerrar estágio de Bia" in botoes.first.evaluate("e => e.textContent"))
+    conferir("Ajustes do celular", "grupos: nome, grupo e \"Alocar\" na mesma linha, sem quebrar o nome no meio",
+             s.js("[...document.querySelectorAll('.linha-alocar')].every(l => { const [a, b, c] = [...l.children].map(x => x.getBoundingClientRect()); return Math.abs(a.top + a.height / 2 - (b.top + b.height / 2)) < 6 && Math.abs(b.top - c.top) < 8 && l.querySelector('label').getBoundingClientRect().height < 48; })"))
+    s.axe("Grupos (celular)")
+
+    # ---------- Importar a turma: colar da planilha, em qualquer ordem ----------
+    s.ir("#/estudantes")
+    s.preencher("#im-texto", "E-mail\tNome\tMatrícula\nlara.exemplo@aluno.example.org\tLara Exemplo\t20249001\nmaria.exemplo@aluno.example.org\tMaria Exemplo\t20249002")
+    s.clicar('[data-acao="conferir-importacao"]')
+    s.p.wait_for_timeout(300)
+    res = s.p.locator("#im-resultado").inner_text()
+    conferir("Ajustes do celular", "importar: lista colada da planilha (tabulação, colunas em outra ordem e cabeçalho) é entendida",
+             "2 prontas para criar" in res and "com problema" not in res and s.p.locator('[data-acao="importar-estudantes"]').inner_text() == "Criar 2 contas", res[:120])
+    s.p.locator('#im-resultado details summary').click()
+    conferir("Ajustes do celular", "importar: \"Ver quem será criado\" mostra nome, matrícula e e-mail de cada um",
+             "Lara Exemplo" in s.p.locator("#im-resultado").inner_text() and "20249002" in s.p.locator("#im-resultado").inner_text())
+    s.preencher("#im-texto", "Só Um Nome")
+    s.clicar('[data-acao="conferir-importacao"]')
+    s.p.wait_for_timeout(300)
+    conferir("Ajustes do celular", "importar: linha sem as três colunas diz o que falta e não oferece criar",
+             "faltam colunas" in s.p.locator("#im-resultado").inner_text() and s.p.locator('[data-acao="importar-estudantes"]').count() == 0)
+    s.preencher("#im-texto", "")
+    s.p.locator("#im-arquivo").set_input_files(files=[{"name": "turma.csv", "mimeType": "text/csv",
+        "buffer": "nome;matricula;email\nOtto Exemplo;20249003;otto.exemplo@aluno.example.org\n".encode()}])
+    s.p.wait_for_timeout(400)
+    conferir("Ajustes do celular", "importar: escolher o arquivo já confere a lista (sem outro botão)",
+             "1 pronta para criar" in s.p.locator("#im-resultado").inner_text())
+    s.axe("Importar a turma (celular)")
+    s.fechar()
+
+    # ---------- Abertura do login: marcas do Vinculum e da Faculdade ----------
+    def logar(sessao, login):
+        sessao.abrir("#/entrar")
+        sessao.p.fill("#lg-usuario", login)
+        sessao.p.fill("#lg-senha", SENHA)
+        sessao.p.click("#lg-entrar")
+        sessao.p.wait_for_function("() => location.hash !== '#/entrar'", timeout=15000)
+        sessao.p.wait_for_timeout(120)
+    s = Sessao(nav, base, "Ajustes do celular", viewport=CEL, reduced_motion="no-preference")
+    logar(s, "helena.supervisora")
+    capa = s.p.locator("#abertura")
+    conferir("Ajustes do celular", "ao entrar (login), a abertura mostra os anéis e o nome do Vinculum e a logo da Santa Casa",
+             capa.count() == 1 and capa.locator(".aneis").count() == 1 and "Vinculum" in capa.inner_text()
+             and capa.locator('img[src*="logo-fcmsantacasa-branco"]').count() == 1)
+    conferir("Ajustes do celular", "a abertura é enfeite: escondida do leitor de tela e sem foco",
+             capa.get_attribute("aria-hidden") == "true" and s.js("!document.getElementById('abertura').contains(document.activeElement)"))
+    s.p.wait_for_function("() => !document.getElementById('abertura')", timeout=4000)
+    conferir("Ajustes do celular", "em até 2 s a abertura some sozinha e o Início já está na tela", s.js("location.hash") == "#/painel" and "Olá" in s.h1())
+    s.sair()
+    logar(s, "helena.supervisora")
+    s.p.locator("#abertura").click()
+    s.p.wait_for_function("() => !document.getElementById('abertura')", timeout=1000)
+    conferir("Ajustes do celular", "um toque na abertura pula direto para o Início", s.js("location.hash") == "#/painel")
+    s.p.reload()
+    s.p.wait_for_selector("#app h1")
+    s.p.wait_for_timeout(150)
+    conferir("Ajustes do celular", "reabrir o site com a sessão aberta não repete a abertura", s.p.locator("#abertura").count() == 0)
+    s.fechar()
+    s = Sessao(nav, base, "Ajustes do celular", viewport=CEL, reduced_motion="reduce")
+    logar(s, "bia.estagiaria")
+    conferir("Ajustes do celular", "com \"reduzir movimento\", não há abertura: entra direto no Início", s.p.locator("#abertura").count() == 0)
+    s.fechar()
+    s = Sessao(nav, base, "Ajustes do celular", viewport=CEL, reduced_motion="no-preference")
+    s.abrir("#/entrar")
+    s.p.wait_for_selector("#app h1")
+    vistas = []
+    for rota in ("#/inscricao", "#/sobre"):
+        s.js(f"() => {{ location.hash = '{rota}'; }}")
+        s.p.wait_for_timeout(120)
+        vistas.append(s.p.locator("#abertura").count())
+    conferir("Ajustes do celular", "visitante (sem login) indo para a fila de espera ou o \"Sobre\" não vê a abertura", vistas == [0, 0], str(vistas))
+    s.fechar()
+
+    # ---------- Sem zoom de pinça na tela de toque; texto até 200% pelo "A+" ----------
+    s = Sessao(nav, base, "Ajustes do celular", viewport=CEL, has_touch=True, is_mobile=True, reduced_motion="reduce")
+    s.entrar("bia.estagiaria")
+    conferir("Ajustes do celular", "tela de toque: a pinça não dá zoom (touch-action pan-x pan-y e o gesto do iPhone cancelado)",
+             s.js("document.documentElement.classList.contains('sem-pinca')") and s.js("getComputedStyle(document.documentElement).touchAction") == "pan-x pan-y"
+             and s.js("(() => { const e = new Event('gesturestart', { cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented; })()"))
+    conferir("Ajustes do celular", "o viewport não usa user-scalable=no nem maximum-scale (o axe-core e o zoom do computador continuam)",
+             all(x not in s.js("document.querySelector('meta[name=viewport]').content") for x in ("user-scalable", "maximum-scale")))
+    s.js("for (var i = 0; i < 6; i++) PEP.acessibilidade.mudarFonte(1)")
+    largos = []
+    for rota in ("#/painel", "#/agenda", "#/caso/c01/sessoes", "#/conta"):
+        s.ir(rota)
+        if s.js("document.documentElement.scrollWidth") > 391:
+            largos.append(rota)
+    conferir("Ajustes do celular", "\"A+\" vai até 200% (no lugar do zoom de pinça) e a tela continua sem rolagem lateral",
+             s.js("document.documentElement.style.fontSize") == "200%" and not largos, str(largos))
+    s.fechar()
+    s = Sessao(nav, base, "Ajustes do celular", reduced_motion="reduce")
+    s.abrir("#/entrar")
+    s.p.wait_for_selector("#app h1")
+    conferir("Ajustes do celular", "no computador (mouse), nada muda: o zoom do navegador continua", not s.js("document.documentElement.classList.contains('sem-pinca')"))
+    s.fechar()
+
 def main():
     srv, base = servidor()
     with sync_playwright() as p:
@@ -3243,7 +3428,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, ajustes_do_celular, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

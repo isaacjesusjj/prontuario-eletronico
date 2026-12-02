@@ -139,7 +139,7 @@ PEP.telas = PEP.telas || {};
         '<p>Válido por ' + PEP.regra('linkPacienteHoras') + ' horas. Para abrir, o paciente confirma a data de nascimento. Copie agora: por segurança, o sistema guarda só o hash do link e não consegue mostrá-lo de novo.</p>' +
         '<div class="linha"><input id="link-gerado" type="text" readonly value="' + esc(ul.url) + '" aria-label="Link de leitura do prontuário">' +
         '<button class="botao pequeno" data-acao="copiar-link">Copiar</button></div>' +
-        '<p class="suave pequeno">No protótipo, o link abre neste navegador (os dados ainda não estão num servidor).</p></div>';
+        (PEP.repo.adaptador().remoto ? '' : '<p class="suave pequeno">Sem o banco ligado, o link abre só neste navegador.</p>') + '</div>';
     }
     if (!lista.length) return html + '<p class="vazio">Nenhum pedido.</p>';
     return html + lista.map(function (s) {

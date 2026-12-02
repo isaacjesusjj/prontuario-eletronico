@@ -21,7 +21,7 @@ PEP.telas = PEP.telas || {};
   PEP.telas.privacidade = function () {
     var cfg = PEP.config(), inst = cfg.instituicao, R = cfg.regras;
     return '<h1>Aviso de privacidade</h1>' +
-      '<p class="suave">Versão ' + esc(cfg.termos.privacidade) + ' · vigente desde ' + PEP.util.formatarData(cfg.termos.vigenciaDesde) + '. Protótipo acadêmico: nomes da instituição e do encarregado são fictícios.</p>' +
+      '<p class="suave">Versão ' + esc(cfg.termos.privacidade) + ' · vigente desde ' + PEP.util.formatarData(cfg.termos.vigenciaDesde) + '. O controlador e o encarregado são confirmados pela instituição na implantação.</p>' +
       '<div class="cartao"><h2>1. Quem cuida dos seus dados</h2><p><strong>Controlador:</strong> ' + esc(inst.controlador) + ', responsável pela ' + esc(inst.nome) + '.</p>' +
       '<p id="encarregado"><strong>Encarregado de dados (DPO):</strong> ' + esc(inst.encarregado.nome) + ' · ' + esc(inst.encarregado.email) + ' (LGPD, art. 41).</p></div>' +
       '<div class="cartao"><h2>2. Que dados usamos, para quê e com qual base legal</h2>' +
@@ -157,6 +157,6 @@ PEP.telas = PEP.telas || {};
     ];
     return '<h1>Regras e leis</h1><p class="suave">Cada regra do sistema, a norma de onde ela vem, onde ver na tela e se há teste automático. Normas conferidas em novembro de 2026; o que depende da instituição está marcado "a validar" no aviso de privacidade.</p>' +
       '<div class="cartao">' + tabela(['Regra no sistema', 'Norma', 'Onde ver', 'Teste automático'], L.map(function (l) { return l.map(esc); }), 'Matriz de regras, normas e telas') + '</div>' +
-      '<div class="aviso info pequeno">O protótipo não substitui parecer jurídico nem a orientação do Conselho Regional de Psicologia.</div>';
+      '<div class="aviso info pequeno">Esta matriz não substitui parecer jurídico nem a orientação do Conselho Regional de Psicologia.</div>';
   };
 })();

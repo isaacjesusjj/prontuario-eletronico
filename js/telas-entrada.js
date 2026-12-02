@@ -1,6 +1,6 @@
 /* =========================================================
    telas-entrada.js — login, fila de espera pública e
-   página "Sobre" (projeto, arquitetura e banco de dados).
+   página "Sobre" (o que é o Vinculum e quem fez).
    ========================================================= */
 var PEP = window.PEP || {};
 window.PEP = PEP;
@@ -104,11 +104,11 @@ PEP.telas = PEP.telas || {};
       '<a class="botao secundario largo" href="#/entrar">Voltar para entrar</a></div>';
   };
 
-  // No protótipo (dados no navegador), nenhuma clínica recebe a inscrição. Quem chegar aqui
-  // procurando ajuda de verdade precisa saber disso e para onde ir.
+  // Sem o banco ligado (dados no navegador), nenhuma clínica recebe a inscrição. Quem chegar aqui
+  // procurando ajuda de verdade precisa saber disso e para onde ir. Com o banco ligado, o aviso some sozinho.
   function avisoPrototipo() {
     if (PEP.repo.adaptador().remoto) return '';
-    return '<div class="aviso alerta" role="note"><strong>Protótipo acadêmico.</strong> Nenhuma clínica recebe esta inscrição: os dados ficam só neste navegador. ' +
+    return '<div class="aviso alerta" role="note"><strong>Modo de demonstração.</strong> Nenhuma clínica recebe esta inscrição: os dados ficam só neste navegador. ' +
       'Se você procura atendimento psicológico, procure a UBS mais perto de você ou o CAPS da sua cidade. Em crise: CVV 188 (24 horas) · SAMU 192.</div>';
   }
 
@@ -166,32 +166,19 @@ PEP.telas = PEP.telas || {};
       '<a class="botao secundario" href="#/entrar">Voltar ao início</a></div>';
   };
 
+  // "Sobre": curto e direto (02/12, pedido do grupo). A arquitetura e o banco ficam no README e na apresentação.
   PEP.telas.sobre = function () {
+    var g = PEP.telas.GRUPO;
     return '<h1>Sobre o Vinculum</h1>' + PEP.telas.logoFaculdade(32) +
-      '<div class="cartao"><h2>O projeto</h2>' +
-      '<p>Protótipo funcional do Projeto Integrador de Curso (PIC) de Análise e Desenvolvimento de Sistemas, Faculdade de Ciências Médicas da Santa Casa de São Paulo, 2º semestre de 2026.</p>' +
-      '<p><strong>Grupo:</strong> ' + esc(PEP.telas.GRUPO.slice(0, -1).join(', ') + ' e ' + PEP.telas.GRUPO.slice(-1)) + '.</p>' +
-      '<p><strong>O nome:</strong> <em>vinculum</em> é "laço", em latim. O sistema existe para manter o vínculo entre o paciente e a clínica-escola, e o acesso de cada pessoa nasce e termina com o vínculo de estágio.</p>' +
-      '<p class="suave"><strong>Versões anteriores:</strong> Etapa 1, requisitos (Adônis Silveira, Isaac Jesus, Felipe Moretti e Giovane Guedes, 1º semestre de 2026); ' +
-      'protótipo de telas v1 (Daniel Dantas, Dilson Rodrigues, Gustavo Santos e Ryan Mendes).</p></div>' +
-      '<div class="cartao"><h2>O problema que o sistema ataca</h2>' +
-      '<p>Registros em papel e pacientes que vêm uma vez e não voltam. O Vinculum registra faltas, abre um fluxo de contato quando há duas faltas seguidas e mostra os motivos de abandono nos indicadores.</p></div>' +
-      '<div class="cartao"><h2>Como está construído</h2><div class="tabela-rolagem"><table><caption class="sr-only">Arquitetura atual e alvo</caption>' +
-      '<thead><tr><th scope="col">Camada</th><th scope="col">Hoje (protótipo)</th><th scope="col">Produção (próxima etapa)</th></tr></thead><tbody>' +
-      '<tr><td>Telas</td><td>HTML, CSS e JavaScript puros, no GitHub Pages</td><td>As mesmas telas, no mesmo endereço</td></tr>' +
-      '<tr><td>Dados</td><td>JSON com uma coleção por tabela; cópia no navegador</td><td>PostgreSQL no Supabase, região São Paulo</td></tr>' +
-      '<tr><td>Troca</td><td colspan="2"><code>js/config-banco.js</code>: muda o adaptador de <code>local</code> para <code>supabase</code>. As telas não mudam.</td></tr>' +
-      '<tr><td>Login</td><td>Hash PBKDF2 com sal, bloqueio por tentativas, sessão que expira</td><td>Supabase Auth com MFA e, depois, login institucional</td></tr>' +
-      '<tr><td>Quem vê o quê</td><td>Regras em <code>js/permissoes.js</code></td><td>As mesmas regras como políticas RLS no banco (<code>banco/schema.sql</code>)</td></tr>' +
-      '<tr><td>Auditoria</td><td>Cadeia de hash verificável na tela</td><td>Tabela só de inserção, com trigger e cadeia de hash no banco</td></tr>' +
-      '<tr><td>Arquivos</td><td>IndexedDB do navegador, com tipo, tamanho e hash conferidos</td><td>Supabase Storage em bucket privado</td></tr>' +
-      '</tbody></table></div>' +
-      '<p class="suave pequeno">Projeção de volume (cenário atual: 800 estudantes, 400 pacientes por semestre): cerca de 109 MB de banco por ano e 2,1 GB em 20 anos de guarda (mais 2,9 GB de anexos). Premissas em <code>banco/projecao.py</code>.</p></div>' +
-      '<div class="cartao"><h2>Regras e leis</h2><p>Cada regra do sistema tem a norma de origem e a tela em que aparece: <a href="#/regras">ver a matriz de regras e leis</a>. ' +
-      'Veja também o <a href="#/privacidade">aviso de privacidade</a>, os <a href="#/termos">termos de uso</a> e a <a href="#/acessibilidade">declaração de acessibilidade</a>.</p></div>' +
-      '<div class="cartao"><h2>ODS (ONU)</h2><p><strong>ODS 3, Saúde e bem-estar:</strong> mais continuidade no cuidado em saúde mental. ' +
-      '<strong>ODS 4, Educação de qualidade:</strong> formação supervisionada dos estudantes de Psicologia.</p></div>' +
-      '<div class="aviso alerta"><strong>O que ainda é simulado:</strong> os dados ficam no navegador de quem usa, e as regras rodam no navegador. ' +
-      'Com o banco ligado, as mesmas regras passam a ser aplicadas pelo servidor.</div>';
+      '<div class="cartao sobre"><p class="sobre-abertura">O Vinculum é o prontuário eletrônico da clínica-escola de Psicologia da Faculdade de Ciências Médicas da Santa Casa de São Paulo. ' +
+      'Reúne num só lugar a fila de espera, a triagem, as sessões, as evoluções e a supervisão dos estagiários.</p>' +
+      '<p>O nome vem do latim <em>vinculum</em>, laço: o vínculo entre o paciente e a clínica, que o sistema ajuda a manter.</p></div>' +
+      '<div class="cartao"><h2>Em poucas palavras</h2><ul class="lista-sobre">' +
+      '<li><strong>Sigilo.</strong> Cada pessoa vê só o que o seu papel permite, e todo acesso fica registrado.</li>' +
+      '<li><strong>Supervisão.</strong> A evolução só vale com a assinatura do supervisor do caso.</li>' +
+      '<li><strong>Continuidade.</strong> Faltas e risco de abandono aparecem a tempo de a equipe agir.</li></ul></div>' +
+      '<div class="cartao"><h2>Quem fez</h2><p>' + esc(g.slice(0, -1).join(', ') + ' e ' + g.slice(-1)) + '.</p>' +
+      '<p class="suave pequeno">Projeto Integrador de Análise e Desenvolvimento de Sistemas, 2026. ' +
+      'Veja também as <a href="#/regras">regras e leis</a>, o <a href="#/privacidade">aviso de privacidade</a>, os <a href="#/termos">termos de uso</a> e a <a href="#/acessibilidade">acessibilidade</a>.</p></div>';
   };
 })();

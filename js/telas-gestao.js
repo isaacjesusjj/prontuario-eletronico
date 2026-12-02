@@ -291,22 +291,30 @@ PEP.telas = PEP.telas || {};
       var ehDirecao = u && u.perfil === 'direcao';
       var subs = PEP.regras.subgruposDoGrupo(g.id);
       var opcoesSub = opcoesDupla(subs);
-      var botaoFim = function (id) { return ehDirecao ? ' <button class="botao secundario pequeno" data-acao="encerrar-estagio" data-id="' + id + '">Encerrar estágio</button>' : ''; };
-      var html = '<div class="cartao"><div class="linha entre"><h2>' + esc(g.nome) + ' · ' + esc(g.foco) + '</h2><span class="suave">Supervisão: ' + esc(PEP.ui.nomeUsuario(g.supervisorId)) + '</span></div>';
+      // Quem está na dupla, um por linha: a inicial, o nome e, para a direção, "Encerrar estágio" discreto à direita
+      // (antes, um botão grande colado em cada nome, no meio da frase)
+      var membros = function (ids) {
+        return '<ul class="membros">' + ids.map(function (id) {
+          var nome = PEP.ui.nomeUsuario(id);
+          return '<li><span class="inicial" aria-hidden="true">' + esc(nome.charAt(0).toUpperCase()) + '</span><span class="membro-nome">' + esc(nome) + '</span>' +
+            (ehDirecao ? '<button type="button" class="botao-texto encerrar" data-acao="encerrar-estagio" data-id="' + id + '">Encerrar estágio<span class="sr-only"> de ' + esc(nome) + '</span></button>' : '') + '</li>';
+        }).join('') + '</ul>';
+      };
+      var html = '<div class="cartao"><h2 class="grupo-titulo">' + esc(g.nome) + ' · ' + esc(g.foco) + '</h2><p class="suave pequeno grupo-supervisao">Supervisão: ' + esc(PEP.ui.nomeUsuario(g.supervisorId)) + '</p>';
       // Cada dupla numa linha: quem está nela e, embaixo, os casos que ela atende (a supervisão vê os dos seus grupos)
       html += '<ul class="lista-duplas">' + subs.map(function (s) {
         var est = PEP.regras.estagiariosDoSubgrupo(s.id);
         var casos = ehDirecao ? [] : PEP.db.casos.filter(function (c) { return c.subgrupoId === s.id && c.status === 'ativo'; });
-        return '<li><strong>' + esc(s.nome) + '</strong> · ' + (est.map(function (id) { return esc(PEP.ui.nomeUsuario(id)) + botaoFim(id); }).join(', ') || '<span class="suave">vazia</span>') +
-          ' <span class="suave pequeno">(' + est.length + ' de ' + PEP.regra('maxEstagiariosPorDupla') + ')</span>' +
+        return '<li><div class="dupla-cabeca"><strong>' + esc(s.nome) + '</strong><span class="suave pequeno">' + est.length + ' de ' + PEP.regra('maxEstagiariosPorDupla') + '</span></div>' +
+          (est.length ? membros(est) : '<p class="suave pequeno">Vazia.</p>') +
           (casos.length ? '<small>Atende: ' + casos.map(function (c) { return esc(PEP.ui.nomePacienteDoCaso(c)); }).join(', ') + '</small>' : '') + '</li>';
       }).join('') + '</ul>';
       var semDupla = PEP.regras.estagiariosSemDupla(g.id);
       if (semDupla.length) {
-        html += '<p class="suave"><strong>Sem dupla:</strong> ' + semDupla.map(function (id) { return esc(PEP.ui.nomeUsuario(id)) + botaoFim(id); }).join(', ') + '</p>';
+        html += '<div class="sem-dupla"><p class="dupla-cabeca"><strong>Sem dupla</strong><span class="suave pequeno">' + semDupla.length + '</span></p>' + membros(semDupla) + '</div>';
         if (podeEditar) {
           html += semDupla.map(function (id) {
-            return '<div class="linha" style="margin-bottom:.4rem"><label for="dup-' + id + '">' + esc(PEP.ui.nomeUsuario(id)) + ' →</label><select id="dup-' + id + '" style="width:auto">' + opcoesSub + '</select>' +
+            return '<div class="linha-alocar"><label for="dup-' + id + '">' + esc(PEP.ui.nomeUsuario(id)) + '<span class="sr-only">: dupla</span></label><select id="dup-' + id + '">' + opcoesSub + '</select>' +
               '<button class="botao pequeno" data-acao="definir-dupla" data-grupo="' + g.id + '" data-id="' + id + '">Definir</button></div>';
           }).join('');
         }
@@ -318,7 +326,7 @@ PEP.telas = PEP.telas || {};
         html += todosOsEstudantes(g, subs);
         var casosSemDupla = PEP.db.casos.filter(function (c) { return c.grupoId === g.id && !c.subgrupoId && c.status === 'ativo'; });
         html += casosSemDupla.map(function (c) {
-          return '<div class="linha" style="margin-top:.6rem"><label for="cs-' + c.id + '">Caso de ' + esc(PEP.ui.nomePacienteDoCaso(c)) + ' →</label><select id="cs-' + c.id + '" style="width:auto">' + opcoesSub + '</select>' +
+          return '<div class="linha-alocar"><label for="cs-' + c.id + '">Caso de ' + esc(PEP.ui.nomePacienteDoCaso(c)) + '<span class="sr-only">: dupla</span></label><select id="cs-' + c.id + '">' + opcoesSub + '</select>' +
             '<button class="botao pequeno" data-acao="atribuir-caso" data-id="' + c.id + '">Atribuir à dupla</button></div>';
         }).join('');
       }
@@ -329,13 +337,15 @@ PEP.telas = PEP.telas || {};
   PEP.telas.alocacao = function (u) {
     var html;
     if (u.perfil === 'direcao') {
-      html = '<h1>Grupos de estágio</h1><p class="suave">A direção define em qual grupo (e com qual supervisor) cada estagiário fica, e encerra o vínculo no fim do semestre. Ao encerrar, o estagiário perde o acesso aos casos na hora; o histórico continua.</p>';
+      html = '<h1>Grupos de estágio</h1><p class="suave">Defina o grupo de cada estagiário e encerre o estágio no fim do semestre: o acesso aos casos acaba na hora, e o histórico continua.</p>';
       var opcoes = PEP.db.grupos.map(function (g) { return '<option value="' + g.id + '">' + esc(g.nome) + '</option>'; }).join('');
       var sem = PEP.regras.estagiariosSemGrupo();
       html += '<div class="cartao"><h2>Estagiários sem grupo</h2>' + (sem.length ? sem.map(function (id) {
-        return '<div class="linha" style="margin-bottom:.4rem"><label for="gr-' + id + '">' + esc(PEP.ui.nomeUsuario(id)) + ' →</label><select id="gr-' + id + '" style="width:auto">' + opcoes + '</select>' +
+        // Uma linha por estudante: nome, grupo e "Alocar" alinhados em colunas (antes, a seta e o botão dançavam)
+        return '<div class="linha-alocar"><label for="gr-' + id + '"><span class="inicial" aria-hidden="true">' + esc(PEP.ui.nomeUsuario(id).charAt(0).toUpperCase()) + '</span>' + esc(PEP.ui.nomeUsuario(id)) +
+          '<span class="sr-only">: grupo</span></label><select id="gr-' + id + '">' + opcoes + '</select>' +
           '<button class="botao pequeno" data-acao="alocar-estagiario" data-id="' + id + '">Alocar</button></div>';
-      }).join('') : '<p class="vazio">Todos alocados.</p>') + '<a class="pequeno" href="#/estudantes">Importar estudantes da universidade</a></div>';
+      }).join('') : '<p class="vazio">Todos alocados.</p>') + '<a class="pequeno" href="#/estudantes">Importar estudantes</a></div>';
       return html + listaGrupos(u);
     }
     if (u.perfil === 'supervisor') {
@@ -346,7 +356,7 @@ PEP.telas = PEP.telas || {};
       var opcoesG = PEP.db.grupos.map(function (g) { return '<option value="' + g.id + '">' + esc(g.nome) + ' · ' + esc(g.foco) + '</option>'; }).join('');
       html = '<h1>Alocação de pacientes</h1><p class="suave">Você aloca o paciente triado a um grupo; o supervisor define a dupla ou trio.</p>' + PEP.telas.alertaSemDupla(u) +
         '<div class="cartao"><h2>Aguardando alocação</h2>' + (pendentes.length ? pendentes.map(function (c) {
-          return '<div class="linha" style="margin-bottom:.4rem"><label for="ag-' + c.id + '">' + esc(PEP.ui.nomePacienteDoCaso(c)) + ' →</label><select id="ag-' + c.id + '" style="width:auto">' + opcoesG + '</select>' +
+          return '<div class="linha-alocar"><label for="ag-' + c.id + '">' + esc(PEP.ui.nomePacienteDoCaso(c)) + '<span class="sr-only">: grupo</span></label><select id="ag-' + c.id + '">' + opcoesG + '</select>' +
             '<button class="botao pequeno" data-acao="alocar-caso" data-id="' + c.id + '">Alocar</button></div>';
         }).join('') + '<p class="suave pequeno">Para alocar, o contrato terapêutico precisa estar registrado nos consentimentos do caso.</p>' : '<p class="vazio">Nenhum caso aguardando.</p>') + '</div>';
       return html + listaGrupos(null);
@@ -391,33 +401,39 @@ PEP.telas = PEP.telas || {};
   PEP.telas.estudantes = function (u) {
     if (!PEP.regras.podeCadastrarEstudantes(u)) return PEP.ui.semPermissao();
     var imp = PEP.telas._importacao, ehDirecao = PEP.regras.podeGerirEstudantes(u);
-    var html = '<h1>' + (ehDirecao ? 'Estudantes e contas' : 'Estudantes') + '</h1><p class="suave">Contas de estudantes de Psicologia. Importe a lista da universidade (CSV) ou cadastre um por um; cada estudante recebe uma senha provisória e troca no primeiro acesso.' +
+    var html = '<h1>' + (ehDirecao ? 'Estudantes e contas' : 'Estudantes') + '</h1><p class="suave">Importe a turma ou cadastre um por um. Cada estudante recebe uma senha provisória e troca no primeiro acesso.' +
       (ehDirecao ? '' : ' Depois, inclua cada um numa dupla, trio ou quarteto em <a href="#/alocacao">Duplas</a>.') + '</p>';
 
     if (imp && imp.resultado) {
       html += '<div class="cartao destaque-sucesso" role="status"><h2>' + imp.resultado.length + ' conta(s) criada(s)</h2>' +
-        '<p class="suave pequeno">As senhas provisórias aparecem só agora. No sistema real, elas vão por e-mail institucional (ou o login é feito pela conta da universidade).</p>' +
+        '<p class="suave pequeno">Entregue agora: as senhas provisórias aparecem só uma vez. Com o banco ligado, cada estudante recebe o convite no e-mail institucional.</p>' +
         '<div class="tabela-rolagem"><table><thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Senha provisória</th></tr></thead><tbody>' +
         imp.resultado.map(function (r) { return '<tr><td>' + esc(r.nome) + '</td><td>' + esc(r.login) + '</td><td class="codigo">' + esc(r.senha) + '</td></tr>'; }).join('') +
         '</tbody></table></div><button class="botao secundario pequeno" data-acao="fechar-importacao">Fechar</button></div>';
     }
 
-    // Importação recolhida (abre ao tocar; fica aberta enquanto a conferência está em andamento)
-    html += '<details class="cartao secao" id="form-importar"' + (imp && imp.linhas ? ' open' : '') + '><summary><h2>Importar lista da universidade</h2></summary>' +
-      '<p class="suave pequeno">Uma linha por estudante: <code>nome;matrícula;e-mail</code>. A primeira linha pode ser o cabeçalho. Conferimos nome, matrícula (6 a 12 letras ou números), e-mail e duplicidade antes de criar.</p>' +
-      '<div class="campo"><label for="im-arquivo">Arquivo CSV</label><input id="im-arquivo" type="file" accept=".csv,text/csv"></div>' +
-      '<div class="campo"><label for="im-texto">Ou cole a lista</label><textarea id="im-texto" style="min-height:110px;font-family:monospace">' +
-      esc(imp && imp.texto ? imp.texto : 'nome;matricula;email\nJoana Exemplo;20240101;joana.exemplo@' + PEP.config().instituicao.dominioEmailEstudante + '\nPedro Exemplo;20240102;pedro.exemplo@' + PEP.config().instituicao.dominioEmailEstudante) + '</textarea></div>' +
-      '<button class="botao secundario" data-acao="conferir-importacao">Conferir lista</button>';
+    // Importação recolhida (abre ao tocar; fica aberta enquanto a conferência está em andamento).
+    // Simplificada em 02/12: copiar da planilha e colar (ou escolher o arquivo, que já confere sozinho),
+    // ver o resumo (quantas prontas, quais com problema e por quê) e criar as contas com um toque.
+    html += '<details class="cartao secao" id="form-importar"' + (imp && imp.linhas ? ' open' : '') + '><summary><h2>Importar a turma</h2></summary>' +
+      '<p class="suave pequeno">Na planilha da universidade, copie as colunas <strong>nome, matrícula e e-mail</strong> (em qualquer ordem, com ou sem o cabeçalho) e cole aqui.</p>' +
+      '<div class="campo"><label for="im-texto">Lista de estudantes</label><textarea id="im-texto" class="caixa-importar" rows="4" wrap="off" spellcheck="false" placeholder="Cole aqui as linhas copiadas da planilha">' +
+      esc(imp && imp.texto ? imp.texto : '') + '</textarea></div>' +
+      '<div class="linha importar-acoes"><button class="botao secundario" data-acao="conferir-importacao">Conferir lista</button>' +
+      '<input id="im-arquivo" class="sr-only" type="file" accept=".csv,.txt,text/csv,text/plain"><label class="botao-texto arquivo-importar" for="im-arquivo">ou escolher arquivo CSV</label></div>';
     if (imp && imp.linhas) {
-      var validas = imp.linhas.filter(function (l) { return !l.erro; });
-      html += '<div class="tabela-rolagem" style="margin-top:1rem"><table><caption>Conferência: ' + validas.length + ' válida(s), ' + (imp.linhas.length - validas.length) + ' com erro</caption>' +
-        '<thead><tr><th scope="col">Linha</th><th scope="col">Nome</th><th scope="col">Matrícula</th><th scope="col">E-mail</th><th scope="col">Situação</th></tr></thead><tbody>' +
-        imp.linhas.map(function (l) {
-          return '<tr><td>' + l.n + '</td><td>' + esc(l.nome) + '</td><td>' + esc(l.matricula) + '</td><td>' + esc(l.email) + '</td><td>' +
-            (l.erro ? '<span class="etiqueta perigo">' + esc(l.erro) + '</span>' : '<span class="etiqueta validada">ok</span>') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' +
-        (validas.length ? '<button class="botao" data-acao="importar-estudantes">Criar ' + validas.length + ' conta(s)</button>' : '');
+      var validas = imp.linhas.filter(function (l) { return !l.erro; }), comErro = imp.linhas.filter(function (l) { return l.erro; });
+      html += '<div class="resultado-importacao" id="im-resultado" tabindex="-1" role="status">' +
+        '<p class="resumo-importacao"><strong>' + validas.length + (validas.length === 1 ? ' pronta' : ' prontas') + ' para criar</strong>' +
+        (comErro.length ? ' · <span class="texto-perigo">' + comErro.length + ' com problema</span>' : '') + '</p>' +
+        (comErro.length ? '<ul class="problemas-importacao">' + comErro.map(function (l) {
+          return '<li><span class="suave pequeno">Linha ' + l.n + '</span> ' + esc(l.nome || l.email || '(vazia)') + ' <span class="etiqueta perigo">' + esc(l.erro) + '</span></li>';
+        }).join('') + '</ul><p class="suave pequeno">As linhas com problema ficam de fora. Corrija na lista e confira de novo, ou crie só as prontas.</p>' : '') +
+        (validas.length ? '<details class="prontas-importacao"><summary>Ver quem será criado (' + validas.length + ')</summary><ul>' + validas.map(function (l) {
+          return '<li>' + esc(l.nome) + ' <span class="suave pequeno">' + esc(l.matricula) + ' · ' + esc(l.email) + '</span></li>';
+        }).join('') + '</ul></details>' +
+        '<button class="botao largo" data-acao="importar-estudantes">Criar ' + validas.length + (validas.length === 1 ? ' conta' : ' contas') + '</button>' : '') +
+        '</div>';
     }
     html += '</details>';
 

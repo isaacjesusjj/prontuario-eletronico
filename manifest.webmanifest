@@ -1,7 +1,7 @@
 {
   "name": "Vinculum · Prontuário da Clínica-Escola",
   "short_name": "Vinculum",
-  "description": "Protótipo acadêmico de prontuário eletrônico para clínica-escola de Psicologia. Dados fictícios.",
+  "description": "Prontuário eletrônico da clínica-escola de Psicologia: fila de espera, atendimentos e supervisão.",
   "lang": "pt-BR",
   "dir": "ltr",
   "id": "./",

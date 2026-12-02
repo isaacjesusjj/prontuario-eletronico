@@ -317,6 +317,21 @@ Comparamos o Vinculum com outra proposta de prontuário para o mesmo serviço-es
 | Anexos reais com Word até 10 MB | PDF, imagem e Word, conferidos pelo conteúdo | O paciente baixa só o que a equipe liberou; o hash é recalculado a cada abertura e arquivo alterado não abre |
 | Backup cifrado com restauração | Cópia .vinculum com dados e anexos, AES-256 com a senha da cópia | A restauração confere senha, SHA-256, versão e a cadeia da auditoria antes de trocar, e mostra o resumo |
 
+## Ajustes do celular pedidos pelo grupo (02/12/2026, branch `ajustes-celular`)
+
+Correções a partir das capturas do celular enviadas pelo grupo. Cada uma tem verificação na etapa `ajustes_do_celular` do teste do site.
+
+| O que o grupo viu | O que mudou |
+|---|---|
+| "Falta sem justificativa" cobria o "Total" na tabela do Início | O rótulo da coluna deixou de ficar "solto" (absolute) e a célula cresce junto com ele. A tabela "Ver os números" do gráfico ficou compacta: uma linha por mês |
+| Ainda aparecia "Protótipo acadêmico · dados fictícios" | A faixa do topo e a nota do rodapé saíram. A descrição do site e do aplicativo também mudou. O aviso da fila de espera ("nenhuma clínica recebe esta inscrição") continua só enquanto o banco não está ligado, porque alguém de fora pode se inscrever de verdade |
+| "Sobre" longo e com pessoas de versões antigas | O "Sobre" agora é curto: o que é o Vinculum, três frases e quem fez. A arquitetura fica no README e na apresentação |
+| "Encerrar estágio" era um botão grande colado em cada nome | Agora cada pessoa ocupa uma linha, com a inicial, o nome e "Encerrar estágio" discreto à direita. O leitor de tela ouve "Encerrar estágio de Bia". Em "Alocar", o nome, o grupo e o botão ficam alinhados |
+| Importar estudantes era complicado | A lista é colada direto da planilha (Excel ou Google Planilhas), com as colunas em qualquer ordem e com ou sem cabeçalho. O arquivo é conferido assim que é escolhido. O resultado mostra quantas linhas estão prontas e quais têm problema, com o motivo, e as contas são criadas com um toque |
+| Agenda: o "Mostrar" caía sozinho na linha de baixo | "Sala", a lista e "Mostrar" ficam numa linha só |
+| Animação no login | Depois de entrar aparece a abertura com as duas marcas: os anéis e o nome do Vinculum e, embaixo, a logo da Faculdade. Dura 1,5 s e um toque pula. Não aparece com "reduzir movimento" nem ao reabrir com a sessão aberta |
+| Tirar o zoom do app | Na tela de toque, a pinça não dá mais zoom: o CSS bloqueia no Android e o gesto é cancelado no iPhone. Para quem precisa de letra maior, o "A+" do menu da conta agora vai até 200% (WCAG 1.4.4). No computador, o zoom do navegador continua |
+
 ## Registro de decisões
 
 | Decisão | Escolha | Motivo |

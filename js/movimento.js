@@ -4,7 +4,8 @@
    - Só anima o que mudou por ação da pessoa: trocar de tela, abrir o menu da conta,
      abrir um "Ver mais" (<details>) e trocar o alto contraste.
    - Ao abrir o site e ao entrar (login), uma pequena boas-vindas: os anéis do Vinculum giram e se
-     encaixam, o topo e a barra chegam e os blocos do painel sobem em sequência.
+     encaixam, o topo e a barra chegam e os blocos do painel sobem em sequência. Ao entrar pelo login,
+     antes, a abertura com as marcas do Vinculum e da Faculdade (1,5 s; um toque pula).
    - A animação depende do tipo de navegação: outra tela ou outro paciente, a tela entra inteira;
      outra aba do mesmo caso (ou outra visão da agenda), só o conteúdo; semana ou mês seguinte
      na agenda, o conteúdo desliza do lado certo. Quando a tela é
@@ -121,6 +122,47 @@ PEP.movimento = (function () {
     });
   }
 
+  function logado() { try { return !!PEP.estado.usuarioAtual(); } catch (e) { return false; } }
+
+  // ---------- Abertura depois do login (02/12, pedido do grupo) ----------
+  // Uma tela verde, por cima de tudo, com as duas marcas: os anéis do Vinculum se encaixam, o nome sobe e,
+  // embaixo, a logo da Faculdade de Ciências Médicas da Santa Casa de São Paulo. Em 1,5 s ela some e o Início
+  // já está pronto atrás (com as boas-vindas de sempre). Tocar na tela ou apertar uma tecla pula a abertura.
+  // Só ao entrar pelo login (reabrir o site com a sessão aberta não repete) e nunca com "reduzir movimento".
+  // É enfeite: aria-hidden, sem foco e sem texto novo para o leitor de tela.
+  var DURACAO_ABERTURA = 1500;
+  function abertura(depois) {
+    if (!ligado() || document.getElementById('abertura')) return depois();
+    var capa = document.createElement('div');
+    capa.id = 'abertura';
+    capa.className = 'abertura';
+    capa.setAttribute('aria-hidden', 'true');
+    capa.innerHTML = '<div class="abertura-centro"><p class="abertura-marca">' + PEP.ui.aneis() + '<span>Vinculum</span></p>' +
+      '<span class="abertura-linha"></span>' + PEP.telas.logoFaculdade(40, true) + '</div>';
+    document.body.appendChild(capa);
+    encaixarAneis(capa.querySelector('.aneis'), 60);
+    var subir = [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }];
+    animar(capa.querySelector('.abertura-marca span'), subir, { duration: 480, delay: 260, easing: CURVA, fill: 'backwards' });
+    animar(capa.querySelector('.abertura-linha'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 420, delay: 480, easing: CURVA, fill: 'backwards' });
+    animar(capa.querySelector('.logo-inst'), subir, { duration: 480, delay: 600, easing: CURVA, fill: 'backwards' });
+    var fechada = false, relogio;
+    function tirar() { if (capa.parentNode) capa.parentNode.removeChild(capa); }
+    function fechar() {
+      if (fechada) return;
+      fechada = true;
+      window.clearTimeout(relogio);
+      document.removeEventListener('keydown', fechar, true);
+      capa.style.pointerEvents = 'none';   // enquanto some, o toque já chega à tela de baixo
+      depois();   // o Início entra enquanto a capa some
+      var saida = animar(capa, [{ opacity: 1 }, { opacity: 0, transform: 'scale(1.03)' }], { duration: 380, easing: CURVA, fill: 'forwards' });
+      if (saida) saida.onfinish = tirar;
+      window.setTimeout(tirar, 600);   // garantia: a capa nunca fica presa na tela
+    }
+    relogio = window.setTimeout(fechar, DURACAO_ABERTURA);
+    capa.addEventListener('click', fechar);
+    document.addEventListener('keydown', fechar, true);
+  }
+
   // O inicio.js desenha a tela nova no "hashchange"; o requestAnimationFrame espera o desenho terminar.
   // Mesma tela = mesma rota e mesmo registro (o caso c01 nas suas abas) ou a agenda em qualquer visão.
   // Outro paciente ou outra tela: a entrada completa. Da entrada para dentro do aplicativo: as boas-vindas.
@@ -129,7 +171,8 @@ PEP.movimento = (function () {
     var mesmaTela = antes[0] === depois[0] && (antes[1] === depois[1] || depois[0] === 'agenda');
     var entrou = TELAS_DE_ENTRADA[antes[0]] && !TELAS_DE_ENTRADA[depois[0]];
     window.requestAnimationFrame(function () {
-      if (entrou) entrarNoApp();
+      if (entrou && logado()) abertura(entrarNoApp);   // a abertura é só para quem entrou (visitante indo à fila ou ao "Sobre" não vê)
+      else if (entrou) entrarNoApp();
       else if (depois[0] === 'entrar' && antes[0] !== 'entrar') abrirEntrada();   // saiu da conta
       else if (mesmaTela) outraParte(antes, depois);
       else entrarNaTela();

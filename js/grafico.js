@@ -52,7 +52,8 @@ PEP.grafico = (function () {
         '</span><span class="grafico-mes" aria-hidden="true">' + nomeMes(m.mes) + '</span></li>';
     }).join('');
     var linhas = lista.map(function (m, i) {
-      return '<tr><th scope="row">' + esc(nomeMes(m.mes, true)) + '</th>' + SERIES.map(function (s) { return '<td>' + (Number(m[s.id]) || 0) + '</td>'; }).join('') + '<td>' + totais[i] + '</td></tr>';
+      // Mês curto na tela ("set", como no eixo do gráfico) e por extenso para o leitor de tela ("setembro de 2026")
+      return '<tr><th scope="row"><span aria-hidden="true">' + esc(nomeMes(m.mes)) + '</span><span class="sr-only">' + esc(nomeMes(m.mes, true)) + '</span></th>' + SERIES.map(function (s) { return '<td>' + (Number(m[s.id]) || 0) + '</td>'; }).join('') + '<td>' + totais[i] + '</td></tr>';
     }).join('');
     return '<figure class="grafico" id="' + id + '" aria-labelledby="' + id + '-titulo">' +
       '<figcaption id="' + id + '-titulo"><strong>' + esc(titulo || 'Atendimentos por mês') + '</strong> <span class="suave pequeno">últimos ' + lista.length + ' meses</span></figcaption>' +
@@ -62,7 +63,7 @@ PEP.grafico = (function () {
       '<div class="grafico-area"><div class="grafico-eixo" aria-hidden="true"><span>' + max + '</span><span>' + (max / 2) + '</span><span>0</span></div>' +
       '<div class="grafico-plot"><div class="grafico-grade" aria-hidden="true"><span></span><span></span><span></span></div>' +
       '<ul class="grafico-colunas" aria-label="Meses (use Tab para ouvir cada um)">' + colunas + '</ul></div></div>' +
-      '<details class="grafico-tabela"><summary class="pequeno">Ver os números</summary><div class="tabela-rolagem"><table>' +
+      '<details class="grafico-tabela"><summary class="pequeno">Ver os números</summary><div class="tabela-rolagem"><table class="tabela-numeros">' +
       '<caption class="sr-only">' + esc(titulo || 'Atendimentos por mês') + '</caption><thead><tr><th scope="col">Mês</th>' +
       SERIES.map(function (s) { return '<th scope="col">' + esc(s.nome) + '</th>'; }).join('') + '<th scope="col">Total</th></tr></thead><tbody>' + linhas + '</tbody></table></div></details>' +
       '<div class="grafico-dica" role="tooltip" hidden></div></figure>';

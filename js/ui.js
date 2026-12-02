@@ -232,7 +232,7 @@ PEP.ui = (function () {
       '<p class="grupo">' + esc(g.slice(0, -1).join(', ') + ' e ' + g.slice(-1)) + ' <span>· PIC · Análise e Desenvolvimento de Sistemas · 2026</span></p></div>' +
       '<nav aria-label="Informações do site"><a href="#/sobre">Sobre o projeto</a><a href="#/privacidade">Privacidade</a>' +
       '<a href="#/termos">Termos de uso</a><a href="#/acessibilidade">Acessibilidade</a><a href="#/regras">Regras e leis</a></nav>' +
-      '<p class="rodape-nota">Protótipo acadêmico · dados fictícios · <a href="#/privacidade#encarregado">fale com o encarregado</a></p></div>';
+      '<p class="rodape-nota"><a href="#/privacidade#encarregado">Fale com o encarregado de dados</a></p></div>';
   }
 
   function definirTitulo(texto) {

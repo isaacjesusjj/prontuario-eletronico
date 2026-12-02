@@ -11,6 +11,7 @@
    6) Selo no ícone do aplicativo com o número de pendências (sem nome nem conteúdo).
    7) Tabelas que viram lista no celular (cada dado com o nome da coluna).
    8) Abas que não cabem: rola até a aba atual e esmaece a ponta com mais abas.
+   9) Sem zoom de pinça na tela de toque (como um aplicativo); o texto cresce até 200% pelo "A+".
    O resto do "jeito de app" fica no manifesto (atalhos no ícone, telas da instalação,
    abrir na janela já aberta) e na seção "Jeito de app" do css/estilo.css.
    ========================================================= */
@@ -24,6 +25,20 @@ PEP.aplicativo = (function () {
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () { /* navegador sem cópia offline: o site funciona igual */ });
+    });
+  }
+
+  // ---------- 9) Sem zoom de pinça (pedido do grupo, 02/12) ----------
+  // No celular, a pinça aumentava a tela inteira e a pessoa se perdia (barra de baixo fora de vista, tela
+  // "solta" ao rolar). Agora: no Android, o CSS (touch-action: pan-x pan-y no html) não deixa; no iPhone, que
+  // ignora isso, o evento de gesto é cancelado. Quem precisa de letra maior usa o "A+" do menu da conta, que vai
+  // até 200% e reorganiza a tela (WCAG 1.4.4). O zoom do computador (Ctrl +) continua: só a tela de toque muda.
+  var toque = false;
+  try { toque = window.matchMedia('(pointer: coarse)').matches; } catch (e) { toque = false; }
+  if (toque) {
+    document.documentElement.classList.add('sem-pinca');
+    ['gesturestart', 'gesturechange'].forEach(function (nome) {
+      document.addEventListener(nome, function (ev) { ev.preventDefault(); }, { passive: false });
     });
   }
 
@@ -64,7 +79,7 @@ PEP.aplicativo = (function () {
       var remoto = PEP.repo && PEP.repo.adaptador().remoto;
       aviso.textContent = remoto
         ? 'Sem internet. O que está na tela continua aqui, mas nada é salvo até a conexão voltar.'
-        : 'Sem internet. O protótipo continua funcionando neste aparelho.';
+        : 'Sem internet. O Vinculum continua funcionando neste aparelho.';
     }
     aviso.hidden = !semInternet;
   }
@@ -106,7 +121,9 @@ PEP.aplicativo = (function () {
   // nome em cima de cada dado (seção "Tabelas no celular" do css/estilo.css). No computador nada muda.
   // Fica de fora o calendário do mês (table.mes), que é uma grade de verdade.
   function rotularTabelas() {
-    var tabelas = document.querySelectorAll('#app table:not(.mes):not(.empilhavel)');
+    // A tabela de números do gráfico (.tabela-numeros) também fica: cabe na largura do celular e, empilhada,
+    // virava quatro linhas por mês (02/12)
+    var tabelas = document.querySelectorAll('#app table:not(.mes):not(.empilhavel):not(.tabela-numeros)');
     for (var t = 0; t < tabelas.length; t++) {
       var tab = tabelas[t], cab = tab.querySelectorAll('thead th');
       if (!cab.length) continue;
