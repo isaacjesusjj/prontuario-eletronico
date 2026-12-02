@@ -1040,16 +1040,21 @@ window.PEP = PEP;
       var u = usuario(), alvo = repo().porId('usuarios', b.getAttribute('data-id'));
       if (!R().podeGerirConta(u, alvo) || !alvo.ativo) return negar();
       var ad = repo().adaptador(), alvoAuditoria = alvo.pacienteId || alvo.id;
-      if (ad.remoto) {
-        // Banco ligado: a senha não passa pelo navegador de outra pessoa; o Supabase Auth manda o link de redefinição
-        return ad.recuperarSenha(alvo.email).then(function () { concluir('Link para criar nova senha enviado ao e-mail da pessoa.', 'Enviou link de redefinição de senha', alvoAuditoria); });
-      }
-      b.disabled = true;
-      var senha = PEP.seguranca.senhaProvisoria();
-      PEP.seguranca.hashSenha(senha).then(function (hash) {
-        repo().atualizar('usuarios', alvo.id, { senhaHash: hash, senhaProvisoria: true });
-        PEP.telas._senhaGerada = { nome: PEP.ui.nomeUsuario(alvo.id), login: alvo.login, senha: senha };
-        concluir('Senha provisória gerada.', 'Gerou senha provisória para a conta', alvoAuditoria);
+      // Ação sensível: pede a confirmação de identidade (senha ou código do aplicativo)
+      PEP.ui.confirmarComIdentidade({ titulo: (ad.remoto ? 'Enviar link de nova senha para ' : 'Gerar senha provisória para ') + PEP.ui.nomeUsuario(alvo.id) + '?',
+        botao: ad.remoto ? 'Enviar link' : 'Gerar senha', perigo: false,
+        texto: ad.remoto ? 'A pessoa recebe por e-mail um link para criar a senha nova.' : 'A senha atual deixa de valer. A provisória aparece uma vez e precisa ser trocada no primeiro acesso.' }, function () {
+        if (ad.remoto) {
+          // Banco ligado: a senha não passa pelo navegador de outra pessoa; o Supabase Auth manda o link de redefinição
+          return ad.recuperarSenha(alvo.email).then(function () { concluir('Link para criar nova senha enviado ao e-mail da pessoa.', 'Enviou link de redefinição de senha', alvoAuditoria); });
+        }
+        b.disabled = true;
+        var senha = PEP.seguranca.senhaProvisoria();
+        PEP.seguranca.hashSenha(senha).then(function (hash) {
+          repo().atualizar('usuarios', alvo.id, { senhaHash: hash, senhaProvisoria: true });
+          PEP.telas._senhaGerada = { nome: PEP.ui.nomeUsuario(alvo.id), login: alvo.login, senha: senha };
+          concluir('Senha provisória gerada.', 'Gerou senha provisória para a conta', alvoAuditoria);
+        });
       });
     },
     'alternar-conta': function (b) {
@@ -1060,8 +1065,10 @@ window.PEP = PEP;
         repo().atualizar('usuarios', alvo.id, { ativo: ativar });
         concluir(ativar ? 'Conta reativada.' : 'Conta desativada: a pessoa não entra mais; o histórico continua.', (ativar ? 'Reativou' : 'Desativou') + ' a conta', alvo.pacienteId || alvo.id);
       };
-      if (ativar) return aplicar();
-      PEP.ui.confirmar({ titulo: 'Desativar a conta de ' + PEP.ui.nomeUsuario(alvo.id) + '?', botao: 'Desativar conta',
+      // Ação sensível: pede a confirmação de identidade (senha ou código do aplicativo)
+      if (ativar) return PEP.ui.confirmarComIdentidade({ titulo: 'Reativar a conta de ' + PEP.ui.nomeUsuario(alvo.id) + '?', botao: 'Reativar conta', perigo: false,
+        texto: 'A pessoa volta a entrar no sistema com a senha que já tinha.' }, aplicar);
+      PEP.ui.confirmarComIdentidade({ titulo: 'Desativar a conta de ' + PEP.ui.nomeUsuario(alvo.id) + '?', botao: 'Desativar conta',
         texto: 'A pessoa não entra mais no sistema; o histórico continua.' }, aplicar);
     },
     'criar-acesso-portal': function (b) {
@@ -1125,7 +1132,7 @@ window.PEP = PEP;
       var u = usuario(), alvo = repo().porId('usuarios', b.getAttribute('data-id'));
       if (!R().podeGerirConta(u, alvo) || !alvo.mfaAtivo) return negar();
       if (repo().adaptador().remoto) return PEP.ui.toast('Com o banco ligado, o segundo fator é removido por uma função do servidor (Supabase Auth, administração).');
-      PEP.ui.confirmar({ titulo: 'Desligar a verificação em duas etapas de ' + PEP.ui.nomeUsuario(alvo.id) + '?', botao: 'Desligar',
+      PEP.ui.confirmarComIdentidade({ titulo: 'Desligar a verificação em duas etapas de ' + PEP.ui.nomeUsuario(alvo.id) + '?', botao: 'Desligar',
         texto: 'Use só se a pessoa perdeu o celular e os códigos de recuperação.' }, function () {
         repo().atualizar('usuarios', alvo.id, { mfaAtivo: false, mfaSegredo: null, mfaRecuperacao: [], mfaDesde: null, mfaUltimoPasso: 0 });
         concluir('Verificação em duas etapas desligada: a pessoa configura de novo.', 'Desligou a verificação em duas etapas da conta (celular perdido)', alvo.pacienteId || alvo.id);

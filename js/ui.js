@@ -363,7 +363,8 @@ PEP.ui = (function () {
   // devolve o foco ao botão que abriu. O foco começa em "Cancelar" (as ações confirmadas aqui são
   // difíceis de desfazer). "seguir" só roda se a pessoa confirmar.
   // Uso: PEP.ui.confirmar({ titulo, texto, botao, perigo }, function () { ...faz a ação... })
-  function confirmar(opcoes, seguir) {
+  // A caixa do diálogo é uma só, criada na primeira vez e reaproveitada
+  function caixaDialogo() {
     var d = document.getElementById('dialogo');
     if (!d) {
       d = document.createElement('dialog');
@@ -374,8 +375,28 @@ PEP.ui = (function () {
       document.body.appendChild(d);
     }
     if (d.open) d.close();
+    // Ao fechar, o foco volta ao botão que abriu. Se a tela foi redesenhada enquanto o diálogo estava
+    // aberto (por exemplo, uma tentativa errada gravada na auditoria), procura o botão equivalente.
+    var origem = document.activeElement, acao = origem && origem.getAttribute && origem.getAttribute('data-acao'), id = origem && origem.getAttribute && origem.getAttribute('data-id');
+    d.onclose = function () {
+      setTimeout(function () {   // depois do foco que o próprio navegador devolve ao fechar
+        if (document.activeElement && document.activeElement !== document.body) return;
+        var alvo = origem && document.body.contains(origem) ? origem : acao && document.querySelector('[data-acao="' + acao + '"]' + (id ? '[data-id="' + id + '"]' : ''));
+        if (!alvo) return;
+        // O botão pode estar num menu recolhido (details) que o redesenho fechou: reabre para o foco chegar nele
+        var menu = alvo.closest && alvo.closest('details');
+        if (menu && !menu.open) menu.open = true;
+        alvo.focus();
+      }, 0);
+    };
+    return d;
+  }
+  function paragrafos(texto) { return String(texto).split('\n\n').map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''); }
+
+  function confirmar(opcoes, seguir) {
+    var d = caixaDialogo();
     d.innerHTML = '<h2 id="dialogo-titulo">' + esc(opcoes.titulo) + '</h2>' +
-      '<div id="dialogo-texto">' + String(opcoes.texto).split('\n\n').map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+      '<div id="dialogo-texto">' + paragrafos(opcoes.texto) + '</div>' +
       '<div class="dialogo-botoes"><button type="button" class="botao secundario" data-resposta="nao">Cancelar</button>' +
       '<button type="button" class="botao' + (opcoes.perigo === false ? '' : ' perigo') + '" data-resposta="sim">' + esc(opcoes.botao) + '</button></div>';
     d.onclick = function (ev) {
@@ -388,8 +409,39 @@ PEP.ui = (function () {
     d.querySelector('[data-resposta="nao"]').focus();
   }
 
+  // Confirmação com identidade, para ações sensíveis (contas): o mesmo diálogo, com um campo a mais.
+  // Quem tem a verificação em duas etapas digita o código do aplicativo; quem não tem, a senha.
+  // Confirmada há pouco (PEP.estado.identidadeRecente), vira a confirmação simples.
+  function confirmarComIdentidade(opcoes, seguir) {
+    if (PEP.estado.identidadeRecente()) return confirmar(opcoes, seguir);
+    var u = PEP.estado.usuarioAtual();
+    if (!u) return;
+    var porCodigo = !!u.mfaAtivo, d = caixaDialogo();
+    d.innerHTML = '<form id="form-identidade" novalidate><h2 id="dialogo-titulo">' + esc(opcoes.titulo) + '</h2>' +
+      '<div id="dialogo-texto">' + paragrafos(opcoes.texto) + '<p class="pequeno suave">Para continuar, confirme que é você.</p></div>' +
+      '<div class="campo"><label for="id-segredo">' + (porCodigo ? 'Código do aplicativo autenticador' : 'Sua senha') + '</label>' +
+      (porCodigo ? '<input id="id-segredo" inputmode="numeric" autocomplete="one-time-code" maxlength="9">' : '<input id="id-segredo" type="password" autocomplete="current-password">') + '</div>' +
+      '<div class="dialogo-botoes"><button type="button" class="botao secundario" data-resposta="nao">Cancelar</button>' +
+      '<button type="submit" class="botao' + (opcoes.perigo === false ? '' : ' perigo') + '">' + esc(opcoes.botao) + '</button></div></form>';
+    var f = d.querySelector('form'), campo = d.querySelector('#id-segredo');
+    d.onclick = function (ev) { if (ev.target.closest && ev.target.closest('[data-resposta="nao"]')) d.close(); };
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var botao = f.querySelector('[type="submit"]');
+      botao.disabled = true;
+      PEP.estado.confirmarIdentidade(campo.value).then(function (r) {
+        botao.disabled = false;
+        if (r.ok) { d.close(); seguir(); return; }
+        campo.value = '';
+        PEP.form.aplicar(f, [['id-segredo', r.motivo === 'bloqueado' ? 'Muitas tentativas. Tente de novo em ' + r.segundos + ' s.' : (porCodigo ? 'Código incorreto.' : 'Senha incorreta.')]]);
+      });
+    };
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    campo.focus();
+  }
+
   return {
-    confirmar: confirmar,
+    confirmar: confirmar, confirmarComIdentidade: confirmarComIdentidade,
     nomeUsuario: nomeUsuario, pacienteDoCaso: pacienteDoCaso, nomePacienteDoCaso: nomePacienteDoCaso, nomePaciente: nomePaciente, nomeInscricao: nomeInscricao, idade: idade,
     desenharTopo: desenharTopo, desenharMenu: desenharMenu, desenharRodape: desenharRodape, definirTitulo: definirTitulo, mostrarAbaAtual: mostrarAbaAtual,
     alternarConta: alternarConta, fecharConta: fecharConta, telaMais: telaMais, icone: icone, aneis: aneis,

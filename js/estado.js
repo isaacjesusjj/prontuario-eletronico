@@ -232,7 +232,35 @@ PEP.estado = (function () {
     registrarAuditoria('Entrou no sistema', '—');
   }
 
+  // ---------- Confirmação de identidade antes de ações sensíveis ----------
+  // Gerar senha provisória, desativar conta e desligar a verificação em duas etapas pedem que a pessoa
+  // prove de novo que é ela (alguém pode ter deixado o computador aberto). Quem tem a verificação em duas
+  // etapas digita o código do aplicativo; quem não tem, a senha. Vale por regras.reautenticacaoMinutos e
+  // some ao sair. Os erros contam para o mesmo bloqueio progressivo do login.
+  var identidadeConfirmadaEm = 0;
+  function identidadeRecente() {
+    return identidadeConfirmadaEm > 0 && Date.now() - identidadeConfirmadaEm < (PEP.regra('reautenticacaoMinutos') || 5) * 60000;
+  }
+  function confirmarIdentidade(segredo) {
+    var u = usuarioAtual();
+    if (!u) return Promise.resolve({ ok: false, motivo: 'invalido' });
+    var alvo = String(u.login).toLowerCase(), espera = segundosBloqueado(alvo);
+    if (espera) return Promise.resolve({ ok: false, motivo: 'bloqueado', segundos: espera });
+    var ad = PEP.repo.adaptador(), conferencia;
+    if (ad.remoto) conferencia = ad.confirmarIdentidade(segredo);   // banco ligado: quem confere é o servidor
+    else if (u.mfaAtivo) conferencia = conferirCodigoLocal(u, segredo);
+    else conferencia = PEP.seguranca.conferirSenha(segredo, u.senhaHash);
+    return conferencia.then(function (ok) {
+      if (!ok) return registrarFalha(alvo, 'Confirmação de identidade sem sucesso', alvo);
+      limparFalhas(alvo);
+      identidadeConfirmadaEm = Date.now();
+      registrarAuditoria('Confirmou a identidade para uma ação sensível', '—');
+      return { ok: true };
+    });
+  }
+
   function sair() {
+    identidadeConfirmadaEm = 0;
     registrarAuditoria('Saiu do sistema', '—');
     remover('sessionStorage', CHAVE_SESSAO);
     if (PEP.repo.adaptador().sair) PEP.repo.adaptador().sair();
@@ -431,6 +459,7 @@ PEP.estado = (function () {
     usuarioAtual: usuarioAtual, marcarAtividade: marcarAtividade, tempoInativo: tempoInativo, entrar: entrar, sair: sair, lerMotivoSaida: lerMotivoSaida,
     autenticar: autenticar, pendenciaDeAcesso: pendenciaDeAcesso, lerMfaPendente: lerMfaPendente, cancelarMfa: cancelarMfa, confirmarMfa: confirmarMfa,
     precisaConfigurarMfa: precisaConfigurarMfa, mfaExigido: mfaExigido, lerUltimoAcesso: lerUltimoAcesso, dispensarUltimoAcesso: dispensarUltimoAcesso,
-    registrarAuditoria: registrarAuditoria, selarAuditoria: selarAuditoria, verificarAuditoria: verificarAuditoria
+    registrarAuditoria: registrarAuditoria, selarAuditoria: selarAuditoria, verificarAuditoria: verificarAuditoria,
+    confirmarIdentidade: confirmarIdentidade, identidadeRecente: identidadeRecente
   };
 })();

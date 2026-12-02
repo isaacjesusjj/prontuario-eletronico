@@ -160,6 +160,16 @@ PEP.adaptadores.supabase = (function () {
     }).then(function (r) { if (!r.ok) throw new Error('MFA ' + r.status); return r.json(); })
       .then(function (f) { return { fatorId: f.id, segredo: f.totp.secret, uri: f.totp.uri }; });
   }
+  // Confirmação de identidade (ações sensíveis): com fator verificado, o código do aplicativo (desafio e
+  // verificação, que mantém a sessão no nível aal2); sem fator, a senha conferida pelo Supabase Auth.
+  function confirmarIdentidade(segredo) {
+    return fatoresVerificados().then(function (fatores) {
+      if (fatores.length) return verificarMfa(fatores[0].id, segredo);
+      var u = usuarioAtualNoBanco();
+      if (!u) return false;
+      return entrarNoAuth(String(u.email).toLowerCase(), segredo).then(function (sessao) { if (!sessao) return false; gravarSessao(sessao); return true; });
+    });
+  }
   function desativarMfa(fatorId) {
     return garantirToken().then(function () {
       return fetch(cfg().supabaseUrl + '/auth/v1/factors/' + encodeURIComponent(fatorId), { method: 'DELETE', headers: cabecalhoAuth() });
@@ -276,7 +286,7 @@ PEP.adaptadores.supabase = (function () {
     }).then(function (r) { return r.ok ? r.blob() : null; });
   }
 
-  return { nome: 'Supabase (PostgreSQL, São Paulo)', remoto: true, autenticar: autenticar, trocarSenha: trocarSenha, recuperarSenha: recuperarSenha, carregar: carregar, salvar: salvar,
+  return { nome: 'Supabase (PostgreSQL, São Paulo)', remoto: true, autenticar: autenticar, confirmarIdentidade: confirmarIdentidade, trocarSenha: trocarSenha, recuperarSenha: recuperarSenha, carregar: carregar, salvar: salvar,
     verificarMfa: verificarMfa, cadastrarMfa: cadastrarMfa, confirmarCadastroMfa: verificarMfa, desativarMfa: desativarMfa,
     estruturaVazia: estruturaVazia, sair: sair, temSessao: function () { return !!token(); }, verificarAuditoria: verificarAuditoria,
     indicadores: indicadores, acessosAoMeuProntuario: acessosAoMeuProntuario, guardarArquivo: guardarArquivo, obterArquivo: obterArquivo,

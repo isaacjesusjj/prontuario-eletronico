@@ -148,6 +148,18 @@ class Sessao:
     def responder_dialogo(self, confirmar=True):
         # Ações difíceis de desfazer abrem o diálogo do Vinculum (#dialogo): guarda o texto e confirma
         # (ou cancela), como a pessoa faria
+        if self.p.locator("#dialogo[open] #id-segredo").count():
+            # Ação sensível: confirma a identidade com a senha (ou o código do app, para quem tem MFA)
+            dialogos.append(self.p.locator("#dialogo").inner_text())
+            if not confirmar:
+                self.p.click('#dialogo [data-resposta="nao"]')
+                return
+            segredo = self.js("""async (senha) => { const u = PEP.estado.usuarioAtual();
+                return u.mfaAtivo ? await PEP.seguranca.codigoTotp(u.mfaSegredo, Date.now() + 30000) : senha; }""", SENHA)
+            self.p.fill("#id-segredo", segredo)
+            self.p.click('#dialogo [type="submit"]')
+            self.p.wait_for_timeout(1200)
+            return
         if self.p.locator("#dialogo[open]").count():
             dialogos.append(self.p.locator("#dialogo").inner_text())
             self.p.click('#dialogo [data-resposta="%s"]' % ("sim" if confirmar else "nao"))
@@ -1970,27 +1982,46 @@ def valores_vazios(nav, base):
 
 def dialogo_de_confirmacao(nav, base):
     # As ações difíceis de desfazer pedem confirmação num diálogo do próprio Vinculum, não na janela
-    # do navegador: foco começa em "Cancelar", Esc cancela e nada muda sem confirmar
+    # do navegador. As sensíveis (contas) pedem também a identidade: senha, ou o código do app para
+    # quem tem a verificação em duas etapas. Esc cancela e nada muda sem confirmar.
     s = Sessao(nav, base, "Diálogo")
     nativos = []
     s.p.on("dialog", lambda d: nativos.append(d.message))
     s.entrar("marta.direcao")
     s.ir("#/estudantes")
     s.clicar('[data-acao="alternar-conta"][data-id="u-est2"]', confirmar=None)
-    aberto = s.p.locator("#dialogo[open]").count() == 1
-    foco = s.js("document.activeElement.getAttribute('data-resposta')")
+    aberto = s.p.locator("#dialogo[open] #id-segredo").count() == 1
+    foco = s.js("document.activeElement.id")
     rotulo = s.js("(document.getElementById(document.getElementById('dialogo').getAttribute('aria-labelledby')) || {}).textContent || ''")
-    s.axe("Diálogo de confirmação aberto")
+    s.axe("Diálogo de confirmação com identidade aberto")
+    conferir("Diálogo", "desativar conta pede a identidade: título ligado ao diálogo e foco no campo da senha",
+             aberto and foco == "id-segredo" and "Desativar a conta de" in rotulo, f"{aberto} {foco} {rotulo}")
+    s.p.fill("#id-segredo", "senha-errada-de-proposito")
+    s.p.click('#dialogo [type="submit"]')
+    s.p.wait_for_timeout(1200)
+    conferir("Diálogo", "senha errada: o diálogo continua aberto com o erro no campo e a conta não muda",
+             s.p.locator("#dialogo[open]").count() == 1 and "Senha incorreta" in s.p.locator("#dialogo").inner_text()
+             and s.p.get_attribute("#id-segredo", "aria-invalid") == "true" and s.js("PEP.util.porId(PEP.db.usuarios, 'u-est2').ativo") is True)
     s.p.keyboard.press("Escape")
     s.p.wait_for_timeout(150)
-    conferir("Diálogo", "desativar conta abre o diálogo do Vinculum, com título ligado e foco em \"Cancelar\"",
-             aberto and foco == "nao" and "Desativar a conta de" in rotulo, f"{aberto} {foco} {rotulo}")
     conferir("Diálogo", "Esc fecha o diálogo, nada muda e o foco volta ao botão que abriu",
              s.p.locator("#dialogo[open]").count() == 0 and s.js("PEP.util.porId(PEP.db.usuarios, 'u-est2').ativo") is True
              and s.js("document.activeElement.getAttribute('data-acao')") == "alternar-conta")
     s.clicar('[data-acao="alternar-conta"][data-id="u-est2"]')
-    conferir("Diálogo", "confirmando no diálogo, a conta é desativada; nenhuma janela do navegador foi usada",
-             s.js("PEP.util.porId(PEP.db.usuarios, 'u-est2').ativo") is False and not nativos)
+    conferir("Diálogo", "com a senha certa, a conta é desativada; nenhuma janela do navegador foi usada",
+             s.js("PEP.util.porId(PEP.db.usuarios, 'u-est2').ativo") is False and not nativos
+             and s.js("PEP.db.auditoria.some(a => a.acao === 'Confirmou a identidade para uma ação sensível')"))
+    # Logo em seguida, a mesma pessoa não precisa digitar de novo (vale regras.reautenticacaoMinutos)
+    s.clicar('[data-acao="alternar-conta"][data-id="u-est2"]', confirmar=None)
+    conferir("Diálogo", "logo depois de confirmar, a próxima ação sensível pede só a confirmação simples",
+             s.p.locator("#dialogo[open]").count() == 1 and s.p.locator("#dialogo #id-segredo").count() == 0)
+    s.responder_dialogo(False)
+    s.sair()
+    s.entrar("marta.direcao")
+    s.ir("#/estudantes")
+    s.clicar('[data-acao="alternar-conta"][data-id="u-est2"]', confirmar=None)
+    conferir("Diálogo", "depois de sair e entrar de novo, a identidade é pedida outra vez", s.p.locator("#dialogo[open] #id-segredo").count() == 1)
+    s.responder_dialogo(False)
     s.fechar()
 
 
