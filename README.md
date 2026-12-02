@@ -304,6 +304,19 @@ Pontos que o Dilson levantou ao revisar o projeto (11/11/2026), com o que o grup
 
 Testes novos: etapa `sugestoes_do_grupo` no teste do site (29 verificações, com 4 telas no axe-core) e a seção 6l no teste do banco (21 verificações, com as tentativas de burlar pela API). Ao escrever o teste do banco apareceu um erro na regra nova (coluna sem o nome da tabela fazia a conferência "a dupla é do mesmo grupo" passar sempre); corrigido antes do commit.
 
+## Ideias de outra proposta, trazidas e melhoradas (dezembro de 2026, branch `final-itens-referencia`)
+
+Comparamos o Vinculum com outra proposta de prontuário para o mesmo serviço-escola (código público, versão de 19/11/2026) e trouxemos seis ideias boas, cada uma com uma melhoria.
+
+| Ideia | Como ficou no Vinculum | O que melhoramos |
+|---|---|---|
+| Registrar quem consulta a auditoria | Abrir, filtrar e verificar a trilha geram evento | O termo filtrado não é gravado (pode ser nome de paciente) |
+| Senha do técnico antes de mexer em contas | Gerar senha provisória, desativar ou reativar conta, desligar duas etapas e restaurar cópia pedem a identidade | Quem tem verificação em duas etapas confirma com o código do celular; vale 5 minutos; erros contam para o bloqueio |
+| Paginação | Auditoria, fila, casos e contas, 20 por página | Foco anunciado ao trocar de página; busca nas contas sem o termo no endereço; a auditoria deixou de cortar em 200 |
+| Pedidos de agendamento registrados pelo técnico | A técnica registra o que chega por telefone, e-mail ou presencialmente | O paciente também pede pelo portal (sem texto livre); prazo de resposta; recusa com motivo; atender um cancelamento cancela a sessão |
+| Anexos reais com Word até 10 MB | PDF, imagem e Word, conferidos pelo conteúdo | O paciente baixa só o que a equipe liberou; o hash é recalculado a cada abertura e arquivo alterado não abre |
+| Backup cifrado com restauração | Cópia .vinculum com dados e anexos, AES-256 com a senha da cópia | A restauração confere senha, SHA-256, versão e a cadeia da auditoria antes de trocar, e mostra o resumo |
+
 ## Registro de decisões
 
 | Decisão | Escolha | Motivo |
