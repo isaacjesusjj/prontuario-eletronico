@@ -1189,6 +1189,7 @@ window.PEP = PEP;
     },
     'verificar-auditoria': function () {
       if (!R().podeVerAuditoria(usuario())) return negar();
+      PEP.estado.registrarAuditoria('Verificou a integridade da auditoria', '—');
       var ad = repo().adaptador();
       if (ad.verificarAuditoria) {
         // Banco ligado: a cadeia é conferida pelo próprio banco (app.verificar_auditoria), não pela cópia da tela
@@ -1408,7 +1409,10 @@ window.PEP = PEP;
     },
     'filtrar-auditoria': function (form) {
       var f = form.elements;
+      if (!R().podeVerAuditoria(usuario())) return negar();
       PEP.telas._filtroAuditoria = { texto: f.texto.value.trim(), usuario: f.usuario.value, de: f.de.value, ate: f.ate.value };
+      // A consulta fica registrada; o termo digitado não (pode ser nome de paciente)
+      PEP.estado.registrarAuditoria('Filtrou a trilha de auditoria', '—');
       PEP.app.renderizar();
     },
     // Passagem do caso para outra dupla (transição de semestre). As mesmas regras valem no banco

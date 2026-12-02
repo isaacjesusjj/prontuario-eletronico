@@ -1994,6 +1994,28 @@ def dialogo_de_confirmacao(nav, base):
     s.fechar()
 
 
+def consulta_auditoria(nav, base):
+    # Toda consulta à trilha de auditoria também fica registrada nela (quem olhou, quando);
+    # o termo do filtro não é gravado, porque pode ser nome de paciente
+    s = Sessao(nav, base, "Auditoria consultada")
+    s.entrar("ana.tecnica")
+    n0 = s.js("PEP.db.auditoria.length")
+    s.ir("#/auditoria")
+    ultimo = s.js("PEP.db.auditoria[PEP.db.auditoria.length - 1].acao")
+    conferir("Auditoria", "abrir a trilha de auditoria fica registrado nela", s.js("PEP.db.auditoria.length") == n0 + 1 and ultimo == "Consultou a trilha de auditoria", ultimo)
+    s.p.fill('[data-form="filtrar-auditoria"] [name="texto"]', "Paciente Exemplo 01")
+    s.clicar('[data-form="filtrar-auditoria"] button[type="submit"]')
+    eventos = s.js(f"PEP.db.auditoria.slice({n0}).map(a => a.acao + ' ' + a.alvo).join(' | ')")
+    conferir("Auditoria", "filtrar fica registrado, sem o termo digitado (pode ser nome de paciente)",
+             "Filtrou a trilha de auditoria" in eventos and "Paciente Exemplo 01" not in eventos, eventos[:200])
+    s.sair()
+    s.entrar("bia.estagiaria")
+    n1 = s.js("PEP.db.auditoria.length")
+    s.ir("#/auditoria")
+    conferir("Auditoria", "quem não pode ver a auditoria não gera evento de consulta", s.js("PEP.db.auditoria.slice(%d).every(a => a.acao !== 'Consultou a trilha de auditoria')" % n1))
+    s.fechar()
+
+
 def regras_nas_acoes(nav, base):
     def burla(s, nome, dados=None, campos=None):
         r = s.js(BURLA_JS, [nome, dados or {}, campos or {}])
@@ -3009,7 +3031,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras
