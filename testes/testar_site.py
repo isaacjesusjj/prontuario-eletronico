@@ -451,10 +451,10 @@ def estagiaria(nav, base):
     s.clicar('[data-acao="anexar"]')
     s.p.wait_for_timeout(400)
     conferir("Anexos", "arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão)", "não corresponde" in s.p.locator("#app").inner_text())
-    s.p.set_input_files("#ax-arquivo", files=[{"name": "laudo grande.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4\n" + b"0" * (3 * 1024 * 1024)}])
+    s.p.set_input_files("#ax-arquivo", files=[{"name": "laudo grande.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4\n" + b"0" * (11 * 1024 * 1024)}])
     s.clicar('[data-acao="anexar"]')
-    s.p.wait_for_timeout(600)
-    conferir("Anexos", "arquivo acima de 2 MB é recusado", "passa de 2 MB" in s.p.locator("#app").inner_text())
+    s.p.wait_for_timeout(1200)
+    conferir("Anexos", "arquivo acima de 10 MB é recusado", "passa de 10 MB" in s.p.locator("#app").inner_text())
     s.p.set_input_files("#ax-arquivo", files=[{"name": "encaminhamento CAPS.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"}])
     s.p.fill("#ax-desc", "Encaminhamento de teste")
     s.clicar('[data-acao="anexar"]')
@@ -2025,6 +2025,47 @@ def dialogo_de_confirmacao(nav, base):
     s.fechar()
 
 
+def anexos_word_e_paciente(nav, base):
+    # Anexos: Word (.docx) conferido por dentro (ZIP com a pasta word/); o paciente baixa só o que a equipe
+    # liberou; antes de abrir, o hash do arquivo é calculado de novo e, se não bater, ele não abre
+    DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    docx_ok = b"PK\x03\x04" + b"\x00" * 26 + b"[Content_Types].xml" + b"\x00" * 20 + b"word/document.xml" + b"\x00" * 40
+    s = Sessao(nav, base, "Anexos")
+    s.entrar("bia.estagiaria")
+    s.ir("#/caso/c01/documentos")
+    s.p.set_input_files("#ax-arquivo", files=[{"name": "planilha.docx", "mimeType": DOCX, "buffer": b"PK\x03\x04" + b"\x00" * 60 + b"xl/workbook.xml"}])
+    s.clicar('[data-acao="anexar"]')
+    s.p.wait_for_timeout(600)
+    conferir("Anexos", "um ZIP qualquer renomeado para .docx é recusado (sem a pasta word/)", "não corresponde a um Word" in s.p.locator("#app").inner_text())
+    n0 = s.js("PEP.db.anexos.length")
+    s.p.set_input_files("#ax-arquivo", files=[{"name": "relatorio escola.docx", "mimeType": DOCX, "buffer": docx_ok}])
+    s.p.fill("#ax-desc", "Relatório da escola")
+    s.p.check("#ax-paciente")
+    s.clicar('[data-acao="anexar"]')
+    s.p.wait_for_timeout(800)
+    novo = s.js("PEP.db.anexos[PEP.db.anexos.length - 1]")
+    conferir("Anexos", "Word válido é guardado, e a equipe libera o download para o paciente",
+             s.js("PEP.db.anexos.length") == n0 + 1 and novo["tipo"] == DOCX and novo["visivelPaciente"] is True)
+    s.sair()
+    s.entrar("paciente01")
+    s.ir("#/meu-prontuario")
+    texto = s.p.locator("#app").inner_text()
+    conferir("Anexos", "o paciente vê em \"Arquivos para você\" só o que foi liberado",
+             "Arquivos para você" in texto and "relatorio-escola.docx" in texto and s.p.locator('#app [data-acao="abrir-anexo"]').count() == 1)
+    with s.p.expect_popup() as aba:
+        s.clicar(f'[data-acao="abrir-anexo"][data-id="{novo["id"]}"]')
+    conferir("Anexos", "o paciente baixa o arquivo liberado, e o download fica na auditoria",
+             s.js("PEP.db.auditoria.some(a => a.acao === 'Paciente baixou anexo')"))
+    aba.value.close()
+    # Se o conteúdo guardado não bate com o hash registrado, o arquivo não abre
+    s.js(f"PEP.util.porId(PEP.db.anexos, '{novo['id']}').hash = '0'.repeat(64)")
+    s.clicar(f'[data-acao="abrir-anexo"][data-id="{novo["id"]}"]')
+    s.p.wait_for_timeout(800)
+    conferir("Anexos", "arquivo com conteúdo diferente do registrado não abre e o caso vai para a auditoria",
+             "não confere" in s.toast() and s.js("PEP.db.auditoria.some(a => a.acao.indexOf('conteúdo diferente') !== -1)"), s.toast())
+    s.fechar()
+
+
 def pedidos_agenda(nav, base):
     # Pedido de agendamento: o paciente pede pelo portal (sem texto livre); a técnica registra o que chega
     # por telefone; a dupla do caso ou a técnica responde; recusar exige motivo; atender um cancelamento
@@ -3146,7 +3187,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

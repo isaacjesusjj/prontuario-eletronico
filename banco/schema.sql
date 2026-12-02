@@ -313,13 +313,15 @@ create table anexos (
   id          text primary key default gen_random_uuid()::text,
   caso_id     text not null references casos (id),
   nome        text not null,
-  tipo        text not null check (tipo in ('application/pdf', 'image/jpeg', 'image/png')),
-  tamanho     int not null check (tamanho between 0 and 2097152),
+  tipo        text not null check (tipo in ('application/pdf', 'image/jpeg', 'image/png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')),
+  tamanho     int not null check (tamanho between 0 and 10485760),   -- até 10 MB (regras.uploadMaxMB)
   descricao   text not null default '—',
   enviado_por text not null references usuarios (id),
   em          date not null default current_date,
   hash        text,
-  arquivo_id  text
+  arquivo_id  text,
+  -- A equipe decide, ao anexar, se o paciente pode baixar (nunca material de avaliação psicológica)
+  visivel_paciente boolean not null default false
 );
 
 -- Avaliação psicológica: fora do prontuário (Res. CFP 05/2025, art. 14)
@@ -1599,7 +1601,7 @@ create policy ver on comunicacoes for select to authenticated
   using (app.pode_ver_clinico(caso_id) or (app.eh_paciente_do_caso(caso_id) and visivel_paciente));
 create policy registrar on comunicacoes for insert to authenticated
   with check (registrado_por = app.usuario_atual() and app.pode_ver_clinico(caso_id) and app.perfil_atual() in ('estagiario', 'supervisor', 'tecnico'));
-create policy ver on anexos for select to authenticated using (app.pode_ver_clinico(caso_id));
+create policy ver on anexos for select to authenticated using (app.pode_ver_clinico(caso_id) or (visivel_paciente and app.eh_paciente_do_caso(caso_id)));
 create policy anexar on anexos for insert to authenticated with check (enviado_por = app.usuario_atual() and app.pode_ver_clinico(caso_id)
   and exists (select 1 from casos c where c.id = caso_id and c.status = 'ativo'));
 
@@ -1688,6 +1690,12 @@ grant select on app.faltas_seguidas to authenticated;
 grant usage on sequence auditoria_seq to anon, authenticated;
 
 -- ---------------------------------------------------------------------
+-- O paciente baixa só o arquivo que a equipe liberou para ele, do próprio caso
+create or replace function app.paciente_pode_baixar(p_nome text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from anexos a where a.arquivo_id = p_nome and a.visivel_paciente and app.eh_paciente_do_caso(a.caso_id))
+$$;
+
 -- Arquivos (Supabase Storage, bucket privado "anexos"). O caminho é "<caso>/<arquivo>":
 -- só quem pode ver o caso baixa ou envia; ninguém apaga nem substitui.
 -- ---------------------------------------------------------------------
@@ -1697,7 +1705,7 @@ begin
     execute 'drop policy if exists vinculo_ver_anexo on storage.objects';
     execute 'drop policy if exists vinculo_enviar_anexo on storage.objects';
     execute $p$create policy vinculo_ver_anexo on storage.objects for select to authenticated
-      using (bucket_id = 'anexos' and app.pode_ver_clinico(split_part(name, '/', 1)))$p$;
+      using (bucket_id = 'anexos' and (app.pode_ver_clinico(split_part(name, '/', 1)) or app.paciente_pode_baixar(name)))$p$;
     execute $p$create policy vinculo_enviar_anexo on storage.objects for insert to authenticated
       with check (bucket_id = 'anexos' and app.pode_ver_caso(split_part(name, '/', 1))
                   and exists (select 1 from casos c where c.id = split_part(name, '/', 1) and c.status = 'ativo'))$p$;

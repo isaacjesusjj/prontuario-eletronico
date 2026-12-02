@@ -46,7 +46,7 @@ PEP.arquivos = (function () {
   // lê essa primeira parte para saber se quem pede o arquivo pode ver o caso.
   function guardar(file, casoId) {
     return lerBytes(file).then(function (bytes) {
-      var erro = PEP.validar.arquivo(file, bytes.slice(0, 8));
+      var erro = PEP.validar.arquivo(file, bytes);   // o conteúdo inteiro: o Word é conferido por dentro
       if (erro) return { erro: erro };
       var hash = PEP.seguranca.sha256Bytes(bytes);
       var id = casoId + '/' + PEP.util.novoId('arq');

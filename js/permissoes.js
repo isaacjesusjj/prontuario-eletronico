@@ -526,6 +526,13 @@ PEP.regras = (function () {
     var limite = PEP.util.somarDias(p.em.slice(0, 10), PEP.regra('prazoRespostaTitularDias'));
     return { limite: limite, restam: p.status === 'respondido' ? null : PEP.util.diasEntre(PEP.util.hoje(), limite) };
   }
+  // Anexos que a equipe liberou para o paciente baixar (só dos próprios casos; no banco, a política "ver" de anexos)
+  function anexosDoPaciente(u) {
+    if (!u || u.perfil !== 'paciente') return [];
+    var casos = PEP.db.casos.filter(function (c) { return c.pacienteId === u.pacienteId; }).map(function (c) { return c.id; });
+    return PEP.db.anexos.filter(function (a) { return a.visivelPaciente && a.arquivoId && casos.indexOf(a.casoId) !== -1; });
+  }
+
   // ---------- Pedidos de agendamento (pedidosAgenda; no banco, app.pedido_agenda_regras) ----------
   // O paciente pede pelo portal outro horário (para uma sessão) ou um horário novo, sem texto livre; a técnica
   // registra o que chega por telefone, e-mail ou presencialmente. A dupla do caso ou a técnica responde.
@@ -603,6 +610,7 @@ PEP.regras = (function () {
   }
 
   var regras = {
+    anexosDoPaciente: anexosDoPaciente,
     pedidosAgendaDoCaso: pedidosAgendaDoCaso, pedidoAgendaAberto: pedidoAgendaAberto, podePedirAgenda: podePedirAgenda,
     podeRegistrarPedidoAgenda: podeRegistrarPedidoAgenda, podeResponderPedidoAgenda: podeResponderPedidoAgenda, prazoPedidoAgenda: prazoPedidoAgenda,
     nomePerfil: nomePerfil, alocacaoAtiva: alocacaoAtiva, alocacaoDoEstagiario: alocacaoDoEstagiario,

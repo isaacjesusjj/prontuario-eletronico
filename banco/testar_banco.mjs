@@ -593,6 +593,21 @@ await como('u-est1', async () => {
   await recusaCom('a resposta ao pedido não é alterada depois', `update pedidos_agenda set resposta = 'trocada' where id = '${pedidoCancelar}'`, 'não é alterada');
 });
 
+// ---------- 6n. Anexos: Word até 10 MB; o paciente vê só o que a equipe liberou ----------
+await como('u-est1', async () => {
+  let erro = '';
+  try {
+    await db.query("insert into anexos (id, caso_id, nome, tipo, tamanho, enviado_por, arquivo_id, visivel_paciente) values ('ax-livre', 'c01', 'declaracao.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 8000000, 'u-est1', 'c01/arq-livre', true)");
+    await db.query("insert into anexos (id, caso_id, nome, tipo, tamanho, enviado_por, arquivo_id) values ('ax-equipe', 'c01', 'relatorio-escola.pdf', 'application/pdf', 50000, 'u-est1', 'c01/arq-equipe')");
+  } catch (e) { erro = e.message.split('\n')[0]; }
+  conferir('a equipe anexa Word de até 10 MB e escolhe se o paciente pode baixar', !erro, erro);
+  await erroEsperado('arquivo acima de 10 MB é recusado pelo banco', "insert into anexos (caso_id, nome, tipo, tamanho, enviado_por) values ('c01', 'grande.pdf', 'application/pdf', 11000000, 'u-est1')");
+});
+conferir('o paciente vê o anexo liberado e não vê o que ficou só para a equipe',
+  (await como('u-pac1', () => ids('anexos'))) === 'ax-livre');
+conferir('o paciente pode baixar do depósito só o arquivo liberado', (await como('u-pac1', () => valores("select app.paciente_pode_baixar('c01/arq-livre') as a, app.paciente_pode_baixar('c01/arq-equipe') as b")))
+  .every((r) => r.a === true && r.b === false));
+
 // ---------- 7. Visitante (formulário público da fila) ----------
 const p05 = json.pacientes.find((p) => p.id === 'p05');
 await comoVisitante(async () => {

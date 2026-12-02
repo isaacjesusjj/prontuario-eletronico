@@ -227,11 +227,15 @@ PEP.telas = PEP.telas || {};
       var tam = a.tamanho ? ' · ' + (a.tamanho / 1024).toFixed(0) + ' KB' : '';
       return '<li><strong>' + esc(a.nome) + '</strong>' + (a.descricao && a.descricao !== '—' ? ': ' + esc(a.descricao) : '') + ' <span class="suave pequeno">(' + esc(PEP.ui.nomeUsuario(a.enviadoPor)) + ', ' + data(a.em) + tam + ')</span> ' +
         (a.arquivoId ? '<button class="botao secundario pequeno" data-acao="abrir-anexo" data-id="' + a.id + '">Abrir</button>' : '<span class="suave pequeno">(anexo de demonstração, sem conteúdo)</span>') +
+        (a.visivelPaciente ? ' <span class="etiqueta validada">o paciente pode baixar</span>' : '') +
         (a.hash ? '<br><span class="suave pequeno codigo">SHA-256: ' + esc(a.hash.slice(0, 16)) + '…</span>' : '') + '</li>';
     }).join('') + '</ul>' : '<p class="vazio">Nenhum anexo.</p>';
     if (caso.status === 'ativo' && R().podeVerCaso(u, caso)) {
-      html += '<div class="grade-2"><div class="campo"><label for="ax-arquivo">Arquivo (PDF, JPG ou PNG, até ' + PEP.regra('uploadMaxMB') + ' MB)</label><input id="ax-arquivo" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></div>' +
+      html += '<div class="grade-2"><div class="campo"><label for="ax-arquivo">Arquivo (PDF, JPG, PNG ou Word, até ' + PEP.regra('uploadMaxMB') + ' MB)</label>' +
+        '<input id="ax-arquivo" type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>' +
         '<div class="campo"><label for="ax-desc">Descrição</label><input id="ax-desc" type="text" maxlength="120"></div></div>' +
+        '<label class="check"><input type="checkbox" id="ax-paciente"> <span>O paciente pode baixar este arquivo pelo portal</span></label>' +
+        '<p class="dica" style="margin:-.2rem 0 .6rem">Não marque material de avaliação psicológica: ele fica fora da cópia do paciente.</p>' +
         '<button class="botao pequeno" data-acao="anexar" data-caso="' + caso.id + '">Anexar</button>';
     }
     return html + '</div>';

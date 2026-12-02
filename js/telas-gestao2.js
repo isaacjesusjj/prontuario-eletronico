@@ -175,6 +175,15 @@ PEP.telas = PEP.telas || {};
     var html = '<h1>Meu prontuário</h1><div class="cartao"><p>Você tem direito de acesso ao seu prontuário. A cópia traz a avaliação da demanda, os objetivos, a anamnese, as evoluções validadas, os documentos emitidos e o encerramento.</p>' +
       '<p class="suave pequeno">Para proteger você, a equipe confere sua identidade antes de entregar a cópia: em PDF, impressa ou por um link de leitura que vale ' + PEP.regra('linkPacienteHoras') + ' horas.</p>' +
       (aberto ? '<p class="etiqueta enviada">Você já tem um pedido em andamento</p>' : '<button class="botao" data-acao="solicitar-copia">Pedir cópia do meu prontuário</button>') + '</div>';
+    // Arquivos que a equipe liberou para o paciente baixar (encaminhamentos, declarações digitalizadas...)
+    var meus = PEP.regras.anexosDoPaciente(u);
+    if (meus.length) {
+      html += '<div class="cartao"><h2>Arquivos para você</h2><p class="suave pequeno">A equipe liberou estes arquivos para você baixar. Cada abertura fica registrada.</p><ul class="lista-anexos">' +
+        meus.map(function (a) {
+          return '<li><strong>' + esc(a.nome) + '</strong>' + (a.descricao && a.descricao !== '—' ? ': ' + esc(a.descricao) : '') + ' <span class="suave pequeno">(' + data(a.em) + ')</span> ' +
+            '<button class="botao secundario pequeno" data-acao="abrir-anexo" data-id="' + a.id + '">Baixar</button></li>';
+        }).join('') + '</ul></div>';
+    }
     if (pedidos.length) {
       html += '<div class="cartao"><h2>Meus pedidos</h2><ul>' + pedidos.map(function (s) {
         return '<li>' + data(s.em) + ' · ' + esc(nomes[s.status]) + (s.status === 'entregue' ? ' em ' + data(s.entregueEm) + ' (' + esc(s.forma) + ')' : '') + '</li>';

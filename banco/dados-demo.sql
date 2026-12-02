@@ -1,4 +1,4 @@
--- Gerado por banco/migrar_json.py a partir de dados-iniciais.json (versão 2026-12-02.3)
+-- Gerado por banco/migrar_json.py a partir de dados-iniciais.json (versão 2026-12-02.4)
 -- Datas andaram 25 dias, como no site: 2026-11-06 do JSON = 2026-12-01, dia em que este arquivo foi gerado.
 -- Dados 100% fictícios. Rodar depois de banco/schema.sql.
 set timezone to 'America/Sao_Paulo';
@@ -260,7 +260,7 @@ insert into orientacoes (id, caso_id, supervisor_id, em, texto) values ('o03', '
 
 insert into documentos (id, caso_id, tipo, titulo, finalidade, destinatario, solicitante, emitido_em, autor_id, conteudo, validade, local) values ('doc01', 'c01', 'declaracao', 'Declaração de comparecimento', 'Justificar ausência no trabalho', 'A própria paciente', 'A própria paciente', '2026-10-04', 'u-est1', '{"informacao": "Declaro, para os devidos fins, que a paciente está em acompanhamento psicológico neste Serviço-Escola, às quartas-feiras, das 14h às 14h50, e compareceu à sessão na data desta declaração."}'::jsonb, '', 'São Paulo');
 
-insert into anexos (id, caso_id, nome, tipo, tamanho, descricao, enviado_por, em, hash, arquivo_id) values ('a01', 'c01', 'encaminhamento-ubs.pdf', 'application/pdf', 182340, 'Encaminhamento recebido da UBS', 'u-tec', '2026-09-13', null, null);
+insert into anexos (id, caso_id, nome, tipo, tamanho, descricao, enviado_por, em, hash, arquivo_id, visivel_paciente) values ('a01', 'c01', 'encaminhamento-ubs.pdf', 'application/pdf', 182340, 'Encaminhamento recebido da UBS', 'u-tec', '2026-09-13', null, null, false);
 
 insert into avaliacoes (id, caso_id, instrumento, aplicado_por, em, observacao) values ('av01', 'c03', 'Instrumento de rastreio (exemplo fictício)', 'u-est3', '2026-10-25', 'Protocolo arquivado na área restrita. Resultado discutido em supervisão.');
 

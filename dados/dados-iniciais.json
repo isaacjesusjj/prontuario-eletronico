@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "versao": "2026-12-02.3",
+    "versao": "2026-12-02.4",
     "descricao": "Dados 100% fictícios para a demonstração do protótipo Vinculum (PIC de ADS, Santa Casa de SP). Cada coleção corresponde a uma tabela do banco (banco/schema.sql).",
     "dataBase": "2026-11-06",
     "sobreDatas": "As datas foram escritas como se hoje fosse dataBase. Com _config.demo.datasRelativas, o protótipo desloca todas as datas para que dataBase vire o dia de hoje.",
@@ -43,7 +43,7 @@
       "duracaoSessaoMinutos": 50,
       "linkPacienteHoras": 72,
       "tentativasLink": 5,
-      "uploadMaxMB": 2,
+      "uploadMaxMB": 10,
       "senhaMinimo": 15,
       "senhaMaximo": 128,
       "pbkdf2Iteracoes": 600000,
@@ -503,6 +503,10 @@
         {
           "mime": "image/png",
           "ext": "png"
+        },
+        {
+          "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "ext": "docx"
         }
       ],
       "statusEvolucao": {
@@ -3564,7 +3568,8 @@
       "enviadoPor": "u-tec",
       "em": "2026-08-19",
       "hash": null,
-      "arquivoId": null
+      "arquivoId": null,
+      "visivelPaciente": false
     }
   ],
   "avaliacoes": [

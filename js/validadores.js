@@ -81,16 +81,31 @@ PEP.validar = (function () {
 
   // ---------- Arquivos (upload) ----------
   // Confere tipo, tamanho e a "assinatura" dos primeiros bytes (não confia só na extensão)
+  var DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   var MAGICOS = { 'application/pdf': [0x25, 0x50, 0x44, 0x46], 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff, 0xd8, 0xff] };
+  MAGICOS[DOCX] = [0x50, 0x4b, 0x03, 0x04];   // o .docx é um ZIP ("PK")...
+  // ... e, dentro dele, a pasta "word/" (um ZIP qualquer renomeado para .docx não passa)
+  function temPastaWord(bytes) {
+    var alvo = [0x77, 0x6f, 0x72, 0x64, 0x2f];   // "word/"
+    for (var i = 0; i + alvo.length <= bytes.length; i++) {
+      var j = 0;
+      while (j < alvo.length && bytes[i + j] === alvo[j]) j++;
+      if (j === alvo.length) return true;
+    }
+    return false;
+  }
+  // Confere tipo, tamanho e conteúdo (não só a extensão). Recebe os bytes do arquivo.
   function arquivo(file, primeirosBytes) {
     var max = (PEP.regra('uploadMaxMB') || 2) * 1024 * 1024;
     var tipos = PEP.lista('tiposArquivo').map(function (t) { return t.mime; });
     if (!file) return 'Escolha um arquivo.';
-    if (tipos.indexOf(file.type) === -1) return 'Tipo não permitido. Envie PDF, JPG ou PNG.';
+    if (tipos.indexOf(file.type) === -1) return 'Tipo não permitido. Envie PDF, JPG, PNG ou Word (.docx).';
     if (file.size > max) return 'O arquivo passa de ' + PEP.regra('uploadMaxMB') + ' MB.';
     if (file.size === 0) return 'O arquivo está vazio.';
     var m = MAGICOS[file.type];
-    for (var i = 0; m && i < m.length; i++) if (primeirosBytes[i] !== m[i]) return 'O conteúdo não corresponde a um ' + file.type.split('/')[1].toUpperCase() + ' (arquivo renomeado?).';
+    var nome = file.type === DOCX ? 'Word (.docx)' : file.type.split('/')[1].toUpperCase();
+    for (var i = 0; m && i < m.length; i++) if (primeirosBytes[i] !== m[i]) return 'O conteúdo não corresponde a um ' + nome + ' (arquivo renomeado?).';
+    if (file.type === DOCX && !temPastaWord(primeirosBytes)) return 'O conteúdo não corresponde a um Word (.docx) (arquivo renomeado?).';
     return '';
   }
 

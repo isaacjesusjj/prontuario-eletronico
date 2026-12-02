@@ -686,19 +686,29 @@ window.PEP = PEP;
       PEP.arquivos.guardar(file, c.id).then(function (r) {
         b.disabled = false;
         if (r.erro) { PEP.form.aplicar(document, [['ax-arquivo', r.erro]]); return; }
+        var paciente = el('ax-paciente');
         repo().inserir('anexos', { casoId: c.id, nome: V().nomeArquivoSeguro(file.name), tipo: file.type, tamanho: file.size, descricao: val('ax-desc') || '—',
-          enviadoPor: u.id, em: U().hoje(), hash: r.hash, arquivoId: r.arquivoId });
+          enviadoPor: u.id, em: U().hoje(), hash: r.hash, arquivoId: r.arquivoId, visivelPaciente: !!(paciente && paciente.checked) });
         concluir('Anexo guardado. Conteúdo conferido e hash registrado.', 'Anexou arquivo', c.id);
       }).catch(function () { b.disabled = false; PEP.ui.toast('Não foi possível guardar o arquivo neste navegador.'); });
     },
+    // Abrir um anexo: a equipe com acesso ao conteúdo clínico, ou o paciente, se a equipe liberou.
+    // Antes de abrir, o hash do arquivo é calculado de novo: se não bater com o registrado, ele não abre.
     'abrir-anexo': function (b) {
       var u = usuario(), a = repo().porId('anexos', b.getAttribute('data-id')), c = a && caso(a.casoId);
       if (!c) return negar();
-      if (!R().podeVerConteudoClinico(u, c)) return negarClinico(u, c);
+      var doPaciente = u.perfil === 'paciente' && R().anexosDoPaciente(u).indexOf(a) !== -1;
+      if (!doPaciente && !R().podeVerConteudoClinico(u, c)) return negarClinico(u, c);
       PEP.arquivos.obter(a.arquivoId).then(function (blob) {
         if (!blob) return PEP.ui.toast('Arquivo não encontrado neste navegador.');
-        PEP.estado.registrarAuditoria('Abriu anexo', c.id);
-        window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+        return blob.arrayBuffer().then(function (buf) {
+          if (a.hash && PEP.seguranca.sha256Bytes(new Uint8Array(buf)) !== a.hash) {
+            PEP.estado.registrarAuditoria('Anexo com conteúdo diferente do registrado (não aberto)', c.id);
+            return PEP.ui.toast('Este arquivo não confere com o que foi anexado e não foi aberto. Avise a psicóloga técnica.');
+          }
+          PEP.estado.registrarAuditoria(doPaciente ? 'Paciente baixou anexo' : 'Abriu anexo', c.id);
+          window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+        });
       });
     },
     'registrar-avaliacao': function (b) {
