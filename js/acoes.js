@@ -854,11 +854,11 @@ window.PEP = PEP;
     'concluir-triagem': function (b) {
       var u = usuario();
       if (!R().podeGerirFila(u)) return negar();
-      var novo = b.getAttribute('data-id') === 'novo';   // a técnica cadastra quem não está na fila
-      var i = novo ? null : repo().porId('inscricoes', b.getAttribute('data-id'));
+      var cadastroNovo = b.getAttribute('data-id') === 'novo';   // a técnica cadastra quem não está na fila
+      var i = cadastroNovo ? null : repo().porId('inscricoes', b.getAttribute('data-id'));
       // Só a inscrição que ainda aguarda é triada (a segunda chamada criava paciente e caso em dobro)
-      if (!novo && (!i || i.status !== 'aguardando')) return PEP.ui.toast('Esta inscrição já foi triada ou saiu da fila.');
-      if (novo) {
+      if (!cadastroNovo && (!i || i.status !== 'aguardando')) return PEP.ui.toast('Esta inscrição já foi triada ou saiu da fila.');
+      if (cadastroNovo) {
         // Sem inscrição: confere TUDO antes de criar a inscrição (se faltar algo, nada fica gravado nem aparece na fila).
         // Depois, a inscrição nasce com origem "equipe" e segue exatamente a mesma triagem de quem veio pela fila.
         i = cadastrarForaDaFila(u);

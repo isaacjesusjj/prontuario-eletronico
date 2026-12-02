@@ -357,6 +357,9 @@ def estagiaria(nav, base):
     s.axe("Painel")
     s.ir("#/casos")
     conferir("Permissões", "estagiária vê só os casos da própria dupla", s.p.locator("a.cartao-link").count() == 2)
+    conferir("Permissões", "os casos encerrados da dupla ficam recolhidos no fim (os do semestre anterior, de outra equipe, não aparecem)",
+             s.p.locator(".casos-encerrados summary").inner_text() == "Casos encerrados (2)" and s.p.locator(".casos-encerrados").get_attribute("open") is None
+             and s.js("[...document.querySelectorAll('.casos-encerrados a')].map(a => a.getAttribute('href'))") == ["#/caso/h-c09", "#/caso/h-c10"])
     s.ir("#/caso/c04")
     conferir("Permissões", "caso de outra dupla: acesso negado", s.h1() == "Acesso não permitido")
     conferir("Mensagens", "acesso negado diz o próximo passo (estagiária: falar com o supervisor)", "fale com o seu supervisor" in s.p.locator("#app .aviso.perigo").first.inner_text())
@@ -719,7 +722,8 @@ def direcao(nav, base):
     s = Sessao(nav, base, "Direção Marta")
     s.entrar("marta.direcao")
     s.ir("#/indicadores")
-    conferir("Indicadores", "direção vê indicadores agregados", s.p.locator(".numeros strong").first.inner_text() == "6")
+    # 20 pacientes atendidos: 6 dos casos de agora com sessão e 14 do histórico (ferramentas/gerar_historico.py)
+    conferir("Indicadores", "direção vê indicadores agregados", s.p.locator(".numeros strong").first.inner_text() == "20")
     s.axe("Indicadores")
     s.ir("#/casos")
     conferir("Permissões", "direção não navega em prontuários", s.h1() == "Acesso não permitido")
@@ -2646,6 +2650,9 @@ def telas_de_gestao(nav, base):
     visiveis = s.js("[...document.querySelectorAll('.lista-contas > li')].map(li => [...li.querySelectorAll('.acoes-linha > button')].filter(b => b.offsetParent).length)")
     conferir("Contas", "contas da equipe em lista: uma ação à vista por conta e o resto em \"Mais ações\"",
              linhas.count() >= 10 and set(visiveis) == {1} and s.p.locator(".lista-contas details.suspenso").count() == linhas.count(), str(set(visiveis)))
+    conferir("Contas", "contas desativadas (estudantes de semestres anteriores) ficam recolhidas no fim, com \"Reativar\"",
+             s.p.locator(".contas-desativadas summary").inner_text() == "Contas desativadas (5)" and s.p.locator(".contas-desativadas [data-acao='alternar-conta']").count() == 5
+             and s.p.locator(".lista-contas > li:has-text('desativada')").count() == 0)
     mais = s.p.locator('.lista-contas li:has([data-id="u-est3"]) details.suspenso')
     mais.locator("summary").click()
     conferir("Contas", "\"Mais ações\" abre a lista com \"Desativar a conta\"", mais.evaluate("d => d.open") and s.p.is_visible('[data-acao="alternar-conta"][data-id="u-est3"]'))
@@ -2666,7 +2673,10 @@ def telas_de_gestao(nav, base):
     conferir("Duplas", "cada dupla mostra os casos que atende", "Atende: Paciente Exemplo 01" in s.p.locator(".lista-duplas").first.inner_text())
     s.clicar('[data-acao="nova-dupla"][data-grupo="g-a"]')
     conferir("Duplas", "a dupla criada recebe o próximo número (\"Dupla 3\"), não \"Dupla/Trio/Quarteto 3\"",
-             s.js("PEP.db.subgrupos.filter(x => x.grupoId === 'g-a').map(x => x.nome)") == ["Dupla 1", "Dupla 2", "Dupla 3"])
+             s.js("PEP.db.subgrupos.filter(x => x.grupoId === 'g-a' && !PEP.regras.subgrupoEncerrado(x.id)).map(x => x.nome)") == ["Dupla 1", "Dupla 2", "Dupla 3"])
+    conferir("Duplas", "a dupla do semestre anterior fica só no histórico: uma linha no fim, sem aparecer como dupla vazia nem nas listas de escolha",
+             "Semestres anteriores: Dupla 2026.1" in s.p.locator("#app").inner_text() and s.p.locator('option[value="h-da0"]').count() == 0
+             and "Dupla 2026.1" not in s.p.locator(".lista-duplas").first.inner_text())
     s.sair()
 
     # Pedidos LGPD: prazo legal em cada pedido e no painel, quando está perto de vencer

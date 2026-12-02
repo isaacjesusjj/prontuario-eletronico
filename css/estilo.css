@@ -806,7 +806,7 @@ html.contraste .aviso-conexao { background: #000; color: #ffeb3b; border-bottom:
 .sessao-nota { margin: .2rem 0 0; }
 .sessao-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-top: .5rem; }
 .historico-sessoes { margin-top: .6rem; border-top: 1px solid var(--borda); padding-top: .4rem; }
-.historico-sessoes > summary { font-weight: 600; color: var(--verde-escuro); padding: .65rem 0; }   /* continua com o triângulo: mostra que abre */
+.historico-sessoes > summary, .contas-desativadas > summary { font-weight: 600; color: var(--verde-escuro); padding: .65rem 0; }   /* continua com o triângulo: mostra que abre */
 /* Controle segmentado: as opções de presença coladas, como um botão só dividido em partes */
 .segmentado { display: inline-flex; flex-wrap: wrap; }
 .segmentado .botao { border-radius: 0; margin: 0 0 0 -1px; }
@@ -876,8 +876,8 @@ html.contraste .suspenso-painel small { color: #fff; }
 .lista-duplas li:first-child { border-top: 0; }
 .lista-duplas small { display: block; color: var(--texto-suave); font-size: .86rem; margin-top: .15rem; }
 /* Contas (Bloco 8): nome e situação; a ação principal e o "Mais ações" ao lado (no celular, embaixo) */
-.lista-contas > li { flex-wrap: wrap; align-items: center; }
-.lista-contas .resto { flex: 1 1 14rem; }
+.lista-contas > li, .lista-contas-antigas > li { flex-wrap: wrap; align-items: center; }
+.lista-contas .resto, .lista-contas-antigas .resto { flex: 1 1 14rem; }
 .acoes-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-left: auto; }
 /* Filtros em linha (Indicadores): selects compactos e o "Exportar" no fim da linha */
 .filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .2rem .8rem; margin: 0 0 1rem; }

@@ -47,6 +47,14 @@ PEP.regras = (function () {
       .map(function (u) { return u.id; });
   }
   function subgruposDoGrupo(grupoId) { return PEP.db.subgrupos.filter(function (s) { return s.grupoId === grupoId; }); }
+  // Dupla de um semestre que já acabou: todos os vínculos dela encerraram e ela não tem caso ativo.
+  // Fica só no histórico (os casos e as evoluções continuam); a tela de duplas não a oferece mais.
+  // Dupla recém-criada, ainda sem ninguém, não é "encerrada": ela nunca teve vínculo.
+  function subgrupoEncerrado(subId) {
+    var vinculos = PEP.db.alocacoes.filter(function (a) { return a.subgrupoId === subId; });
+    return vinculos.length > 0 && !vinculos.some(alocacaoAtiva) &&
+      !PEP.db.casos.some(function (c) { return c.subgrupoId === subId && c.status === 'ativo'; });
+  }
   function estagiariosDoGrupo(grupoId) {
     return PEP.db.alocacoes.filter(function (a) { return a.grupoId === grupoId && alocacaoAtiva(a); }).map(function (a) { return a.estagiarioId; });
   }
@@ -615,7 +623,7 @@ PEP.regras = (function () {
     podeRegistrarPedidoAgenda: podeRegistrarPedidoAgenda, podeResponderPedidoAgenda: podeResponderPedidoAgenda, prazoPedidoAgenda: prazoPedidoAgenda,
     nomePerfil: nomePerfil, alocacaoAtiva: alocacaoAtiva, alocacaoDoEstagiario: alocacaoDoEstagiario,
     estagiariosDoSubgrupo: estagiariosDoSubgrupo, estagiariosSemDupla: estagiariosSemDupla, estagiariosSemGrupo: estagiariosSemGrupo,
-    estagiariosDoGrupo: estagiariosDoGrupo, subgruposDoGrupo: subgruposDoGrupo,
+    estagiariosDoGrupo: estagiariosDoGrupo, subgruposDoGrupo: subgruposDoGrupo, subgrupoEncerrado: subgrupoEncerrado,
     grupoDoCaso: grupoDoCaso, subgrupoDoCaso: subgrupoDoCaso, estagiariosDoCaso: estagiariosDoCaso, supervisorDoCaso: supervisorDoCaso,
     ehEstagiarioDoCaso: ehEstagiarioDoCaso, ehSupervisorDoCaso: ehSupervisorDoCaso, descricaoUsuario: descricaoUsuario,
     anamnesesDoCaso: anamnesesDoCaso, anamneseAtual: anamneseAtual, encerramentoDoCaso: encerramentoDoCaso,

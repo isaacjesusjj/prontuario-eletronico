@@ -289,7 +289,10 @@ PEP.telas = PEP.telas || {};
     return PEP.db.grupos.map(function (g) {
       var podeEditar = u && u.perfil === 'supervisor' && g.supervisorId === u.id;
       var ehDirecao = u && u.perfil === 'direcao';
-      var subs = PEP.regras.subgruposDoGrupo(g.id);
+      var todas = PEP.regras.subgruposDoGrupo(g.id);
+      // Duplas de semestres anteriores: só uma linha no fim (o histórico delas continua nos casos)
+      var subs = todas.filter(function (s) { return !PEP.regras.subgrupoEncerrado(s.id); });
+      var antigas = todas.filter(function (s) { return PEP.regras.subgrupoEncerrado(s.id); });
       var opcoesSub = opcoesDupla(subs);
       // Quem está na dupla, um por linha: a inicial, o nome e, para a direção, "Encerrar estágio" discreto à direita
       // (antes, um botão grande colado em cada nome, no meio da frase)
@@ -319,6 +322,7 @@ PEP.telas = PEP.telas || {};
           }).join('');
         }
       }
+      if (antigas.length) html += '<p class="suave pequeno duplas-antigas">Semestres anteriores: ' + antigas.map(function (s) { return esc(s.nome); }).join(', ') + ' (só histórico).</p>';
       var n = PEP.regras.estagiariosDoGrupo(g.id).length;
       if (n > PEP.regra('maxEstagiariosPorGrupo')) html += '<p class="aviso alerta pequeno">' + n + ' estagiários neste grupo (referência: até ' + PEP.regra('maxEstagiariosPorGrupo') + ').</p>';
       if (podeEditar) {
@@ -447,10 +451,15 @@ PEP.telas = PEP.telas || {};
       }).join('') + '</ul>' + (lista.length ? '' : '<p class="vazio">Nenhum estudante com esta busca.</p>') + pagEst.controles + '</div>';
     }
     // Contas da equipe (só a direção): senha provisória (esqueceu a senha) e desativar/reativar (nada é apagado)
-    var equipe = PEP.db.usuarios.filter(function (x) { return x.perfil !== 'paciente' && x.id !== u.id && contaCombina(x); });
+    var todasContas = PEP.db.usuarios.filter(function (x) { return x.perfil !== 'paciente' && x.id !== u.id && contaCombina(x); });
+    // Contas ativas à vista; as desativadas (ex.: estudantes de semestres anteriores) recolhidas no fim,
+    // a não ser numa busca, que mostra tudo o que combinar
+    var buscando = !!PEP.telas._buscaContas;
+    var equipe = buscando ? todasContas : todasContas.filter(function (x) { return x.ativo; });
+    var desativadas = buscando ? [] : todasContas.filter(function (x) { return !x.ativo; });
     var pagContas = PEP.ui.paginar('contas', equipe);
     html += PEP.telas.senhaGeradaAgora() +
-      '<div class="cartao"><h2>Contas da equipe (' + equipe.length + ')</h2>' +
+      '<div class="cartao"><h2>Contas da equipe (' + equipe.length + (buscando ? '' : ' ativas') + ')</h2>' +
       '<p class="suave pequeno">Esqueceu a senha: gere uma senha provisória, entregue pessoalmente ou pelo e-mail institucional; a pessoa troca no primeiro acesso. ' +
       'Conta desativada não entra no sistema, mas o histórico dela continua.</p>' + campoBuscaContas() + '<ul class="lista-itens lista-contas">' +
       pagContas.itens.map(function (x) {
@@ -459,7 +468,12 @@ PEP.telas = PEP.telas || {};
           (x.senhaProvisoria ? ' <span class="etiqueta alerta">senha provisória</span>' : '') + (x.mfaAtivo ? ' <span class="etiqueta validada">duas etapas</span>' : '') +
           '<small>' + esc(PEP.regras.nomePerfil(x.perfil)) + ' · ' + esc(x.login) + (situacao ? ' · ' + esc(situacao) : '') + (x.matricula ? ' · matrícula ' + esc(x.matricula) : '') + '</small></div>' +
           '<div class="acoes-linha">' + PEP.telas.acoesConta(x) + '</div></li>';
-      }).join('') + '</ul>' + (equipe.length ? '' : '<p class="vazio">Nenhuma conta com esta busca.</p>') + pagContas.controles + '</div>';
+      }).join('') + '</ul>' + (equipe.length ? '' : '<p class="vazio">Nenhuma conta com esta busca.</p>') + pagContas.controles +
+      (desativadas.length ? '<details class="contas-desativadas"><summary>Contas desativadas (' + desativadas.length + ')</summary><ul class="lista-itens lista-contas-antigas">' +
+        desativadas.map(function (x) {
+          return '<li><div class="resto"><strong>' + esc(x.nome) + '</strong><small>' + esc(PEP.regras.nomePerfil(x.perfil)) + ' · ' + esc(x.login) +
+            (x.matricula ? ' · matrícula ' + esc(x.matricula) : '') + '</small></div><div class="acoes-linha">' + PEP.telas.acoesConta(x) + '</div></li>';
+        }).join('') + '</ul></details>' : '') + '</div>';
     return html;
   };
 })();

@@ -173,11 +173,14 @@ def supervisor_do_caso(c):
 
 
 # Quem já atendeu o caso: a dupla e o supervisor de agora e os de antes de cada passagem (transferências)
-def autores_possiveis(c):
+def autores_possiveis(c, data=None):
     passagens = [t for t in db.get("transferencias", []) if t["casoId"] == c["id"]]
     subs = {t.get("deSubgrupoId") for t in passagens} - {None}
     antes = [al["estagiarioId"] for al in db["alocacoes"] if al.get("subgrupoId") in subs]
-    return set(estagiarios_do_caso(c)) | set(antes)
+    # Histórico: quem estava na dupla do caso na data do registro (vínculo já encerrado, ex.: semestre anterior)
+    na_epoca = [al["estagiarioId"] for al in db["alocacoes"] if data and al.get("subgrupoId") == c.get("subgrupoId")
+                and al["inicio"] <= data and (not al.get("fim") or data <= al["fim"])]
+    return set(estagiarios_do_caso(c)) | set(antes) | set(na_epoca)
 
 
 def supervisores_possiveis(c):
@@ -284,8 +287,8 @@ for e in db["evolucoes"]:
     c = C[e["casoId"]]
     if e["status"] not in cfg["listas"]["statusEvolucao"]:
         p(f"{onde}: status inválido")
-    if e["autorId"] not in autores_possiveis(c):
-        p(f"{onde}: autor não é estagiário do caso (da dupla atual, com vínculo ativo, ou de uma dupla anterior)")
+    if e["autorId"] not in autores_possiveis(c, e["data"]):
+        p(f"{onde}: autor não é estagiário do caso (da dupla atual, da dupla na data do registro ou de uma dupla anterior)")
     h = hashlib.sha256(e["texto"].encode("utf-8")).hexdigest()
     vig = [x for x in assin.get(("evolucao", e["id"]), []) if not x.get("hash") or x["hash"] == h]
     papeis = {x["papel"]: x for x in vig}

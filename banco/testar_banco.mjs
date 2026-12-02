@@ -53,10 +53,10 @@ conferir('schema.sql roda sem erro', true, (await valores("select count(*)::int 
 await db.exec(ler('dados-demo.sql'));
 const colecoes = Object.keys(json).filter((k) => !k.startsWith('_') && json[k].length);
 const snake = (s) => s.replace(/[A-Z]/g, (m) => '_' + m.toLowerCase());
-let todas = true, totalJson = 0, totalBanco = 0;
+let todas = true, totalBanco = 0;
 for (const c of colecoes) {
   const [{ n }] = await valores(`select count(*)::int n from ${snake(c)}`);
-  totalJson += json[c].length; totalBanco += n;
+  totalBanco += n;
   if (n !== json[c].length) { todas = false; conferir(`contagem de ${c}`, false, `JSON ${json[c].length} × banco ${n}`); }
 }
 conferir('migração JSON → banco: mesmas quantidades em todas as tabelas', todas, `${totalBanco} registros em ${colecoes.length} tabelas (${Date.now() - t0} ms)`);
@@ -93,8 +93,12 @@ await db.exec("alter table auditoria disable trigger so_insercao; update auditor
 
 // ---------- 5. Quem vê o quê (RLS) ----------
 const esperado = {
-  'u-est1': 'c01,c02', 'u-est2': 'c01,c02', 'u-est3': 'c03', 'u-est5': 'c04,c05,c06', 'u-est9': '', 'u-est8': '',
-  'u-sup1': 'c01,c02,c03', 'u-sup2': 'c04,c05,c06', 'u-tec': 'c01,c02,c03,c04,c05,c06,c07', 'u-dir': '', 'u-pac1': 'c01'
+  // h-c..: histórico de casos encerrados (ferramentas/gerar_historico.py). Os da dupla de agora aparecem para ela;
+  // os do 1º semestre (Dupla e Trio 2026.1) só para o supervisor do grupo e a técnica. Quem já saiu (h-ex1) não vê nada.
+  'u-est1': 'c01,c02,h-c09,h-c10', 'u-est2': 'c01,c02,h-c09,h-c10', 'u-est3': 'c03,h-c11,h-c12', 'u-est5': 'c04,c05,c06,h-c13,h-c14',
+  'u-est9': '', 'u-est8': '', 'h-ex1': '',
+  'u-sup1': 'c01,c02,c03,h-c01,h-c02,h-c03,h-c04,h-c09,h-c10,h-c11,h-c12', 'u-sup2': 'c04,c05,c06,h-c05,h-c06,h-c07,h-c08,h-c13,h-c14',
+  'u-tec': 'c01,c02,c03,c04,c05,c06,c07,' + Array.from({ length: 14 }, (_, i) => 'h-c' + String(i + 1).padStart(2, '0')).join(','), 'u-dir': '', 'u-pac1': 'c01'
 };
 const nomes = Object.fromEntries(json.usuarios.map((u) => [u.id, u.nome || 'Paciente Exemplo 01']));
 for (const [uid, casos] of Object.entries(esperado)) {

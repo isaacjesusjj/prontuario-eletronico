@@ -1,4 +1,4 @@
-# Roda os três testes do Vinculum a cada envio (push) e a cada pedido de junção (pull request).
+# Roda o lint e os três testes do Vinculum a cada envio (push) e a cada pedido de junção (pull request).
 # O resultado aparece na aba "Actions" do GitHub e no selo do README.
 name: testes
 
@@ -24,6 +24,11 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Lint do JavaScript (ESLint, regras em eslint.config.mjs)
+        run: |
+          cd testes && npm ci && cd ..
+          testes/node_modules/.bin/eslint .
+
       - name: Validador do JSON
         run: python ferramentas/validar_json.py
 
@@ -38,7 +43,6 @@ jobs:
         run: |
           pip install playwright==1.63.0
           python -m playwright install --with-deps chromium
-          cd testes && npm ci
 
       - name: Teste do site (interface, regras e acessibilidade)
         run: python testes/testar_site.py

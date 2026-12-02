@@ -332,6 +332,12 @@ Correções a partir das capturas do celular enviadas pelo grupo. Cada uma tem v
 | Animação no login | Depois de entrar aparece a abertura com as duas marcas: os anéis e o nome do Vinculum e, embaixo, a logo da Faculdade. Dura 1,5 s e um toque pula. Não aparece com "reduzir movimento" nem ao reabrir com a sessão aberta |
 | Tirar o zoom do app | Na tela de toque, a pinça não dá mais zoom: o CSS bloqueia no Android e o gesto é cancelado no iPhone. Para quem precisa de letra maior, o "A+" do menu da conta agora vai até 200% (WCAG 1.4.4). No computador, o zoom do navegador continua |
 
+## Dados de exemplo em volume e lint (02/12/2026, branch `dados-e-lint`)
+
+- **Histórico de atendimentos:** `ferramentas/gerar_historico.py` acrescenta 14 casos já encerrados, com 174 sessões, 149 evoluções validadas (cada uma com as duas assinaturas), anamnese, consentimentos e encerramento (alta, abandono com tentativa de contato ou encaminhamento). São 8 casos do 1º semestre, da "Dupla 2026.1" e do "Trio 2026.1", com estudantes que já saíram, e 6 casos breves das duplas de agora. O gráfico deixou de ter meses zerados: julho 24, agosto 5 (férias), setembro 35, outubro 34, novembro 27. Os casos ativos não mudaram.
+- **O acesso nasce e morre com o vínculo, também no histórico:** a estagiária de agora não vê os casos do semestre anterior, nem os de outra equipe. O banco confere isso (teste do RLS), e a estudante que já saiu não vê nada. A dupla de um semestre que acabou vira uma linha "Semestres anteriores" na tela de duplas. Os casos encerrados ficam recolhidos no fim de "Casos", e as contas desativadas no fim de "Contas".
+- **Lint:** ESLint 9 com as regras escritas em `eslint.config.mjs`. Ele aponta erros reais (variável inexistente ou esquecida), barra comandos perigosos (`eval`, `new Function`) e mantém o padrão ES5 do site. Roda no GitHub antes dos testes. No código só apareceram duas coisas: um nome de variável usado duas vezes na triagem, sem efeito, mas confuso, e uma variável esquecida no teste do banco.
+
 ## Registro de decisões
 
 | Decisão | Escolha | Motivo |

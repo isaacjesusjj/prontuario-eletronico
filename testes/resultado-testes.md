@@ -1,8 +1,8 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 02/12/2026 15:00, no Chrome (Playwright), com axe-core 4.14.0.
 
-**668 de 668 verificações passaram.** Acessibilidade: 98 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**671 de 671 verificações passaram.** Acessibilidade: 98 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
@@ -14,7 +14,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | CPF | 6 | 0 |
 | Auditoria | 11 | 0 |
 | Senha | 15 | 0 |
-| Permissões | 10 | 0 |
+| Permissões | 11 | 0 |
 | Mensagens | 1 | 0 |
 | Evolução | 8 | 0 |
 | Anamnese | 1 | 0 |
@@ -52,7 +52,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | Urgência | 5 | 0 |
 | Faltas | 5 | 0 |
 | Prazo | 1 | 0 |
-| Contas | 11 | 0 |
+| Contas | 12 | 0 |
 | Duas etapas | 20 | 0 |
 | Transição | 16 | 0 |
 | Acesso | 3 | 0 |
@@ -73,7 +73,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | Sem internet | 4 | 0 |
 | Movimento | 17 | 0 |
 | Cadastro fora da fila | 11 | 0 |
-| Duplas | 13 | 0 |
+| Duplas | 14 | 0 |
 | Jeito de app | 9 | 0 |
 | Criptografia | 7 | 0 |
 | Segurança | 3 | 0 |
@@ -140,6 +140,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Senha | sessão fica no sessionStorage (acaba ao fechar a aba) |  |
 | ✓ | Acessibilidade | Estagiária Bia · Painel: sem violações WCAG A/AA |  |
 | ✓ | Permissões | estagiária vê só os casos da própria dupla |  |
+| ✓ | Permissões | os casos encerrados da dupla ficam recolhidos no fim (os do semestre anterior, de outra equipe, não aparecem) |  |
 | ✓ | Permissões | caso de outra dupla: acesso negado |  |
 | ✓ | Mensagens | acesso negado diz o próximo passo (estagiária: falar com o supervisor) |  |
 | ✓ | Auditoria | tentativa negada fica na auditoria |  |
@@ -178,7 +179,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 10 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:45055/b538fe44-c2c5-45e5-8238-888ed2a5 |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:39299/508b73e4-8390-4142-9b6b-dd644f67 |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -212,7 +213,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Triagem | a triagem abre na etapa 1 de 4 (Identificação), com a faixa das quatro etapas |  |
 | ✓ | Validadores | triagem: CPF com dígitos repetidos é recusado ao continuar (a etapa não avança) |  |
 | ✓ | Triagem | "Continuar" leva à etapa 2 e o foco vai ao título dela (o leitor de tela anuncia "Etapa 2 de 4") |  |
-| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 864.218.308-03 Telefone (11) 90000-1001 Acolhimento e risco Alte |
+| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 638.236.893-80 Telefone (11) 90000-1001 Acolhimento e risco Alte |
 | ✓ | Acessibilidade | Técnica Ana · Triagem · etapa 4 com o resumo: sem violações WCAG A/AA |  |
 | ✓ | LGPD | triagem: alocar sem contrato terapêutico é recusado, e a triagem volta à etapa do erro com o foco no campo |  |
 | ✓ | Triagem | triagem cria paciente, caso ativo, anamnese v1 e um consentimento por finalidade |  |
@@ -449,7 +450,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 02/12/2026 10:14. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 02/12/2026 11:56. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -484,7 +485,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Comunicações | a cópia do prontuário leva as comunicações visíveis, e não a escondida |  |
 | ✓ | Comunicações | a paciente vê com quem os dados foram compartilhados (LGPD, art. 18, VII), menos o que a equipe escondeu com motivo |  |
 | ✓ | Gráfico | o painel da supervisão mostra os 6 meses, com a legenda das três séries e o total no topo das colunas |  |
-| ✓ | Gráfico | cada coluna diz, para quem usa leitor de tela, o mês e os três números | novembro de 2026: 8 presença, 2 falta justificada, 2 falta sem justificativa |
+| ✓ | Gráfico | cada coluna diz, para quem usa leitor de tela, o mês e os três números | setembro de 2026: 20 presença, 1 falta justificada, 0 falta sem justificativa |
 | ✓ | Gráfico | com o teclado (Tab), a coluna mostra o detalhe do mês |  |
 | ✓ | Gráfico | Esc fecha o detalhe |  |
 | ✓ | Gráfico | "Ver os números" abre a tabela com todos os valores |  |
@@ -519,7 +520,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Anexos | o paciente baixa o arquivo liberado, e o download fica na auditoria |  |
 | ✓ | Anexos | arquivo com conteúdo diferente do registrado não abre e o caso vai para a auditoria | Este arquivo não confere com o que foi anexado e não foi aberto. Avise a psicóloga técnica. |
 | ✓ | Cópia | senha da cópia curta é recusada |  |
-| ✓ | Cópia | a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro | vinculum-copia-202612021015.vinculum |
+| ✓ | Cópia | a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro | vinculum-copia-202612021157.vinculum |
 | ✓ | Cópia | senha da cópia errada: a restauração recusa e nada muda |  |
 | ✓ | Cópia | arquivo adulterado (um caractere trocado): a restauração recusa |  |
 | ✓ | Cópia | com a senha certa, a cópia é conferida e mostra o que tem antes de restaurar |  |
@@ -590,10 +591,10 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-12-02T13:16:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-12-02T14:58:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx65fyi0fsbv |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx6947o7cgii |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -641,13 +642,13 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
 | ✓ | Cadastro fora da fila | o resumo da etapa 4 mostra o texto digitado como texto (sem virar HTML) |  |
 | ✓ | Cadastro fora da fila | "Alterar" no resumo volta à etapa, com o que foi preenchido |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx65gh3kdslj"} |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx694pu214qn"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
 | ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão: entre com a sua conta para continuar. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx65gkhpbfzd', 'usu-mx65gkjvb0pk'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx694u32afia', 'usu-mx694u5hhte9'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -675,7 +676,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
 | ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
 | ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
-| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"zFSi+ZgwWss2n+8H","dado |
+| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"iPNR8o1f8m6u8fnJ","dado |
 | ✓ | Criptografia | a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave) | {'extraivel': False, 'alg': 'AES-GCM', 'bits': 256} recusado |
 | ✓ | Criptografia | o que foi gravado volta igual depois de recarregar (decifra certo) |  |
 | ✓ | Criptografia | cada gravação usa um vetor de inicialização (IV) novo |  |
@@ -709,7 +710,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Proteção de dados | gravar nesta aba não apaga o que a outra aba fez (antes, a última aba a gravar vencia) |  |
 | ✓ | Proteção de dados | enquanto se digita, a gravação da outra aba atualiza os dados sem apagar o texto da tela | Outra aba salvou mudanças: os dados desta aba já estão em dia; a tela se atualiza na próxima ação. |
 | ✓ | Proteção de dados | cópia que não abre (alterada fora do site): o site avisa que recomeçou com os dados de demonstração | A cópia guardada neste navegador não pôde ser aberta (foi alterada fora do site ou a chave foi apagada). O Vinculum recomeçou com os dados de demonstração. |
-| ✓ | Proteção de dados | cópia de uma versão antiga dos dados: o site avisa que ela foi substituída | Os dados de demonstração foram atualizados para a versão 2026-12-02.5: o que estava guardado neste navegador foi substituído. |
+| ✓ | Proteção de dados | cópia de uma versão antiga dos dados: o site avisa que ela foi substituída | Os dados de demonstração foram atualizados para a versão 2026-12-02.6: o que estava guardado neste navegador foi substituído. |
 | ✓ | Proteção de dados | triagem interrompida: ao voltar, o que foi preenchido continua, na mesma etapa (e os campos que dependem da escolha também) |  |
 | ✓ | Acessibilidade | Proteção de dados · Triagem com rascunho: sem violações WCAG A/AA |  |
 | ✓ | Proteção de dados | "Descartar rascunho" volta a triagem ao começo |  |
@@ -731,7 +732,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Menus | na tela de resultados da busca, "Casos" fica marcado no menu da técnica |  |
 | ✓ | Menus | a supervisão vê "Duplas" (antes "Duplas e trios") |  |
 | ✓ | Indicadores | um botão só, "Exportar", com a escolha do formato recolhida: Excel, CSV, JSON e PDF | ['xlsx', 'csv', 'json', 'pdf'] |
-| ✓ | Indicadores | filtro de período e grupo: 3 meses do Grupo A contam só as sessões desse grupo desde o 1º dia do mês, e o gráfico mostra 3 meses | 14 presenças (esperado 14); sem filtro 28 |
+| ✓ | Indicadores | filtro de período e grupo: 3 meses do Grupo A contam só as sessões desse grupo desde o 1º dia do mês, e o gráfico mostra 3 meses | 34 presenças (esperado 34); sem filtro 177 |
 | ✓ | Acessibilidade | Telas de gestão · Indicadores com filtro: sem violações WCAG A/AA |  |
 | ✓ | Exportação | depois de escolher o formato, o menu fecha sozinho |  |
 | ✓ | Exportação | planilha do Excel (.xlsx) válida: abas Sobre, Resumo, Por mês..., cabeçalho em negrito e nenhuma fórmula | Sobre, Resumo, Por mês, Presenças e faltas, Motivos de abandono, Faltas avisadas, Encerramentos |
@@ -742,6 +743,7 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Exportação | cada exportação fica na auditoria, com o formato |  |
 | ✓ | Exportação | o arquivo só tem números agregados: nenhum nome de paciente |  |
 | ✓ | Contas | contas da equipe em lista: uma ação à vista por conta e o resto em "Mais ações" | {1} |
+| ✓ | Contas | contas desativadas (estudantes de semestres anteriores) ficam recolhidas no fim, com "Reativar" |  |
 | ✓ | Contas | "Mais ações" abre a lista com "Desativar a conta" |  |
 | ✓ | Contas | Esc fecha o "Mais ações" e o foco volta ao botão |  |
 | ✓ | Contas | tocar fora fecha o "Mais ações" |  |
@@ -749,12 +751,13 @@ Gerado por `testes/testar_site.py` em 02/12/2026 13:17, no Chrome (Playwright), 
 | ✓ | Duplas | as listas de escolha mostram quem está em cada dupla ("Dupla 1 · Bia e Caio") | Dupla 1 · Bia e Caio |
 | ✓ | Duplas | cada dupla mostra os casos que atende |  |
 | ✓ | Duplas | a dupla criada recebe o próximo número ("Dupla 3"), não "Dupla/Trio/Quarteto 3" |  |
+| ✓ | Duplas | a dupla do semestre anterior fica só no histórico: uma linha no fim, sem aparecer como dupla vazia nem nas listas de escolha |  |
 | ✓ | Pedidos LGPD | cada pedido em aberto mostra o prazo legal (até quando e quantos dias faltam), o mais urgente primeiro | responder até 04/12/2026 · faltam 2 dias / responder até 14/12/2026 · faltam 12 dias / respondido em 16/11/2026 10:00 |
 | ✓ | Acessibilidade | Telas de gestão · Pedidos LGPD com prazo: sem violações WCAG A/AA |  |
 | ✓ | Pedidos LGPD | pedido a 3 dias ou menos do prazo vira pendência no painel da técnica |  |
 | ✓ | Indicadores | a supervisão só filtra pelos grupos dela | ['', 'g-a'] |
 | ✓ | Acessibilidade | Telas de gestão · Celular · Indicadores: sem violações WCAG A/AA |  |
-| ✓ | Celular (metas) | Estudantes e contas no celular: de 4,9 para até 3,1 telas (lista e importação recolhida) | 3 telas |
+| ✓ | Celular (metas) | Estudantes e contas no celular: de 4,9 para até 3,1 telas (lista e importação recolhida) | 3.1 telas |
 | ✓ | Desempenho | todos os scripts do index.html têm defer (baixam juntos e rodam na mesma ordem) | 31 scripts |
 | ✓ | Desempenho | com a rede lenta, os scripts descem juntos (no máximo 2 levas, antes eram 30) | 1 levas para 31 scripts |
 | ✓ | Desempenho | com defer, os scripts continuam rodando na ordem (a entrada abre e o PEP tem tudo) |  |

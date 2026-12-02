@@ -457,12 +457,25 @@ PEP.telas = PEP.telas || {};
     if (u.perfil === 'tecnico') html += '<p class="suave">Como responsável técnica, você vê todos os casos. Para abrir o conteúdo clínico de um caso, registre o motivo: ele fica na auditoria e o paciente pode vê-lo.</p>';
     if (!casos.length) return html + '<p class="vazio">Nenhum caso.</p>';
     html += PEP.telas.campoBusca(u);   // localizar o paciente sem rolar a lista inteira
-    var pagina = PEP.ui.paginar('casos', casos);
-    return html + '<div class="grade">' + pagina.itens.map(function (c) {
+    // Em atendimento (e aguardando alocação) à vista; os encerrados recolhidos no fim, como o histórico da aba Sessões
+    var abertos = casos.filter(function (c) { return c.status !== 'encerrado'; });
+    var encerrados = casos.filter(function (c) { return c.status === 'encerrado'; });
+    var pagina = PEP.ui.paginar('casos', abertos);
+    html += (abertos.length ? '<div class="grade">' + pagina.itens.map(function (c) {
       var g = PEP.regras.grupoDoCaso(c);
       return '<a class="cartao cartao-link" href="#/caso/' + c.id + '">' +
         '<span class="linha entre"><strong>' + esc(PEP.ui.nomePacienteDoCaso(c)) + '</strong>' + PEP.ui.etiquetaCaso(c) + '</span>' +
         '<span class="suave pequeno" style="display:block;margin-top:.4rem">' + (g ? esc(g.nome) + ' · ' + esc(g.foco) : 'Aguardando alocação') + '</span></a>';
-    }).join('') + '</div>' + pagina.controles;
+    }).join('') + '</div>' + pagina.controles : '<p class="vazio">Nenhum caso em atendimento.</p>');
+    if (encerrados.length) {
+      var pagEnc = PEP.ui.paginar('casos-encerrados', encerrados);
+      html += '<details class="cartao secao casos-encerrados"><summary><h2>Casos encerrados (' + encerrados.length + ')</h2></summary><ul class="lista-busca">' +
+        pagEnc.itens.map(function (c) {
+          var enc = PEP.db.encerramentos.filter(function (x) { return x.casoId === c.id; })[0];
+          return '<li><a href="#/caso/' + c.id + '">' + esc(PEP.ui.nomePacienteDoCaso(c)) + '</a> <span class="suave pequeno">' +
+            (enc ? 'encerrado em ' + PEP.util.formatarData(enc.data) : 'encerrado') + '</span></li>';
+        }).join('') + '</ul>' + pagEnc.controles + '</details>';
+    }
+    return html;
   };
 })();

@@ -15,11 +15,12 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 
 - Rodar: `python -m http.server 8000` na raiz e abrir http://localhost:8000. Com dois cliques no `index.html` não funciona, porque o navegador bloqueia o `fetch` do JSON e a criptografia.
 - Preparar os testes (uma vez): `pip install playwright && python -m playwright install chromium`, `cd testes && npm install` e `cd banco && npm install`.
-- Antes de todo commit, rode os três e só siga com tudo verde:
+- Antes de todo commit, rode o lint e os três testes, e só siga com tudo verde:
+  - `testes/node_modules/.bin/eslint .` → sem erros (regras em `eslint.config.mjs`: erros reais, segurança e o padrão ES5 do site).
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 668 de 668 (98 telas no axe-core).
-  - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 238 de 238.
-  - No GitHub, os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
+  - `python testes/testar_site.py` → hoje 671 de 671 (98 telas no axe-core).
+  - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 239 de 239.
+  - No GitHub, o lint e os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
 - O `banco/migrar_json.py` anda as datas como o site (`_meta.dataBase` vira hoje, no fuso de São Paulo), então o `banco/dados-demo.sql` muda todo dia. Commite-o só quando o JSON ou a migração mudar.
 
@@ -48,6 +49,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Listas de opções e regras numéricas ficam em `_config` (`listas`, `regras`, `termos`, `demo`), não no código. Ex.: `regras.faltasSeguidasLimite`, `regras.tentativasLogin`, `demo.contasDestaque`.
 - **Mudou o JSON → troque `_meta.versao`.** Sem isso, quem já abriu o site continua com a cópia antiga guardada no navegador.
 - As datas são escritas como se hoje fosse `_meta.dataBase`; o site desloca todas.
+- Histórico de exemplo (ids começando com `h`): 14 casos encerrados, com sessões, evoluções validadas e encerramento, gerados por `ferramentas/gerar_historico.py` (sorteio com semente fixa; rodar de novo troca, não duplica). Os do 1º semestre são da "Dupla 2026.1" e do "Trio 2026.1", com estudantes de contas desativadas: a dupla de agora não os vê. Mudou o gerador: rode-o, troque `_meta.versao` e os testes. Os casos c01 a c07 continuam os cenários dos testes.
 - Senhas só como hash PBKDF2 (`js/seguranca.js`). A senha das contas de demonstração está em `_meta.senhaDemonstracao`. Nunca grave senha em texto.
 - Só dados fictícios. Nunca coloque dado real de paciente, nem em exemplo, teste ou captura de tela.
 - Coleção ou campo novo: atualize junto `banco/schema.sql`, `banco/migrar_json.py`, `ferramentas/validar_json.py` e os testes.
@@ -56,7 +58,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 
 - Evolução: rascunho → enviada → (devolvida ⇄ reenviada) → validada, com assinatura do estagiário e do supervisor do caso → bloqueada. Depois de validada, nada é editado nem apagado: correção só por adendo, com autor, data e motivo.
 - Nada é apagado em lugar nenhum: revogação vira novo registro e sessão é cancelada, não excluída.
-- Estudantes: direção e supervisão cadastram (`podeCadastrarEstudantes`). A importação aceita a lista colada da planilha (tabulação, ";" ou ","), com as colunas em qualquer ordem: o e-mail é a célula com "@" e a matrícula a de 6 a 12 letras ou números (`conferirLinhas` no `js/acoes.js`); a direção coloca no grupo e encerra o estágio (`podeGerirEstudantes`); a supervisão inclui quem está sem grupo direto numa dupla do próprio grupo (`podeIncluirNaDupla`). Dupla, trio ou quarteto: até `regras.maxEstagiariosPorDupla` (4) estagiários ativos; o banco confere em `app.alocacao_tamanho`. Quem atribui o paciente à dupla é o supervisor.
+- Estudantes: direção e supervisão cadastram (`podeCadastrarEstudantes`). A importação aceita a lista colada da planilha (tabulação, ";" ou ","), com as colunas em qualquer ordem: o e-mail é a célula com "@" e a matrícula a de 6 a 12 letras ou números (`conferirLinhas` no `js/acoes.js`); a direção coloca no grupo e encerra o estágio (`podeGerirEstudantes`); a supervisão inclui quem está sem grupo direto numa dupla do próprio grupo (`podeIncluirNaDupla`). Dupla de semestre anterior (todos os vínculos encerrados e sem caso ativo, `subgrupoEncerrado`) fica só numa linha de histórico na tela de duplas e fora das listas de escolha. Dupla, trio ou quarteto: até `regras.maxEstagiariosPorDupla` (4) estagiários ativos; o banco confere em `app.alocacao_tamanho`. Quem atribui o paciente à dupla é o supervisor.
 - A técnica cadastra quem não está na fila pela mesma triagem (`#/triagem/novo`): tudo é conferido antes de gravar, e a inscrição nasce com `origem: 'equipe'` (o formulário público grava `'formulario'`; o banco só aceita `'equipe'` da técnica).
 - O acesso nasce e morre com o vínculo. O estagiário só vê os casos da própria dupla ou trio, com alocação ativa. O supervisor vê só os casos dos seus grupos. O técnico vê todos, com auditoria. A direção vê só indicadores agregados, nunca prontuário. O paciente vê só o próprio prontuário, pelo pedido de cópia ou pelo link temporário.
 - Ficam fora do prontuário e da cópia do paciente: as orientações de supervisão e o material de avaliação psicológica.

@@ -4,5 +4,8 @@
   "description": "Testes de interface e acessibilidade do Vinculum (Playwright + axe-core)",
   "dependencies": {
     "axe-core": "^4.14.0"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5"
   }
 }
