@@ -1194,6 +1194,15 @@ window.PEP = PEP;
       repo().atualizar('pedidosTitular', p.id, { status: 'respondido', resposta: resp, respondidoPor: u.id, respondidoEm: U().agora() });
       concluir('Resposta registrada.', 'Respondeu pedido de titular (LGPD)', p.id);
     },
+    // Paginação: troca a página da lista e leva o foco para o "Página X de Y" (o leitor de tela anuncia)
+    pagina: function (b) {
+      var chave = b.getAttribute('data-lista'), n = Number(b.getAttribute('data-pagina'));
+      if (!/^[a-z-]+$/.test(chave) || !(n >= 1)) return;
+      (PEP.telas._paginas || (PEP.telas._paginas = {}))[chave] = n;
+      PEP.app.renderizar();
+      var marca = el('pag-' + chave);
+      if (marca) marca.focus();
+    },
     'verificar-auditoria': function () {
       if (!R().podeVerAuditoria(usuario())) return negar();
       PEP.estado.registrarAuditoria('Verificou a integridade da auditoria', '—');
@@ -1414,12 +1423,21 @@ window.PEP = PEP;
       PEP.app.renderizar();
       if (el('busca-paciente')) el('busca-paciente').focus();   // continua no campo para refinar a busca
     },
+    // Busca nas contas (nome, usuário ou matrícula): o termo fica só na memória da tela, nunca no endereço
+    'buscar-contas': function (form) {
+      var u = usuario();
+      if (!u || (u.perfil !== 'direcao' && u.perfil !== 'supervisor')) return negar();
+      PEP.telas._buscaContas = form.elements.termo.value.trim();
+      if (PEP.telas._paginas) { PEP.telas._paginas.contas = 1; PEP.telas._paginas.estudantes = 1; }
+      PEP.app.renderizar();
+    },
     'filtrar-auditoria': function (form) {
       var f = form.elements;
       if (!R().podeVerAuditoria(usuario())) return negar();
       PEP.telas._filtroAuditoria = { texto: f.texto.value.trim(), usuario: f.usuario.value, de: f.de.value, ate: f.ate.value };
       // A consulta fica registrada; o termo digitado não (pode ser nome de paciente)
       PEP.estado.registrarAuditoria('Filtrou a trilha de auditoria', '—');
+      if (PEP.telas._paginas) PEP.telas._paginas.auditoria = 1;   // filtro novo começa na primeira página
       PEP.app.renderizar();
     },
     // Passagem do caso para outra dupla (transição de semestre). As mesmas regras valem no banco

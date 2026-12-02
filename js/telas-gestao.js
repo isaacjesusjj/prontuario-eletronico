@@ -51,15 +51,16 @@ PEP.telas = PEP.telas || {};
     // Quem não está na fila (procura presencial, encaminhamento da rede): a técnica cadastra direto, pela mesma triagem
     html += '<p><a class="botao secundario" href="#/triagem/novo">Cadastrar paciente que não está na fila</a></p>';
     if (!fila.length) return html + '<p class="vazio">Fila vazia.</p>';
+    var pagina = PEP.ui.paginar('fila', fila);
     return html + '<div class="cartao tabela-rolagem"><table><caption class="sr-only">Pessoas aguardando triagem</caption><thead><tr><th scope="col">Inscrição</th><th scope="col">Idade</th><th scope="col">Motivo (resumo)</th><th scope="col">Período</th><th scope="col">Espera</th><th scope="col"></th></tr></thead><tbody>' +
-      fila.map(function (i) {
+      pagina.itens.map(function (i) {
         var idade = PEP.util.idade(i.dataNascimento);
         return '<tr><td>' + esc(PEP.ui.nomeInscricao(i)) + '<br><span class="suave pequeno">desde ' + data(i.data) + '</span>' +
           (i.sinalUrgencia ? '<br><span class="etiqueta perigo">Sinal de urgência: contatar hoje</span>' : '') +
           (i.duplicidade ? '<br><span class="etiqueta alerta">CPF já cadastrado</span>' : '') + (i.semCpf ? '<br><span class="etiqueta rascunho">sem CPF</span>' : '') + '</td><td>' + esc(idade) +
           (idade < 18 ? ' <span class="etiqueta alerta">menor</span>' : '') + '</td><td>' + esc(i.resumo) + '</td><td>' + esc(i.periodo) + '</td><td>' +
           diasDesde(i.data) + ' dias</td><td><a class="botao pequeno" href="#/triagem/' + i.id + '">Triar</a></td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table></div>' + pagina.controles;
   };
 
   // Campos de identificação (usados na triagem e na edição do cadastro)
@@ -376,6 +377,17 @@ PEP.telas = PEP.telas || {};
   // ---------- Direção: estudantes (lista e importação) ----------
   PEP.telas._importacao = null; // { linhas: [...], resultado: [...] }
 
+  // Busca nas contas por nome, usuário ou matrícula (o termo fica só na memória da tela)
+  function contaCombina(x) {
+    var t = String(PEP.telas._buscaContas || '').toLowerCase();
+    if (!t) return true;
+    return [x.nome, x.login, x.matricula, x.email].some(function (v) { return String(v || '').toLowerCase().indexOf(t) !== -1; });
+  }
+  function campoBuscaContas() {
+    return '<form class="linha busca-contas" data-form="buscar-contas" role="search" novalidate><div class="campo"><label for="bc-termo">Buscar por nome, usuário ou matrícula</label>' +
+      '<input id="bc-termo" name="termo" type="search" maxlength="80" autocomplete="off" value="' + esc(PEP.telas._buscaContas || '') + '"></div>' +
+      '<button type="submit" class="botao secundario">Buscar</button></form>';
+  }
   PEP.telas.estudantes = function (u) {
     if (!PEP.regras.podeCadastrarEstudantes(u)) return PEP.ui.semPermissao();
     var imp = PEP.telas._importacao, ehDirecao = PEP.regras.podeGerirEstudantes(u);
@@ -411,25 +423,27 @@ PEP.telas = PEP.telas || {};
 
     // Supervisão: a lista dos estudantes cadastrados (a situação de cada um fica em "Duplas")
     if (!ehDirecao) {
-      var lista = PEP.db.usuarios.filter(function (x) { return x.perfil === 'estagiario'; });
-      return html + '<div class="cartao"><h2>Estudantes cadastrados (' + lista.length + ')</h2><ul class="lista-busca">' + lista.map(function (x) {
+      var lista = PEP.db.usuarios.filter(function (x) { return x.perfil === 'estagiario' && contaCombina(x); });
+      var pagEst = PEP.ui.paginar('estudantes', lista);
+      return html + '<div class="cartao"><h2>Estudantes cadastrados (' + lista.length + ')</h2>' + campoBuscaContas() + '<ul class="lista-busca">' + pagEst.itens.map(function (x) {
         return '<li>' + esc(x.nome) + ' <span class="suave pequeno">' + esc(x.login) + (x.matricula ? ' · matrícula ' + esc(x.matricula) : '') + '</span>' +
           (x.ativo ? '' : ' <span class="etiqueta perigo">desativada</span>') + '</li>';
-      }).join('') + '</ul></div>';
+      }).join('') + '</ul>' + (lista.length ? '' : '<p class="vazio">Nenhum estudante com esta busca.</p>') + pagEst.controles + '</div>';
     }
     // Contas da equipe (só a direção): senha provisória (esqueceu a senha) e desativar/reativar (nada é apagado)
-    var equipe = PEP.db.usuarios.filter(function (x) { return x.perfil !== 'paciente' && x.id !== u.id; });
+    var equipe = PEP.db.usuarios.filter(function (x) { return x.perfil !== 'paciente' && x.id !== u.id && contaCombina(x); });
+    var pagContas = PEP.ui.paginar('contas', equipe);
     html += PEP.telas.senhaGeradaAgora() +
       '<div class="cartao"><h2>Contas da equipe (' + equipe.length + ')</h2>' +
       '<p class="suave pequeno">Esqueceu a senha: gere uma senha provisória, entregue pessoalmente ou pelo e-mail institucional; a pessoa troca no primeiro acesso. ' +
-      'Conta desativada não entra no sistema, mas o histórico dela continua.</p><ul class="lista-itens lista-contas">' +
-      equipe.map(function (x) {
+      'Conta desativada não entra no sistema, mas o histórico dela continua.</p>' + campoBuscaContas() + '<ul class="lista-itens lista-contas">' +
+      pagContas.itens.map(function (x) {
         var situacao = x.ativo ? (PEP.regras.descricaoUsuario(x).replace(x.cargo + ' · ', '').replace(x.cargo, '') || 'ativa') : '';
         return '<li><div class="resto"><strong>' + esc(x.nome) + '</strong>' + (x.ativo ? '' : ' <span class="etiqueta perigo">desativada</span>') +
           (x.senhaProvisoria ? ' <span class="etiqueta alerta">senha provisória</span>' : '') + (x.mfaAtivo ? ' <span class="etiqueta validada">duas etapas</span>' : '') +
           '<small>' + esc(PEP.regras.nomePerfil(x.perfil)) + ' · ' + esc(x.login) + (situacao ? ' · ' + esc(situacao) : '') + (x.matricula ? ' · matrícula ' + esc(x.matricula) : '') + '</small></div>' +
           '<div class="acoes-linha">' + PEP.telas.acoesConta(x) + '</div></li>';
-      }).join('') + '</ul></div>';
+      }).join('') + '</ul>' + (equipe.length ? '' : '<p class="vazio">Nenhuma conta com esta busca.</p>') + pagContas.controles + '</div>';
     return html;
   };
 })();

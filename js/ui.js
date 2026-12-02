@@ -363,6 +363,25 @@ PEP.ui = (function () {
   // devolve o foco ao botão que abriu. O foco começa em "Cancelar" (as ações confirmadas aqui são
   // difíceis de desfazer). "seguir" só roda se a pessoa confirmar.
   // Uso: PEP.ui.confirmar({ titulo, texto, botao, perigo }, function () { ...faz a ação... })
+  // ---------- Paginação das listas longas (auditoria, fila, casos, contas) ----------
+  // Mostra regras.itensPorPagina por vez. A página fica na memória da tela (PEP.telas._paginas), que é
+  // apagada ao trocar de usuário; nada vai para o endereço. Devolve os itens da página e os controles.
+  function paginar(chave, lista) {
+    var por = PEP.regra('itensPorPagina') || 20, total = Math.max(1, Math.ceil(lista.length / por));
+    var memoria = PEP.telas._paginas || (PEP.telas._paginas = {});
+    var pagina = Math.min(Math.max(1, memoria[chave] || 1), total);
+    memoria[chave] = pagina;
+    var botao = function (n, texto, desligado) {
+      return '<button type="button" class="botao secundario pequeno" data-acao="pagina" data-lista="' + chave + '" data-pagina="' + n + '"' + (desligado ? ' disabled' : '') + '>' + texto + '</button>';
+    };
+    return {
+      itens: lista.slice((pagina - 1) * por, pagina * por),
+      controles: total < 2 ? '' : '<nav class="paginacao" aria-label="Páginas da lista">' + botao(pagina - 1, '‹ Anterior', pagina === 1) +
+        '<span class="pequeno" id="pag-' + chave + '" tabindex="-1">Página ' + pagina + ' de ' + total + ' · ' + lista.length + ' itens</span>' +
+        botao(pagina + 1, 'Próxima ›', pagina === total) + '</nav>'
+    };
+  }
+
   // A caixa do diálogo é uma só, criada na primeira vez e reaproveitada
   function caixaDialogo() {
     var d = document.getElementById('dialogo');
@@ -441,7 +460,7 @@ PEP.ui = (function () {
   }
 
   return {
-    confirmar: confirmar, confirmarComIdentidade: confirmarComIdentidade,
+    confirmar: confirmar, confirmarComIdentidade: confirmarComIdentidade, paginar: paginar,
     nomeUsuario: nomeUsuario, pacienteDoCaso: pacienteDoCaso, nomePacienteDoCaso: nomePacienteDoCaso, nomePaciente: nomePaciente, nomeInscricao: nomeInscricao, idade: idade,
     desenharTopo: desenharTopo, desenharMenu: desenharMenu, desenharRodape: desenharRodape, definirTitulo: definirTitulo, mostrarAbaAtual: mostrarAbaAtual,
     alternarConta: alternarConta, fecharConta: fecharConta, telaMais: telaMais, icone: icone, aneis: aneis,

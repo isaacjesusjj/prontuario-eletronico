@@ -927,3 +927,9 @@ html.trocando-cores, html.trocando-cores * { transition: background-color .3s ea
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 html.sem-movimento *, html.sem-movimento *::before, html.sem-movimento *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+
+/* Paginação das listas longas (PEP.ui.paginar) */
+.paginacao { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1rem; flex-wrap: wrap; }
+.paginacao span { color: var(--texto-suave); }
+.busca-contas { align-items: flex-end; gap: .5rem; margin: .5rem 0 1rem; }
+.busca-contas .campo { flex: 1; min-width: 12rem; margin: 0; }

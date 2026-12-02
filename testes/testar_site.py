@@ -2025,6 +2025,37 @@ def dialogo_de_confirmacao(nav, base):
     s.fechar()
 
 
+def paginacao(nav, base):
+    # Listas longas mostram 20 por vez (regras.itensPorPagina), com "Anterior" e "Próxima"
+    s = Sessao(nav, base, "Paginação")
+    s.entrar("ana.tecnica")
+    s.js("() => { for (let i = 0; i < 45; i++) PEP.estado.registrarAuditoria('Evento de teste da paginação ' + i, '—'); }")
+    total = s.js("PEP.db.auditoria.length")
+    s.ir("#/auditoria")
+    linhas1 = s.p.locator("#app table tbody tr").count()
+    primeira1 = s.p.locator("#app table tbody tr").first.inner_text()
+    conferir("Paginação", "auditoria mostra 20 eventos por página e diz quantas páginas há",
+             linhas1 == 20 and f"Página 1 de {-(-(total + 1) // 20)}" in s.p.locator(".paginacao").inner_text(), f"{linhas1} linhas, {total} eventos")
+    s.clicar('.paginacao [data-acao="pagina"]:not([disabled]) >> text=Próxima')
+    conferir("Paginação", "\"Próxima\" mostra a página 2 e leva o foco para \"Página 2 de N\" (o leitor de tela anuncia)",
+             "Página 2 de" in s.p.locator(".paginacao").inner_text() and s.p.locator("#app table tbody tr").first.inner_text() != primeira1
+             and s.js("document.activeElement.id") == "pag-auditoria")
+    conferir("Paginação", "a auditoria não corta mais em 200: todos os eventos ficam acessíveis pelas páginas",
+             s.js("PEP.telas._paginas.auditoria") == 2)
+    s.js("() => { for (let i = 0; i < 25; i++) PEP.db.inscricoes.push({ id: 'pag' + i, data: PEP.util.hoje(), status: 'aguardando', nome: 'Pessoa Teste ' + i, dataNascimento: '1990-01-01', resumo: 'teste', periodo: 'Manhã' }); }")
+    s.ir("#/fila")
+    conferir("Paginação", "fila longa também é paginada", s.p.locator("#app table tbody tr").count() == 20 and s.p.locator(".paginacao").count() == 1)
+    s.sair()
+    s.entrar("marta.direcao")
+    s.ir("#/estudantes")
+    s.p.fill("#bc-termo", "caio")
+    s.clicar('[data-form="buscar-contas"] button[type="submit"]')
+    nomes = s.p.locator(".lista-contas li strong").all_inner_texts()
+    conferir("Paginação", "busca nas contas por nome, sem o termo ir para o endereço da página",
+             nomes and all("Caio" in n for n in nomes) and "caio" not in s.js("location.href").lower(), ", ".join(nomes))
+    s.fechar()
+
+
 def consulta_auditoria(nav, base):
     # Toda consulta à trilha de auditoria também fica registrada nela (quem olhou, quando);
     # o termo do filtro não é gravado, porque pode ser nome de paciente
@@ -3062,7 +3093,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

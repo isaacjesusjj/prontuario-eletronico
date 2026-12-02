@@ -236,7 +236,8 @@ PEP.telas = PEP.telas || {};
   PEP.telas.auditoria = function (u) {
     if (!PEP.regras.podeVerAuditoria(u)) return PEP.ui.semPermissao();
     var filtrada = PEP.telas.auditoriaFiltrada();
-    var lista = filtrada.slice().reverse().slice(0, 200);
+    var pagina = PEP.ui.paginar('auditoria', filtrada.slice().reverse());   // todos os eventos, 20 por página
+    var lista = pagina.itens;
     var v = PEP.telas._verificacao;
     var resultado = '';
     if (v) {
@@ -250,12 +251,12 @@ PEP.telas = PEP.telas || {};
       '<span class="suave pequeno">' + PEP.db.auditoria.length + ' eventos · último hash: <span class="codigo">' + esc((PEP.db.auditoria[PEP.db.auditoria.length - 1] || {}).hash ? PEP.db.auditoria[PEP.db.auditoria.length - 1].hash.slice(0, 16) + '…' : 'sem eventos') + '</span></span></div>' +
       resultado + formularioFiltroAuditoria() +
       '<p class="suave pequeno" role="status">' + filtrada.length + ' evento(s)' + (PEP.telas._filtroAuditoria ? ' com este filtro' : '') +
-      (filtrada.length > 200 ? '; a tabela mostra os 200 mais recentes (a planilha leva todos)' : '') + '.</p>' +
+      ', do mais recente para o mais antigo.</p>' +
       '<div class="cartao tabela-rolagem"><table><caption class="sr-only">Eventos de auditoria, do mais recente para o mais antigo</caption><thead><tr><th scope="col">Quando</th><th scope="col">Quem</th><th scope="col">Perfil</th><th scope="col">Ação</th><th scope="col">Alvo</th><th scope="col">Hash</th></tr></thead><tbody>' +
       lista.map(function (a) {
         var usuario = PEP.util.porId(PEP.db.usuarios, a.usuarioId);
         return '<tr><td>' + data(a.em) + '</td><td>' + esc(PEP.ui.nomeUsuario(a.usuarioId)) + '</td><td>' + esc(usuario ? PEP.regras.nomePerfil(usuario.perfil) : 'sem conta') +
           '</td><td>' + esc(a.acao) + '</td><td>' + esc(a.alvo === '—' ? 'geral' : a.alvo) + '</td><td class="codigo pequeno">' + esc(String(a.hash || '').slice(0, 10)) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table></div>' + pagina.controles;
   };
 })();

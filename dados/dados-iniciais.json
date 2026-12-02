@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "versao": "2026-12-02.1",
+    "versao": "2026-12-02.2",
     "descricao": "Dados 100% fictícios para a demonstração do protótipo Vinculum (PIC de ADS, Santa Casa de SP). Cada coleção corresponde a uma tabela do banco (banco/schema.sql).",
     "dataBase": "2026-11-06",
     "sobreDatas": "As datas foram escritas como se hoje fosse dataBase. Com _config.demo.datasRelativas, o protótipo desloca todas as datas para que dataBase vire o dia de hoje.",
@@ -24,6 +24,7 @@
       "faltasIntercaladasSugestao": 3,
       "tentativasLogin": 5,
       "reautenticacaoMinutos": 5,
+      "itensPorPagina": 20,
       "bloqueioLoginSegundos": 30,
       "bloqueioLoginMaximoSegundos": 900,
       "mfaObrigatoria": false,
