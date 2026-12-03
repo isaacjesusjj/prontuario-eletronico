@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0F3D21">
+<title>Apresentação final · Vinculum</title>
+<link rel="icon" href="../img/icone-192.png">
+<link rel="stylesheet" href="slides.css">
+<link rel="stylesheet" href="visor.css">
+<script src="apresentacao.js" defer></script>
+</head>
+<body>
+<!-- Apresentação final do Vinculum na banca (PIC, 2º semestre de 2026).
+     Setas, espaço ou toque nos lados: troca de slide. V: toca o vídeo. N: notas do orador. F: tela cheia.
+     O slide "comparativo" é de reserva: fica escondido e só abre por #comparativo. -->
+<main id="palco" aria-roledescription="apresentação" aria-label="Vinculum: apresentação final">
+<section id="capa" class="escuro">
+<svg class="capa-aneis" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#2C6A44" stroke-width="4"/><circle cx="470" cy="444" r="290" stroke="#2C6A44" stroke-width="4"/></svg>
+<div style="position:relative; display:flex; flex-direction:column; gap:28px; flex:1; justify-content:center; width:1000px;">
+<img src="midia/simbolo-vinculum.png" alt="Símbolo do Vinculum: dois anéis entrelaçados" style="width:112px; height:112px; object-fit:contain; border-radius:26px;" class="entra">
+<h1 class="marca-grande entra" style="--i:1;">Vinculum</h1>
+<p class="lead entra" style="--i:2; width:900px;">Prontuário eletrônico da clínica-escola de Psicologia</p>
+<p class="entra" style="--i:3; font-size:30px; line-height:1.4; margin:20px 0 0;">Daniel Dantas · Dilson Rodrigues · Isaac de Jesus Lima</p>
+<img class="entra" src="midia/logo-fcmsantacasa.png" alt="Faculdade de Ciências Médicas da Santa Casa de São Paulo" style="--i:4; width:320px; height:90px; object-fit:contain;">
+</div>
+<aside class="notas">[SLIDE 01 - DANIEL] Tempo: 0:30.
+Olá a todos. // Nós somos Daniel, Dilson e Isaac, // do curso de Análise e Desenvolvimento de Sistemas. [PAUSA 2s]
+Este é o Vinculum. // O prontuário eletrônico da clínica-escola de Psicologia.
+Vinculum, em latim, quer dizer laço. // O laço entre o paciente e a clínica.
+E o sistema existe para cuidar desse laço. [PAUSA 2s]</aside>
+</section>
+<section id="acompanhe" class="verde">
+<div style="display:flex; gap:120px; align-items:center; flex:1;">
+<div style="flex:1; display:flex; flex-direction:column; gap:32px;">
+<p class="olho entra">Antes de começar</p>
+<h2 class="titulo entra" style="--i:1; font-size:96px; letter-spacing:-2.5px;">Acompanhe no seu celular</h2>
+<p class="lead entra" style="--i:2; width:860px;">Aponte a câmera para o código. Na entrada, toque numa <b>conta de demonstração</b> e em <b>Entrar</b>.</p>
+</div>
+<div class="qr-cartao entra" style="--i:2;">
+<img src="midia/qr-demo.png" alt="QR Code para abrir a demonstração do Vinculum no celular" style="width:420px; height:420px; object-fit:contain;">
+<p style="font-size:26px; font-weight:700;">isaacjesusjj.github.io/prontuario-eletronico/demo</p>
+</div>
+</div>
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 02 - DANIEL] Tempo: 0:20.
+Antes de começar, // um convite. [PAUSA 2s]
+Abram a câmera do celular // e apontem para o QR Code.
+Assim vocês acompanham o Vinculum // enquanto a gente apresenta.
+As contas de demonstração já aparecem na entrada. // Toquem numa conta // e depois em Entrar. [PAUSA 3s]</aside>
+</section>
+<section id="problema">
+<p class="olho">O problema</p>
+<h2 class="titulo" style="margin-top:20px; width:1300px;">O papel não acompanha a clínica-escola</h2>
+<div style="flex:1;"></div>
+<div class="colunas">
+<div class="coluna entra" style="--i:1;"><svg class="icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h10a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H4z"/><path d="M4 4v13h11"/></svg><h3>Papel</h3><p>Se perde, não avisa e não mostra quem leu o prontuário.</p></div>
+<div class="coluna entra" style="--i:2;"><svg class="icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Paciente que não volta</h3><p>Sem registro das faltas, ninguém percebe a tempo.</p></div>
+<div class="coluna entra" style="--i:3;"><svg class="icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.2a5.5 5.5 0 0 1 6 5.8"/></svg><h3>Equipe que muda</h3><p>Todo semestre. E o sigilo precisa acompanhar a troca.</p></div>
+</div>
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 03 - DANIEL] Tempo: 1:00.
+Hoje, // o papel não acompanha a clínica-escola.
+O primeiro problema é o próprio papel. // Ele se perde, // não avisa nada // e não mostra quem leu o prontuário. [PAUSA 2s]
+O segundo é o paciente que vem uma vez // e não volta mais.
+Sem registrar as faltas, // ninguém percebe a tempo.
+O terceiro é a equipe. // Ela muda todo semestre.
+Estagiários entram e saem. // E o sigilo precisa acompanhar essa troca. [PAUSA 3s]</aside>
+</section>
+<section id="proposta" class="alt">
+<p class="olho">A proposta</p>
+<h2 class="titulo" style="margin-top:20px;">Um prontuário para cada papel da clínica</h2>
+<div style="display:flex; gap:72px; align-items:flex-end; flex:1; margin-top:40px;">
+<div class="perfis" style="width:640px;">
+<div class="perfil entra" style="--i:1;"><p class="quem">Estagiário</p><p class="o-que">atende e registra</p></div>
+<div class="perfil entra" style="--i:2;"><p class="quem">Supervisor</p><p class="o-que">valida e orienta</p></div>
+<div class="perfil entra" style="--i:3;"><p class="quem">Técnica</p><p class="o-que">fila, triagem e agenda</p></div>
+<div class="perfil entra" style="--i:4;"><p class="quem">Paciente</p><p class="o-que">acompanha o cuidado</p></div>
+<div class="perfil entra" style="--i:5;"><p class="quem">Direção</p><p class="o-que">só os números</p></div>
+</div>
+<img class="print entra" style="--i:3; width:952px; height:653px;" src="midia/p03-mosaico-inicios.png" alt="Início da estagiária, da supervisora e do paciente no celular">
+</div>
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 04 - DANIEL] Tempo: 0:45.
+A nossa resposta é o Vinculum. // Um prontuário para cada papel da clínica.
+São cinco perfis. // Estagiário, supervisor, psicóloga técnica, paciente e direção.
+Cada um vê só o que precisa para trabalhar. [PAUSA 3s]
+E ele foi feito primeiro para o celular. // Funciona como um aplicativo.</aside>
+</section>
+<section id="entrada">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">A entrada</p>
+<h2 class="titulo">Cada pessoa entra e vê o seu dia</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Login com usuário e senha</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">Abertura com as duas marcas</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Início com as pendências e o sino de avisos</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v04-entrada-quadro.jpg" data-video="midia/v04-entrada.mp4" alt="Login da supervisora, abertura com as marcas do Vinculum e da Santa Casa, o Início e o sino de avisos aberto">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 05 - DANIEL] Tempo: 0:30. Cortável na versão de 10 minutos.
+Vamos ver na prática. // Cada pessoa entra e vê o seu dia.
+[DAR PLAY NO VÍDEO AGORA]
+A supervisora faz o login.
+O sistema abre com as marcas do Vinculum e da Santa Casa. //
+E já mostra as pendências do dia. // No topo, a hora e o sino: os mesmos avisos, a um toque. [PAUSA 3s]</aside>
+</section>
+<section id="fila">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Fila de espera</p>
+<h2 class="titulo">A fila de espera começa pelo celular</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Os dados da pessoa</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">O motivo da procura</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Sinal de urgência: CVV 188 e SAMU 192 na hora</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v05-inscricao-quadro.jpg" data-video="midia/v05-inscricao.mp4" alt="Inscrição pública em duas etapas, com o aviso de urgência">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 06 - DANIEL] Tempo: 0:45.
+A fila de espera começa pelo celular. //
+A pessoa se inscreve sem precisar ir até a clínica.
+[DAR PLAY NO VÍDEO AGORA]
+São só duas etapas. // Os dados e o motivo da procura.
+Se o texto tiver sinal de urgência, // o sistema avisa na hora.
+Ele mostra o CVV e o SAMU. // Urgência não espera fila. [PAUSA 3s]</aside>
+</section>
+<section id="triagem">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Triagem</p>
+<h2 class="titulo">A triagem organiza a chegada em 4 etapas</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Identificação</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">Acolhimento e risco</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Consentimentos</p></div><div class="passo entra" style="--i:5;"><p class="n">04</p><p class="t">Destino, com o resumo para conferir</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v06-triagem-quadro.jpg" data-video="midia/v06-triagem.mp4" alt="A técnica faz a triagem em quatro etapas, confere o resumo e conclui">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 07 - DANIEL] Tempo: 0:50.
+Depois, // a psicóloga técnica faz a triagem.
+[DAR PLAY NO VÍDEO AGORA]
+São quatro etapas curtas. // Identificação, acolhimento e risco, // consentimentos e destino.
+Antes de concluir, // ela confere um resumo de tudo.
+O caso vai para um grupo de estágio. // E o supervisor escolhe a dupla. [PAUSA 2s]
+Agora passo a palavra para o Dilson. // Ele vai mostrar o atendimento na prática.</aside>
+</section>
+<section id="prontuario" class="alt">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D3E3D8" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D3E3D8" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<div class="orador entra"><svg viewBox="0 0 42 28" aria-hidden="true" fill="none"><circle cx="14" cy="14" r="11" stroke="#007931" stroke-width="3"/><circle cx="28" cy="14" r="11" stroke="#7DBF95" stroke-width="3"/></svg><p>Dilson Rodrigues</p></div>
+<p class="olho">O prontuário</p>
+<h2 class="titulo">O caso inteiro cabe em cinco abas</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Resumo, com a anamnese em versões</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">Evoluções</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Risco</p></div><div class="passo entra" style="--i:5;"><p class="n">04</p><p class="t">Sessões</p></div><div class="passo entra" style="--i:6;"><p class="n">05</p><p class="t">Documentos</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/p07-resumo-caso.png" alt="Aba Resumo de um caso no celular, com a identificação e a anamnese">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 08 - DILSON] Tempo: 0:40.
+Obrigado, Daniel. // Este é o prontuário de um paciente.
+O caso inteiro cabe em cinco abas.
+Resumo, // evoluções, // risco, // sessões // e documentos. [PAUSA 3s]
+No resumo fica a anamnese. // A história que o paciente trouxe no começo.
+Cada mudança na anamnese vira uma versão nova. // Nada é apagado.</aside>
+</section>
+<section id="sessoes">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Sessões</p>
+<h2 class="titulo">A presença é marcada no dia, com sala</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Cada sessão tem dia, hora e sala</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">Presença só a partir do dia da sessão</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Nenhuma sala ocupada duas vezes</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v08-sessoes-quadro.jpg" data-video="midia/v08-sessoes.mp4" alt="A estagiária marca a presença na aba Sessões">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 09 - DILSON] Tempo: 0:40. Cortável na versão de 10 minutos.
+Na aba Sessões, // a presença é marcada no dia.
+[DAR PLAY NO VÍDEO AGORA]
+Cada sessão tem dia, // hora // e sala.
+O sistema não deixa duas sessões na mesma sala, // no mesmo horário.
+E a presença só pode ser marcada // a partir do dia da sessão. [PAUSA 2s]</aside>
+</section>
+<section id="evolucao">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Evolução</p>
+<h2 class="titulo">A evolução já nasce revisada</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">A estagiária escreve depois da sessão</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">O revisor aponta “alega” e sugere “relata”</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Ela assina e envia à supervisão</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v09-evolucao-quadro.jpg" data-video="midia/v09-evolucao.mp4" alt="A estagiária escreve a evolução e o revisor sugere relata no lugar de alega">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 10 - DILSON] Tempo: 0:50.
+Depois da sessão, // a estagiária escreve a evolução.
+E ela já nasce revisada.
+[DAR PLAY NO VÍDEO AGORA]
+Enquanto ela escreve, // um revisor ajuda na linguagem.
+Ele aponta palavras que desacreditam o paciente, // como alega. // E sugere relata.
+Também avisa quando falta a intervenção // ou o plano da sessão.
+Tudo isso acontece no aparelho. // Nenhum dado de paciente vai para inteligência artificial. [PAUSA 2s]</aside>
+</section>
+<section id="validacao">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Supervisão</p>
+<h2 class="titulo">Nada vale sem a assinatura da supervisão</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">A supervisão lê o registro</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">Valida, ou devolve com comentário</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Duas assinaturas: o texto não muda mais</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v10-validacao-quadro.jpg" data-video="midia/v10-validacao.mp4" alt="A supervisora valida a evolução, que fica com duas assinaturas">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 11 - DILSON] Tempo: 0:45.
+A evolução vai para a supervisão. // E nada vale sem essa assinatura.
+[DAR PLAY NO VÍDEO AGORA]
+O supervisor pode validar, // ou devolver com um comentário.
+Ao validar, // o registro recebe duas assinaturas. // A do estagiário e a do supervisor.
+Depois disso, // o texto não muda mais.
+Se precisar corrigir, // só com um adendo. // Com autor, data e motivo. [PAUSA 2s]</aside>
+</section>
+<section id="abandono">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Abandono</p>
+<h2 class="titulo">Duas faltas seguidas viram ação</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Duas faltas seguidas acendem o alerta</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">A equipe registra a tentativa de contato</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Só então a vaga é liberada</p></div><div class="passo entra" style="--i:5;"><p class="n">04</p><p class="t">O motivo vira indicador da direção</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v11-abandono-quadro.jpg" data-video="midia/v11-abandono.mp4" alt="Alerta de abandono, registro do contato e vaga liberada com o motivo">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 12 - DILSON] Tempo: 0:50.
+Agora, // o problema do paciente que não volta.
+[DAR PLAY NO VÍDEO AGORA]
+Duas faltas seguidas // acendem um alerta.
+A equipe precisa registrar uma tentativa de contato.
+Só então a vaga pode ser liberada.
+E o motivo do abandono // vira indicador para a direção. [PAUSA 3s]
+Assim a clínica entende // por que os pacientes saem.</aside>
+</section>
+<section id="risco" class="alt">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D3E3D8" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D3E3D8" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Risco</p>
+<h2 class="titulo">O risco é registrado e acompanhado</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Nível e condutas, sem alteração depois</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">Ciência da supervisão e notificação</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Plano de segurança no celular do paciente</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/p12-risco.png" alt="Aba Risco do caso, com o nível, a ciência da supervisão e os contatos de urgência">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 13 - DILSON] Tempo: 0:40. Cortável na versão de 10 minutos.
+Em situação de risco, // o cuidado é ainda maior.
+O risco é registrado com nível e condutas. // E o registro não muda depois.
+O supervisor precisa dar ciência. // E a notificação obrigatória fica registrada.
+O paciente recebe um plano de segurança // no próprio celular. [PAUSA 3s]</aside>
+</section>
+<section id="paciente">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Paciente</p>
+<h2 class="titulo">O paciente acompanha o próprio cuidado</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Vê as próximas sessões</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">Pede outro horário pelo portal</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">Vê quem acessou o prontuário</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v13-paciente-quadro.jpg" data-video="midia/v13-paciente.mp4" alt="O paciente vê as sessões, pede outro horário e vê quem acessou o prontuário">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 14 - DILSON] Tempo: 0:45.
+E o paciente acompanha o próprio cuidado.
+[DAR PLAY NO VÍDEO AGORA]
+Ele vê as próximas sessões. // E pode pedir outro horário pelo portal.
+Também vê quem acessou o prontuário dele. // Isso é transparência. [PAUSA 2s]
+Agora passo a palavra para o Isaac. // Ele vai mostrar o que existe por dentro.</aside>
+</section>
+<section id="por-dentro">
+<div class="orador entra"><svg viewBox="0 0 42 28" aria-hidden="true" fill="none"><circle cx="14" cy="14" r="11" stroke="#007931" stroke-width="3"/><circle cx="28" cy="14" r="11" stroke="#7DBF95" stroke-width="3"/></svg><p>Isaac de Jesus Lima</p></div>
+<p class="olho" style="margin-top:28px;">Por dentro</p>
+<h2 class="titulo" style="margin-top:20px;">Os dados viram banco sem mudar as telas</h2>
+<div style="flex:1;"></div>
+<div class="camadas entra" style="--i:1;">
+<div class="camada"><h3>Telas</h3><p>HTML, CSS e JavaScript</p></div><svg class="seta-p" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l11 7-11 7z" fill="currentColor"/></svg>
+<div class="camada"><h3>Repositório</h3><p>uma configuração troca o destino</p></div><svg class="seta-p" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l11 7-11 7z" fill="currentColor"/></svg>
+<div class="camada destaque"><h3>Dados</h3><p>JSON hoje · PostgreSQL no banco</p></div>
+</div>
+<img class="print entra" style="--i:2; width:1664px; height:400px; margin-top:32px;" src="midia/p14-json-e-banco.png" alt="Um registro da coleção sessoes no JSON ao lado da tabela sessoes do banco PostgreSQL">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 15 - ISAAC] Tempo: 0:50.
+Obrigado, Dilson.
+Por dentro, // o Vinculum tem três camadas simples.
+As telas, // o repositório // e os dados. [PAUSA 2s]
+Hoje, // os dados de exemplo ficam num arquivo JSON. // E cada coleção vira uma tabela do banco.
+Para ligar o banco de verdade, // trocamos uma única configuração.
+As telas continuam as mesmas. [PAUSA 3s]</aside>
+</section>
+<section id="seguranca">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#D9E8DE" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Segurança e LGPD</p>
+<h2 class="titulo">Só entra quem tem vínculo</h2>
+<div class="passos"><div class="passo entra" style="--i:2;"><p class="n">01</p><p class="t">Caso de outra dupla: acesso negado</p></div><div class="passo entra" style="--i:3;"><p class="n">02</p><p class="t">A tentativa vai para a auditoria</p></div><div class="passo entra" style="--i:4;"><p class="n">03</p><p class="t">A equipe entra com duas etapas</p></div></div>
+</div>
+</div>
+<img class="celvideo entra" style="--i:1;" src="midia/v15-seguranca-quadro.jpg" data-video="midia/v15-seguranca.mp4" alt="A estagiária tenta abrir o caso de outra dupla e o acesso é negado; depois, a verificação em duas etapas">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 16 - ISAAC] Tempo: 0:55.
+Agora, // segurança e LGPD. // Só entra quem tem vínculo.
+[DAR PLAY NO VÍDEO AGORA]
+Aqui, // uma estagiária tenta abrir o caso de outra dupla.
+O acesso é negado. // E a tentativa vai para a auditoria.
+Essa regra está no próprio banco de dados. // Não dá para burlar pelo navegador.
+A equipe entra com verificação em duas etapas.
+E a auditoria é encadeada. // Se alguém alterar um registro, // o sistema detecta. [PAUSA 2s]</aside>
+</section>
+<section id="qualidade" class="escuro">
+<svg class="aneis-fundo" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#2C6A44" stroke-width="3"/><circle cx="470" cy="444" r="290" stroke="#2C6A44" stroke-width="3"/></svg>
+<div class="demo">
+<div class="texto">
+<p class="olho">Qualidade</p>
+<h2 class="titulo">Cada mudança é testada antes de ir ao ar</h2>
+<div style="flex:1;"></div>
+<div class="numeros entra" style="--i:2;">
+<div class="numero"><p class="valor">939</p><p class="rotulo">verificações automáticas</p></div>
+<div class="numero"><p class="valor">0</p><p class="rotulo">erros de acessibilidade em 100 telas</p></div>
+</div>
+<img class="print entra" style="--i:3; width:600px; height:350px;" src="midia/p16-github-actions.png" alt="GitHub Actions com o lint, o validador do JSON, o teste do banco e o teste do site, todos verdes">
+</div>
+</div>
+<img class="celvideo entra" style="--i:1; border-color:#BFD8C7;" src="midia/v16-acessibilidade-quadro.jpg" data-video="midia/v16-acessibilidade.mp4" alt="Texto aumentando até o dobro do tamanho e o alto contraste ligado no celular">
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 17 - ISAAC] Tempo: 0:45.
+E como sabemos que tudo isso funciona? // Com testes automáticos. [PAUSA 2s]
+São mais de novecentas verificações. // Elas rodam a cada mudança no código.
+Testamos as regras do banco, // as telas // e a acessibilidade.
+São cem telas, // sem nenhum erro de acessibilidade.
+[DAR PLAY NO VÍDEO AGORA]
+E o sistema tem Libras, // alto contraste // e texto até duas vezes maior. [PAUSA 3s]</aside>
+</section>
+<section id="bancos" class="alt">
+<p class="olho">Banco de dados</p>
+<h2 class="titulo" style="margin-top:20px;">Três caminhos para colocar em uso</h2>
+<div style="flex:1;"></div>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:32px;">
+<div class="opcao destaque entra" style="--i:1;"><p class="selo">Recomendada</p><h3>Supabase</h3><p>Dados em São Paulo.</p><p>Plano gratuito: cabe o uso da clínica.</p></div>
+<div class="opcao entra" style="--i:2;"><p class="selo">Sem mensalidade</p><h3>Servidor da Faculdade</h3><p>O dado não sai da instituição.</p><p>Depende da equipe de TI.</p></div>
+<div class="opcao entra" style="--i:3;"><p class="selo">Para começar</p><h3>Neon gratuito</h3><p>Plano gratuito na nuvem.</p><p>Bom para testes e piloto.</p></div>
+</div>
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">[SLIDE 18 - ISAAC] Tempo: 0:50. Cortável na versão de 10 minutos.
+Para colocar em uso, // propomos três caminhos.
+O primeiro é o Supabase. // É o que recomendamos.
+Os dados ficam em São Paulo. // E o plano gratuito comporta o uso da clínica.
+O segundo é o servidor da própria faculdade.
+Não tem mensalidade, // mas depende da equipe de TI.
+O terceiro é o Neon gratuito. // Serve bem para testes e para começar. [PAUSA 2s]</aside>
+</section>
+<section id="fim" class="escuro">
+<svg class="capa-aneis" aria-hidden="true" viewBox="0 0 760 888" fill="none"><circle cx="300" cy="444" r="290" stroke="#2C6A44" stroke-width="4"/><circle cx="470" cy="444" r="290" stroke="#2C6A44" stroke-width="4"/></svg>
+<div style="position:relative; display:flex; gap:96px; align-items:center; flex:1;">
+<div style="flex:1; display:flex; flex-direction:column; gap:20px;">
+<p class="olho">O que a clínica ganha</p>
+<p class="ganho entra" style="--i:1;">Menos papel</p>
+<p class="ganho entra" style="--i:2;">Menos abandono</p>
+<p class="ganho entra" style="--i:3;">Mais sigilo</p>
+<p class="entra" style="--i:4; font-size:30px; line-height:1.4; margin:28px 0 0;">Obrigado · Daniel Dantas · Dilson Rodrigues · Isaac de Jesus Lima</p>
+</div>
+<div class="qr-cartao entra" style="--i:3;">
+<img src="midia/qr-demo.png" alt="QR Code para abrir a demonstração do Vinculum no celular" style="width:340px; height:340px; object-fit:contain;">
+<p style="font-size:28px; font-weight:700;">Teste no seu celular</p>
+<p style="font-size:24px; color:#4A5550;">isaacjesusjj.github.io/prontuario-eletronico/demo</p>
+</div>
+</div>
+<aside class="notas">[SLIDE 19 - ISAAC] Tempo: 0:55.
+Para terminar, // o que a clínica ganha com o Vinculum.
+Menos papel. // Menos abandono. // E mais sigilo. [PAUSA 2s]
+O estagiário escreve melhor. // O supervisor valida mais rápido.
+E a direção enxerga a clínica, // sem ver o prontuário de ninguém.
+Vinculum é laço. // E o sistema foi feito para cuidar desse laço. [PAUSA 2s]
+Muito obrigado. // O QR Code está na tela. // Quem quiser, pode testar agora.
+Estamos abertos a perguntas.</aside>
+</section>
+<section id="comparativo" class="alt" hidden>
+<p class="olho">Reserva · Só se a banca pedir</p>
+<h2 class="titulo">O que cada proposta já entrega hoje</h2>
+<table class="tabela" style="font-size:30px;">
+<tr><th style="width:52%;">Recurso</th><th style="width:24%;">Vinculum</th><th style="width:24%;">Outra proposta</th></tr>
+<tr><td>Regras de acesso no próprio banco de dados</td><td>Sim, em PostgreSQL</td><td>No servidor Node</td></tr>
+<tr><td>Verificação em duas etapas</td><td>Sim</td><td>Não</td></tr>
+<tr><td>Fila de espera pública e triagem com risco</td><td>Sim</td><td>Não</td></tr>
+<tr><td>Fluxo de abandono com motivo e indicador</td><td>Sim</td><td>Troca de paciente após faltas</td></tr>
+<tr><td>Plano de segurança e notificação compulsória</td><td>Sim</td><td>Não</td></tr>
+<tr><td>Libras, alto contraste, app instalável</td><td>Sim</td><td>Não</td></tr>
+<tr><td>Testes no navegador e de acessibilidade</td><td>910 verificações, 98 telas</td><td>Não (113 testes de unidade)</td></tr>
+<tr><td>Erros de acessibilidade (axe-core)</td><td>0 em todas as telas</td><td>De 6 a 149 por tela</td></tr>
+<tr><td>Backup cifrado com restauração conferida</td><td>Sim</td><td>Sim</td></tr>
+</table>
+<p class="pequeno" style="margin-top:24px;">Fonte: código público de cada projeto, lido em 02/12/2026.</p>
+<div class="rodape"><p class="marca">Vinculum</p><p class="num"></p></div>
+<aside class="notas">Slide escondido: só mostre se a banca pedir uma comparação. Para mostrar, desmarque "ocultar" neste slide.
+Fale dos fatos, com respeito ao outro grupo. Reconheça o que eles têm de bom: servidor próprio e backup cifrado.
+Conferir de novo na véspera: o outro projeto pode ter mudado (fonte: github.com/rafaelnazareth/prontuario, versão de 19/11/2026).</aside>
+</section>
+</main>
+<nav id="controles" aria-label="Controles da apresentação">
+<button type="button" id="anterior" aria-label="Slide anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<p id="posicao" aria-live="polite"></p>
+<button type="button" id="proximo" aria-label="Próximo slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button type="button" id="botao-notas" aria-pressed="false" aria-controls="painel-notas">Notas</button>
+<button type="button" id="botao-tela-cheia">Tela cheia</button>
+</nav>
+<div id="painel-notas" role="region" aria-label="Notas do orador" hidden><p id="texto-notas"></p></div>
+</body>
+</html>

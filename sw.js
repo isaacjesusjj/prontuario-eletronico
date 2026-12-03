@@ -62,6 +62,7 @@ self.addEventListener('fetch', function (ev) {
   var url = new URL(pedido.url);
   if (url.origin !== self.location.origin) return;            // outro endereço (Supabase, VLibras): sem cópia
   if (url.pathname.slice(-6) === '/sw.js') return;            // o próprio service worker: o navegador cuida
+  if (url.pathname.indexOf('/apresentacao/') !== -1) return;  // os slides da banca (vídeos grandes): sem cópia, e não trocam a página guardada do sistema
   var pagina = pedido.mode === 'navigate';                    // abrir o site (qualquer endereço da pasta)
   // Duas páginas: a do sistema ('./') e a da demonstração ('demo/', ver js/ambiente.js)
   var chave = pagina ? (/\/demo\/(index\.html)?$/.test(url.pathname) ? 'demo/' : './') : pedido;

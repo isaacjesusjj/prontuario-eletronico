@@ -104,6 +104,7 @@ testes/                     testes automáticos do site (Playwright + axe-core)
 ferramentas/validar_json.py confere o JSON antes de migrar
 ferramentas/gerar_icones.py gera os ícones do aplicativo a partir do ícone da aba
 ferramentas/gerar_capturas.py gera as capturas da janela de instalação (contas de demonstração, modo discreto)
+apresentacao/               apresentação final da banca (slides, vídeos e notas do orador), aberta em /apresentacao/
 docs/                       banco de dados e projeções, roteiro, diagramas (DER, navegação, casos de uso), LGPD, baixa fidelidade, notificações no celular
 ```
 
@@ -369,6 +370,16 @@ Pedido do grupo: tirar o rodapé e tudo o que não serve num app; data e hora be
 | Frase explicando a página "Mais" | Saiu (cada item continua com a sua descrição curta) |
 
 Testes: etapa nova `app_limpo` (relógio, sino por perfil, painel, um painel de cada vez, Esc, toque leva ao caso, axe com o painel aberto, texto em 200% num celular de 360 px).
+
+## Apresentação final no repositório (03/12/2026, branch `apresentacao`)
+
+A apresentação da banca agora também está no GitHub, na pasta `apresentacao/`, e abre pelo site em **https://isaacjesusjj.github.io/prontuario-eletronico/apresentacao/**. É uma cópia da versão final dos slides (19 slides e o comparativo de reserva), com os vídeos, as imagens e as notas do orador.
+
+- **Como usar:** setas, espaço ou toque nos lados trocam de slide; **V** (ou o botão "Vídeo" sobre o celular) toca o vídeo; **N** mostra as notas do orador; **F** põe em tela cheia. O endereço guarda o slide (`#5` abre o quinto). O comparativo de reserva fica escondido e só abre por `#comparativo`.
+- **Arquivos:** `index.html` (os slides), `slides.css` (o visual dos slides), `visor.css` e `apresentacao.js` (tamanho, navegação, vídeos e notas) e `midia/` (10 vídeos, as primeiras imagens deles, os prints, o QR Code e os logotipos; cerca de 14 MB).
+- **Sem servidor de terceiros:** a fonte vem de `fontes/`, como no site, e a página tem a própria política de segurança (CSP).
+- **Sem cópia no aparelho:** o `sw.js` deixa a pasta `apresentacao/` de fora, para não guardar vídeos grandes e não trocar a página do sistema que fica guardada para abrir sem internet.
+- Testes: etapa nova `apresentacao` (abre na capa, todos os arquivos existem, setas e endereço, vídeo toca e pausa, notas, reserva, axe e o service worker).
 
 ## Registro de decisões
 

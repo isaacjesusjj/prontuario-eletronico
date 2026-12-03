@@ -57,7 +57,7 @@ export default [
   { ignores: ['**/node_modules/**', 'testes/resultado-*', 'banco/dados-demo.sql'] },
   {
     // O site: scripts clássicos, em ES5, com o objeto global PEP
-    files: ['js/**/*.js', 'sw.js'],
+    files: ['js/**/*.js', 'sw.js', 'apresentacao/**/*.js'],
     languageOptions: { ecmaVersion: 2020, sourceType: 'script', globals: NAVEGADOR },   // cada arquivo declara o PEP: var PEP = window.PEP || {}
     rules: {
       ...REGRAS,

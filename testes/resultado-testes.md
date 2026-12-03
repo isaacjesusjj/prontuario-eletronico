@@ -1,13 +1,13 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 03/12/2026 22:18, no Chrome (Playwright), com axe-core 4.14.0.
 
-**700 de 700 verificações passaram.** Acessibilidade: 100 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**712 de 712 verificações passaram.** Acessibilidade: 101 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
 | Público | 7 | 0 |
-| Acessibilidade | 110 | 0 |
+| Acessibilidade | 111 | 0 |
 | Inscrição | 5 | 0 |
 | Validadores | 11 | 0 |
 | LGPD | 16 | 0 |
@@ -85,6 +85,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | Exportação | 8 | 0 |
 | Pedidos LGPD | 2 | 0 |
 | App limpo | 16 | 0 |
+| Apresentação | 11 | 0 |
 | Desempenho | 3 | 0 |
 | Console | 1 | 0 |
 
@@ -180,7 +181,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 10 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:38145/c966309d-8768-4f99-9999-6f820276 |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:45615/0a59a1d7-70a1-4ddb-9ea2-b2b90121 |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -214,7 +215,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | Triagem | a triagem abre na etapa 1 de 4 (Identificação), com a faixa das quatro etapas |  |
 | ✓ | Validadores | triagem: CPF com dígitos repetidos é recusado ao continuar (a etapa não avança) |  |
 | ✓ | Triagem | "Continuar" leva à etapa 2 e o foco vai ao título dela (o leitor de tela anuncia "Etapa 2 de 4") |  |
-| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 814.870.343-42 Telefone (11) 90000-1001 Acolhimento e risco Alte |
+| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 818.564.017-31 Telefone (11) 90000-1001 Acolhimento e risco Alte |
 | ✓ | Acessibilidade | Técnica Ana · Triagem · etapa 4 com o resumo: sem violações WCAG A/AA |  |
 | ✓ | LGPD | triagem: alocar sem contrato terapêutico é recusado, e a triagem volta à etapa do erro com o foco no campo |  |
 | ✓ | Triagem | triagem cria paciente, caso ativo, anamnese v1 e um consentimento por finalidade |  |
@@ -453,7 +454,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 03/12/2026 16:08. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 03/12/2026 19:15. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -523,7 +524,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | Anexos | o paciente baixa o arquivo liberado, e o download fica na auditoria |  |
 | ✓ | Anexos | arquivo com conteúdo diferente do registrado não abre e o caso vai para a auditoria | Este arquivo não confere com o que foi anexado e não foi aberto. Avise a psicóloga técnica. |
 | ✓ | Cópia | senha da cópia curta é recusada |  |
-| ✓ | Cópia | a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro | vinculum-copia-202612031609.vinculum |
+| ✓ | Cópia | a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro | vinculum-copia-202612031916.vinculum |
 | ✓ | Cópia | senha da cópia errada: a restauração recusa e nada muda |  |
 | ✓ | Cópia | arquivo adulterado (um caractere trocado): a restauração recusa |  |
 | ✓ | Cópia | com a senha certa, a cópia é conferida e mostra o que tem antes de restaurar |  |
@@ -594,10 +595,10 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-12-03T19:10:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-12-03T22:17:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx7xk03bondz |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx847m4ihbh3 |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -655,13 +656,13 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
 | ✓ | Cadastro fora da fila | o resumo da etapa 4 mostra o texto digitado como texto (sem virar HTML) |  |
 | ✓ | Cadastro fora da fila | "Alterar" no resumo volta à etapa, com o que foi preenchido |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx7xkjtmnqxv"} |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx8485nem4ym"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
 | ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão: entre com a sua conta para continuar. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx7xko3spze0', 'usu-mx7xko718kow'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx8489xg0o4u', 'usu-mx848a06i3hc'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -689,7 +690,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
 | ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
 | ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
-| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"fLeNKd3WtIg4Q93Z","dado |
+| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"wB02dNDb2qGy80Sm","dado |
 | ✓ | Criptografia | a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave) | {'extraivel': False, 'alg': 'AES-GCM', 'bits': 256} recusado |
 | ✓ | Criptografia | o que foi gravado volta igual depois de recarregar (decifra certo) |  |
 | ✓ | Criptografia | cada gravação usa um vetor de inicialização (IV) novo |  |
@@ -771,7 +772,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | Indicadores | a supervisão só filtra pelos grupos dela | ['', 'g-a'] |
 | ✓ | Acessibilidade | Telas de gestão · Celular · Indicadores: sem violações WCAG A/AA |  |
 | ✓ | Celular (metas) | Estudantes e contas no celular: de 4,9 para até 3,1 telas (lista e importação recolhida) | 2.8 telas |
-| ✓ | App limpo | data e hora curtas no topo ("14:32" e "qua, 3 dez"), iguais às do aparelho | 16:12 · qui, 3 dez |
+| ✓ | App limpo | data e hora curtas no topo ("14:32" e "qua, 3 dez"), iguais às do aparelho | 19:18 · qui, 3 dez |
 | ✓ | App limpo | o relógio se atualiza sozinho (a hora muda sem redesenhar a tela) |  |
 | ✓ | App limpo | visitante: sem sino; acessibilidade só com o ícone (o nome fica para o leitor de tela) |  |
 | ✓ | App limpo | ana.tecnica: o sino mostra o número de avisos (10) e o leitor de tela ouve "Avisos: …" | 9+ |
@@ -788,6 +789,18 @@ Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), 
 | ✓ | App limpo | paciente: sessão da semana sem confirmação aparece no sino e sai ao confirmar | 1 → 0 |
 | ✓ | App limpo | sem avisos: sino sem número e "Nada pendente" no painel |  |
 | ✓ | App limpo | com o texto em 200% num celular de 360 px, o topo cabe (sem rolagem lateral) e fica só a hora |  |
+| ✓ | Apresentação | abre na capa: 19 slides à vista e o comparativo de reserva escondido | 1 de 19 |
+| ✓ | Apresentação | todas as imagens e vídeos estão no repositório (28 arquivos em apresentacao/midia, nenhum sobrando) |  |
+| ✓ | Apresentação | sem fonte nem script de outro endereço (a Public Sans vem de fontes/) |  |
+| ✓ | Apresentação | a seta avança e o endereço guarda o slide (#2) |  |
+| ✓ | Apresentação | End vai ao fechamento; o número no rodapé não conta a reserva |  |
+| ✓ | Apresentação | slide com vídeo: o celular mostra a primeira imagem e o botão "Vídeo" |  |
+| ✓ | Apresentação | V toca o vídeo no lugar do celular (mudo, sem sair da tela) |  |
+| ✓ | Apresentação | trocar de slide pausa o vídeo |  |
+| ✓ | Apresentação | N mostra as notas do orador do slide atual |  |
+| ✓ | Apresentação | o slide de reserva só abre pelo endereço #comparativo |  |
+| ✓ | Acessibilidade | Apresentação · apresentação (capa e controles): sem violações WCAG A/AA |  |
+| ✓ | Apresentação | o service worker não guarda a apresentação (vídeos grandes e a página do sistema intacta) |  |
 | ✓ | Desempenho | todos os scripts do index.html têm defer (baixam juntos e rodam na mesma ordem) | 32 scripts |
 | ✓ | Desempenho | com a rede lenta, os scripts descem juntos (no máximo 2 levas, antes eram 30) | 1 levas para 32 scripts |
 | ✓ | Desempenho | com defer, os scripts continuam rodando na ordem (a entrada abre e o PEP tem tudo) |  |

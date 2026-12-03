@@ -1,0 +1,74 @@
+/* Visor da apresentação: um slide de 1920×1080 por vez, ampliado ou reduzido para caber na janela.
+   As fontes são as do site (pasta fontes/), sem servidor de terceiros. */
+@font-face {
+  font-family: 'Public Sans'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url(../fontes/public-sans-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Public Sans'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url(../fontes/public-sans-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+html, body { margin: 0; height: 100%; }
+body { background: #0B2616; overflow: hidden; color: #F4F7F5; }
+* { box-sizing: border-box; }
+
+/* O palco tem o tamanho do slide; o apresentacao.js calcula a escala (--escala) e centraliza */
+#palco {
+  position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--escala, 0.5)); transform-origin: center;
+  overflow: hidden; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+#palco > section { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; isolation: isolate; }
+#palco > section:not(.atual) { display: none; }
+#palco aside.notas { display: none; }
+#palco .rodape .num::after { content: none; }       /* o número vem do visor (não conta o slide de reserva) */
+.tabela { border-collapse: collapse; }
+.tabela th, .tabela td { padding: 0.35em 0.6em; border-bottom: 2px solid rgba(0, 0, 0, 0.12); text-align: left; }
+
+/* Celular com vídeo: toque para tocar */
+.celvideo[data-video] { cursor: pointer; }
+.tocar {
+  position: absolute; right: 228px; top: 470px; width: 240px; height: 120px; border: 0; border-radius: 60px;
+  background: rgba(15, 61, 33, 0.88); color: #FFFFFF; font: 700 30px 'Public Sans', Arial, sans-serif;
+  display: flex; align-items: center; justify-content: center; gap: 14px; cursor: pointer; z-index: 2;
+}
+.tocar svg { width: 34px; height: 34px; fill: currentColor; }
+.tocar:focus-visible, #controles button:focus-visible { outline: 4px solid #FFD24D; outline-offset: 3px; }
+video.celvideo { cursor: pointer; }
+
+/* Barra de controles: discreta, aparece com o mouse ou o toque */
+#controles {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px;
+  background: rgba(11, 38, 22, 0.9); font: 600 15px 'Public Sans', Arial, sans-serif;
+  opacity: 0; transition: opacity 200ms; z-index: 5;
+}
+body.mostrar-controles #controles, #controles:focus-within { opacity: 1; }
+#controles button {
+  min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: transparent; color: #F4F7F5; font: inherit; cursor: pointer;
+}
+#controles button:hover { background: rgba(255, 255, 255, 0.12); }
+#controles button[aria-pressed="true"] { background: #007931; }
+#controles svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+#posicao { margin: 0 6px; min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Notas do orador (tecla N): faixa embaixo, sem cobrir o celular */
+#painel-notas {
+  position: fixed; left: 0; right: 0; bottom: 0; max-height: 38vh; overflow-y: auto; z-index: 4;
+  background: rgba(11, 38, 22, 0.96); color: #F4F7F5; padding: 20px 24px 84px;
+  font: 400 20px/1.5 'Public Sans', Arial, sans-serif;
+}
+#texto-notas { margin: 0 auto; max-width: 1100px; white-space: pre-line; }
+
+@media (prefers-reduced-motion: reduce) {
+  .entra { animation: none !important; }
+  #controles { transition: none; }
+}
+@media print {
+  body { background: #FFFFFF; overflow: visible; }
+  #controles, #painel-notas, .tocar { display: none !important; }
+}

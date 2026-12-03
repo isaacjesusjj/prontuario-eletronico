@@ -3587,6 +3587,54 @@ def app_limpo(nav, base):
     s.fechar()
 
 
+def apresentacao(nav, base):
+    """Pedido de 03/12: "coloque a apresentação no GitHub também". A apresentação final fica em /apresentacao/,
+    com os vídeos, as imagens e as notas do orador no próprio repositório (nada de servidor de terceiros)."""
+    s = Sessao(nav, base, "Apresentação", viewport={"width": 1280, "height": 720}, reduced_motion="reduce")
+    s.p.goto(base + "apresentacao/")
+    s.p.wait_for_selector("#palco section.atual")
+    conferir("Apresentação", "abre na capa: 19 slides à vista e o comparativo de reserva escondido",
+             s.p.locator("#posicao").inner_text() == "1 de 19" and s.js("document.querySelectorAll('#palco > section').length") == 20
+             and s.js("document.getElementById('comparativo').hidden") and s.js("document.querySelector('section.atual').id") == "capa",
+             s.p.locator("#posicao").inner_text())
+    arquivos = sorted(set(s.js("""[...document.querySelectorAll('#palco img')].flatMap(i => [i.getAttribute('src'), i.dataset.video].filter(Boolean))""")))
+    faltando = [a for a in arquivos if s.ctx.request.get(base + "apresentacao/" + a).status != 200]
+    sobrando = sorted({"midia/" + f.name for f in (RAIZ / "apresentacao/midia").iterdir()} - set(arquivos))
+    conferir("Apresentação", f"todas as imagens e vídeos estão no repositório ({len(arquivos)} arquivos em apresentacao/midia, nenhum sobrando)",
+             len(arquivos) == 28 and not faltando and not sobrando, ", ".join(faltando + sobrando))
+    conferir("Apresentação", "sem fonte nem script de outro endereço (a Public Sans vem de fontes/)",
+             s.js("[...document.querySelectorAll('script[src], link[href]')].every(e => !/^https?:/.test(e.getAttribute('src') || e.getAttribute('href')))")
+             and s.js("document.fonts.check('800 72px \"Public Sans\"')"))
+    s.p.keyboard.press("ArrowRight")
+    conferir("Apresentação", "a seta avança e o endereço guarda o slide (#2)", s.p.locator("#posicao").inner_text() == "2 de 19" and s.p.url.endswith("#2"))
+    s.p.keyboard.press("End")
+    conferir("Apresentação", "End vai ao fechamento; o número no rodapé não conta a reserva",
+             s.js("document.querySelector('section.atual').id") == "fim" and s.js("document.querySelector('#bancos .rodape .num').textContent") == "18")
+    s.ir("#5")
+    conferir("Apresentação", "slide com vídeo: o celular mostra a primeira imagem e o botão \"Vídeo\"",
+             s.js("document.querySelector('section.atual').id") == "entrada" and s.p.locator("section.atual .tocar").is_visible()
+             and s.p.locator("section.atual img.celvideo").count() == 1)
+    s.p.keyboard.press("v")
+    s.p.wait_for_function("(() => { const v = document.querySelector('section.atual video'); return v && v.currentTime > 0.3; })()", timeout=8000)
+    conferir("Apresentação", "V toca o vídeo no lugar do celular (mudo, sem sair da tela)",
+             s.js("(() => { const v = document.querySelector('section.atual video'); return !v.paused && v.muted && v.classList.contains('celvideo'); })()"))
+    s.p.keyboard.press("ArrowRight")
+    conferir("Apresentação", "trocar de slide pausa o vídeo", s.js("document.querySelector('#entrada video').paused"))
+    s.p.keyboard.press("n")
+    conferir("Apresentação", "N mostra as notas do orador do slide atual", s.p.locator("#painel-notas").is_visible()
+             and s.p.locator("#texto-notas").inner_text().startswith("[SLIDE 06 - DANIEL]") and s.p.get_attribute("#botao-notas", "aria-pressed") == "true")
+    s.p.keyboard.press("n")
+    s.ir("#comparativo")
+    conferir("Apresentação", "o slide de reserva só abre pelo endereço #comparativo", s.js("document.querySelector('section.atual').id") == "comparativo"
+             and s.p.locator("#posicao").inner_text() == "Reserva")
+    s.ir("#1")
+    s.axe("apresentação (capa e controles)")
+    sw = (RAIZ / "sw.js").read_text(encoding="utf-8")
+    conferir("Apresentação", "o service worker não guarda a apresentação (vídeos grandes e a página do sistema intacta)",
+             "url.pathname.indexOf('/apresentacao/') !== -1) return;" in sw)
+    s.fechar()
+
+
 def main():
     srv, base = servidor()
     with sync_playwright() as p:
@@ -3594,7 +3642,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, ajustes_do_celular, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, endereco_de_demonstracao, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, app_limpo, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, ajustes_do_celular, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, endereco_de_demonstracao, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, app_limpo, apresentacao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

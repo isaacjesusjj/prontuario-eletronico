@@ -8,6 +8,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Prontuário eletrônico da clínica-escola de Psicologia, feito no PIC (Projeto Integrador de Curso) de Análise e Desenvolvimento de Sistemas, Faculdade de Ciências Médicas da Santa Casa de São Paulo, 2º semestre de 2026.
 - Grupo: Daniel Dantas, Dilson Rodrigues e Isaac de Jesus Lima.
 - Site: https://isaacjesusjj.github.io/prontuario-eletronico/ (GitHub Pages, branch `main`, pasta raiz). Todo push na `main` publica o site. A demonstração fica em `/demo/` (QR Code da apresentação).
+- A apresentação final da banca fica em `apresentacao/` (aberta em `/apresentacao/`): `index.html` com os slides, `slides.css`, `visor.css`, `apresentacao.js` (ES5, entra no lint) e os vídeos e prints em `midia/`. É uma cópia dos slides publicados: mudou o slide, atualize os dois. O `sw.js` não guarda essa pasta.
 - Etapas do PIC: 1) requisitos, ODS e casos de uso; 2) baixa fidelidade, diagrama de navegação e DER; 3) alta fidelidade no Figma (feita pelo grupo); 4) front-end funcional (este site). AV1 = etapas 1 e 2 (peso 4); AV2 = etapas 3 e 4 (peso 6).
 - O professor avalia no papel de PO e quer entender principalmente **o JSON**: como os dados estão organizados, por que o sistema funciona e como os dados viram o banco. Ao preparar explicações para ele, siga a ordem problema → valor → evidência → próximo passo.
 
@@ -18,7 +19,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Antes de todo commit, rode o lint e os três testes, e só siga com tudo verde:
   - `testes/node_modules/.bin/eslint .` → sem erros (regras em `eslint.config.mjs`: erros reais, segurança e o padrão ES5 do site).
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 700 de 700 (100 telas no axe-core).
+  - `python testes/testar_site.py` → hoje 712 de 712 (101 telas no axe-core).
   - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 239 de 239.
   - No GitHub, o lint e os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
