@@ -2,7 +2,8 @@
 
 Protótipo funcional do **Projeto Integrador de Curso (PIC)** — Análise e Desenvolvimento de Sistemas, Faculdade de Ciências Médicas da Santa Casa de São Paulo, 2º semestre de 2026.
 
-**Site:** https://isaacjesusjj.github.io/prontuario-eletronico/
+**Site:** https://isaacjesusjj.github.io/prontuario-eletronico/ (sistema da clínica)
+**Demonstração:** https://isaacjesusjj.github.io/prontuario-eletronico/demo/ (dados fictícios e contas de demonstração; é o endereço do QR Code da apresentação)
 
 **Grupo:** Daniel Dantas, Dilson Rodrigues e Isaac de Jesus Lima.
 
@@ -48,7 +49,7 @@ As regras e as normas de onde elas vêm estão no próprio site, em **Regras e l
 
 ## Como usar
 
-- **Online:** abra o link do GitHub Pages.
+- **Online:** para conhecer, abra a **demonstração** (`/demo/`): dados fictícios, só no navegador, com as contas de demonstração já abertas na entrada. O endereço principal é o sistema da clínica: com o banco ligado, só entra quem tem conta.
 - **No computador:** abra a pasta no VS Code com a extensão **Live Server** (ou rode `python -m http.server` e acesse `http://localhost:8000`). Com dois cliques no `index.html` o navegador bloqueia a leitura do JSON e a criptografia.
 - Antes de apresentar, use **"Restaurar dados de demonstração"** na tela de entrada.
 
@@ -338,6 +339,14 @@ Correções a partir das capturas do celular enviadas pelo grupo. Cada uma tem v
 - **O acesso nasce e morre com o vínculo, também no histórico:** a estagiária de agora não vê os casos do semestre anterior, nem os de outra equipe. O banco confere isso (teste do RLS), e a estudante que já saiu não vê nada. A dupla de um semestre que acabou vira uma linha "Semestres anteriores" na tela de duplas. Os casos encerrados ficam recolhidos no fim de "Casos", e as contas desativadas no fim de "Contas".
 - **Lint:** ESLint 9 com as regras escritas em `eslint.config.mjs`. Ele aponta erros reais (variável inexistente ou esquecida), barra comandos perigosos (`eval`, `new Function`) e mantém o padrão ES5 do site. Roda no GitHub antes dos testes. No código só apareceram duas coisas: um nome de variável usado duas vezes na triagem, sem efeito, mas confuso, e uma variável esquecida no teste do banco.
 
+## Dois endereços: sistema e demonstração (03/12/2026, branch `endereco-demo`)
+
+- **O mesmo código em dois endereços** (`js/ambiente.js`). A raiz é o sistema da clínica: com o banco ligado, mostra só os dados reais e some com as contas e o "Restaurar dados de demonstração". O `/demo/` é a demonstração: sempre os dados fictícios do JSON, guardados só no navegador, e **nunca usa o banco**, mesmo com ele ligado (`js/repositorio.js`). Assim a banca e quem quiser conhecer testam à vontade sem chegar perto de dado real.
+- **Como funciona:** `demo/index.html` é o `index.html` com `<html data-ambiente="demo">` e os arquivos apontando uma pasta acima. Ele é gerado por `ferramentas/gerar_demo.py` (mudou o `index.html`, rode de novo; o teste do site confere). Na demonstração, as chaves do navegador ganham `-demo` (`vinculo-dados-v2-demo`, `vinculo-sessao-v2-demo`): a sessão e os dados de lá não se misturam com os do sistema. Sem manifesto: quem instala o aplicativo instala o sistema da clínica.
+- **Na entrada da demonstração:** "Demonstração com dados fictícios" e as contas já abertas. Quem chega pelo QR Code toca numa conta e em Entrar.
+- **Sem internet:** o `sw.js` guarda as duas páginas (`./` e `demo/`) e devolve a certa (cópia `vinculum-2`).
+- **Testes:** etapa `endereco_de_demonstracao`, com a página gerada em dia, os arquivos vindos da raiz, o login com conta de demonstração, as chaves separadas e, com o banco ligado (simulado), a demonstração ainda no navegador e o sistema sem as contas.
+
 ## Registro de decisões
 
 | Decisão | Escolha | Motivo |
@@ -376,6 +385,7 @@ Correções a partir das capturas do celular enviadas pelo grupo. Cada uma tem v
 | Gráfico | HTML e CSS próprios (sem biblioteca), colunas empilhadas, cores validadas para daltonismo; a direção recebe só os totais de `app.indicadores` | Nada de servidor de terceiros; o número é o mesmo no site e no banco |
 | Busca de paciente | Só entre os casos visíveis; o termo fica na memória da página, não no endereço | O endereço vai para o histórico do navegador: nome de paciente não pode ir junto |
 | Transição de semestre | Resumo de transferência (rascunho gerado do prontuário, sem IA) validado pela supervisão; passagem registrada em tabela própria; sem resumo, só com justificativa | O caso continua; quem atende muda. A nova dupla precisa saber o que foi feito, e a anterior perde o acesso (Código de Ética, art. 15) |
+| Demonstração | Endereço próprio (`/demo/`), mesmo código, sempre com os dados fictícios no navegador; o sistema da clínica, na raiz, sem contas de demonstração | A banca e o público testam sem risco de ver ou gravar dado real, e o sistema de verdade não tem senha conhecida por todos |
 | Verificação em duas etapas | Código do aplicativo autenticador (TOTP) e códigos de recuperação; obrigatória para a equipe só em produção; paciente não é obrigado | Senha vazada sozinha não abre o prontuário; o portal do paciente precisa ser simples |
 
 ## ODS (Agenda 2030 da ONU)

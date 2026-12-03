@@ -24,7 +24,7 @@ PEP.aplicativo = (function () {
   // nos testes e no "python -m http.server" o site roda sempre da pasta, sem cópia guardada.
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* navegador sem cópia offline: o site funciona igual */ });
+      navigator.serviceWorker.register(PEP.caminho('sw.js')).catch(function () { /* navegador sem cópia offline: o site funciona igual */ });
     });
   }
 

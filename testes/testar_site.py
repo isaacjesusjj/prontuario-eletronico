@@ -1406,6 +1406,49 @@ def supabase_simulado(s, fatores=()):
     return enviados, estado
 
 
+def endereco_de_demonstracao(nav, base):
+    """Dois endereços, o mesmo código (js/ambiente.js): a raiz é o sistema da clínica e /demo/ é a demonstração
+    (dados fictícios no navegador, contas à vista), que nunca usa o banco, mesmo com ele ligado."""
+    import subprocess
+    r = subprocess.run([sys.executable, str(RAIZ / "ferramentas" / "gerar_demo.py"), "--conferir"], capture_output=True, text=True)
+    conferir("Demonstração", "demo/index.html em dia com o index.html (ferramentas/gerar_demo.py)", r.returncode == 0, r.stdout.strip())
+    s = Sessao(nav, base + "demo/", "Demonstração", viewport={"width": 390, "height": 844})
+    s.abrir("#/entrar")
+    conferir("Demonstração", "abre em /demo/ com o título da aba e o aviso de dados fictícios",
+             "Vinculum · Demonstração" in s.p.title() and "dados fictícios" in s.p.locator("#app").inner_text(), s.p.title())
+    conferir("Demonstração", "as contas de demonstração já vêm abertas (quem chega pelo QR Code toca e entra)",
+             s.js("!!document.querySelector('details.contas-demo-detalhes[open]')") and s.p.locator(".contas-demo .perfil-cartao").first.is_visible())
+    conferir("Demonstração", "logotipo, dados e scripts vêm da raiz do site (nenhum arquivo faltando)",
+             s.js("[...document.images].every(i => i.complete && i.naturalWidth > 0)")
+             and s.js("performance.getEntriesByType('resource').every(r => !r.name.includes('/demo/js/') && !r.name.includes('/demo/dados/'))"))
+    s.axe("Entrar (demonstração)")
+    s.p.locator(".contas-demo .perfil-cartao").first.click()
+    s.p.click("#lg-entrar")
+    s.pular_abertura()
+    s.p.wait_for_function("() => location.hash === '#/painel'", timeout=15000)
+    conferir("Demonstração", "entra com uma conta de demonstração e continua no endereço /demo/",
+             s.js("location.pathname").endswith("/demo/") and s.js("location.hash") == "#/painel")
+    conferir("Demonstração", "dados e sessão guardados com chaves próprias (-demo): não se misturam com o sistema",
+             s.js("!!localStorage.getItem('vinculo-dados-v2-demo') && !!sessionStorage.getItem('vinculo-sessao-v2-demo')")
+             and s.js("!localStorage.getItem('vinculo-dados-v2') && !sessionStorage.getItem('vinculo-sessao-v2')"))
+    s.fechar()
+    # Com o banco ligado na configuração, a demonstração continua no navegador; a raiz vira o sistema da clínica
+    d = Sessao(nav, base + "demo/", "Demonstração com o banco ligado")
+    supabase_simulado(d)
+    d.abrir("#/entrar")
+    conferir("Demonstração", "com o banco ligado, /demo/ continua com os dados fictícios do navegador e as contas",
+             d.js("PEP.configBanco.adaptador") == "supabase" and not d.js("!!PEP.repo.adaptador().remoto")
+             and d.p.locator(".contas-demo .perfil-cartao").count() > 0)
+    d.fechar()
+    r = Sessao(nav, base, "Sistema com o banco ligado")
+    supabase_simulado(r)
+    r.abrir("#/entrar")
+    conferir("Demonstração", "com o banco ligado, o sistema da clínica não mostra contas nem 'Restaurar dados de demonstração'",
+             r.js("!!PEP.repo.adaptador().remoto") and r.p.locator(".contas-demo-detalhes").count() == 0
+             and r.p.locator('[data-acao="restaurar"]').count() == 0, r.p.locator("#app").inner_text()[:120])
+    r.fechar()
+
+
 def adaptador_supabase(nav, base):
     """O adaptador do Supabase contra o servidor simulado: confere o que o site envia ao banco sem
     precisar de um projeto criado."""
@@ -3161,7 +3204,7 @@ def aplicativo_e_movimento(nav, base):
     s.p.reload()
     s.p.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=10000)
     s.p.wait_for_timeout(300)
-    chaves = s.js("() => caches.open('vinculum-1').then(c => c.keys()).then(ks => ks.map(k => k.url))")
+    chaves = s.js("() => caches.open('vinculum-2').then(c => c.keys()).then(ks => ks.map(k => k.url))")
     conferir("Sem internet", "a cópia guardada tem a página, o CSS, os scripts e o JSON de demonstração",
              any(u.endswith("/css/estilo.css") for u in chaves) and any(u.endswith("/js/inicio.js") for u in chaves) and any(u.endswith("/dados/dados-iniciais.json") for u in chaves), f"{len(chaves)} arquivos")
     conferir("Sem internet", "a cópia guardada só tem arquivos do próprio site (nada de outro endereço)", chaves and all(u.startswith(base) for u in chaves))
@@ -3171,6 +3214,10 @@ def aplicativo_e_movimento(nav, base):
     conferir("Sem internet", "sem internet, o site abre pela cópia guardada (tela de entrada)", s.h1() != "" and s.js("location.hash") == "#/entrar")
     s.entrar("bia.estagiaria")
     conferir("Sem internet", "sem internet, dá para entrar e usar o protótipo (adaptador local)", s.js("location.hash") == "#/painel" and s.p.is_visible("#aviso-conexao"))
+    # A demonstração (/demo/) também abre sem internet, com a página dela (e não a do sistema)
+    s.p.goto(base + "demo/#/entrar")
+    s.p.wait_for_selector("#app h1", timeout=10000)
+    conferir("Sem internet", "sem internet, o endereço /demo/ abre a página da demonstração guardada", s.js("PEP.ambiente.demo") is True and "Demonstração" in s.p.title(), s.p.title())
     s.ctx.set_offline(False)
     s.js("() => navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister())))")
     s.fechar()
@@ -3438,7 +3485,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, ajustes_do_celular, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, ajustes_do_celular, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, endereco_de_demonstracao, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

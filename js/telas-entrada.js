@@ -26,7 +26,7 @@ PEP.telas = PEP.telas || {};
   // O arquivo tem 303 × 85 px: até 32 px de altura ele fica nítido também em celular de tela densa.
   PEP.telas.logoFaculdade = function (altura, branco) {
     var h = altura || 32, w = Math.round(h * 303 / 85);
-    return '<img class="logo-inst' + (branco ? ' branco' : '') + '" src="img/logo-fcmsantacasa' + (branco ? '-branco' : '') + '.png" width="' + w + '" height="' + h +
+    return '<img class="logo-inst' + (branco ? ' branco' : '') + '" src="' + PEP.caminho('img/logo-fcmsantacasa' + (branco ? '-branco' : '') + '.png') + '" width="' + w + '" height="' + h +
       '" alt="Faculdade de Ciências Médicas da Santa Casa de São Paulo">';
   };
 
@@ -45,7 +45,10 @@ PEP.telas = PEP.telas || {};
     if (PEP.estado.lerMfaPendente()) return PEP.telas.entrarCodigo();
     var meta = PEP.db._meta || {};
     var motivo = PEP.estado.lerMotivoSaida();
-    var contas = PEP.config().demo.contasDestaque.map(function (id) {
+    // Contas de demonstração: só sem o banco. Com o banco ligado, o site é o da clínica e cada pessoa tem a sua conta.
+    // No endereço /demo/ (js/ambiente.js) elas já vêm abertas: é por lá que a banca entra pelo QR Code.
+    var demonstracao = !PEP.repo.adaptador().remoto;
+    var contas = !demonstracao ? '' : PEP.config().demo.contasDestaque.map(function (id) {
       var u = PEP.util.porId(PEP.db.usuarios, id);
       if (!u) return '';
       return '<button type="button" class="perfil-cartao" data-acao="preencher-login" data-login="' + esc(u.login) + '">' +
@@ -58,7 +61,7 @@ PEP.telas = PEP.telas || {};
       (motivo ? '<div class="aviso alerta" role="status">Sua sessão foi encerrada por ' + (motivo === 'inatividade' ? PEP.regra('inatividadeMinutos') + ' minutos sem uso' : 'tempo máximo de uso') + '. Entre de novo para continuar.</div>' : '') +
       '<div class="cartao"><form data-form="login" novalidate aria-labelledby="titulo-entrar">' +
       '<h2 id="titulo-entrar">Entrar</h2>' +
-      '<p class="suave pequeno" style="margin-top:-.3rem">Equipe da clínica e pacientes em atendimento.</p>' +
+      '<p class="suave pequeno" style="margin-top:-.3rem">' + (PEP.ambiente.demo ? 'Demonstração com dados fictícios: escolha uma conta abaixo.' : 'Equipe da clínica e pacientes em atendimento.') + '</p>' +
       '<div class="aviso perigo" id="login-erro" role="alert" hidden></div>' +
       '<div class="campo"><label for="lg-usuario">Usuário ou e-mail</label>' +
       '<input id="lg-usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>' +
@@ -67,16 +70,16 @@ PEP.telas = PEP.telas || {};
       '<button type="button" class="botao secundario pequeno" data-acao="mostrar-senha" data-alvo="lg-senha" aria-pressed="false">Mostrar</button></div>' +
       '<a class="link-senha" href="#/esqueci-senha">Esqueci minha senha</a></div>' +
       '<button class="botao largo" type="submit" id="lg-entrar">Entrar</button></form>' +
-      '<details class="ver-completa contas-demo-detalhes"><summary>Contas de demonstração</summary>' +
+      (demonstracao ? '<details class="ver-completa contas-demo-detalhes"' + (PEP.ambiente.demo ? ' open' : '') + '><summary>Contas de demonstração</summary>' +
       '<p class="suave pequeno" style="margin:0">Contas fictícias: toque numa conta e depois em <strong>Entrar</strong>. Senha de todas: <strong>' + esc(meta.senhaDemonstracao || '') + '</strong>.</p>' +
-      '<div class="contas-demo">' + contas + '</div></details></div>' +
+      '<div class="contas-demo">' + contas + '</div></details>' : '') + '</div>' +
       '<section class="cartao caminho-atendimento" aria-labelledby="titulo-atendimento"><h2 id="titulo-atendimento">Quero atendimento</h2>' +
       '<p>Atendimento psicológico com estudantes de Psicologia, sob supervisão. Para começar, entre na fila de espera: leva 2 minutos.</p>' +
       '<a class="botao secundario largo" href="#/inscricao">Entrar na fila de espera</a></section>' +
       '<section class="equipe-projeto" aria-labelledby="titulo-equipe"><h2 id="titulo-equipe" class="sr-only">Quem fez o Vinculum</h2>' +
       '<p class="suave pequeno">Feito por</p><ul>' + PEP.telas.GRUPO.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
       '<p class="suave pequeno">PIC · Análise e Desenvolvimento de Sistemas · FCMSCSP, 2026 · <a href="#/sobre">Sobre o projeto</a></p></section>' +
-      '<button class="link-discreto" data-acao="restaurar">Restaurar dados de demonstração</button></div>';
+      (demonstracao ? '<button class="link-discreto" data-acao="restaurar">Restaurar dados de demonstração</button>' : '') + '</div>';
   };
 
   // "Esqueci minha senha": tela curta, por perfil. No protótipo não há envio de e-mail: quem cuida

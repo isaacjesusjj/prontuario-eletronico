@@ -7,7 +7,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Nome do sistema: **Vinculum** (antes Vínculo). O endereço do site e as chaves guardadas no navegador (`vinculo-*`) continuam iguais.
 - Prontuário eletrônico da clínica-escola de Psicologia, feito no PIC (Projeto Integrador de Curso) de Análise e Desenvolvimento de Sistemas, Faculdade de Ciências Médicas da Santa Casa de São Paulo, 2º semestre de 2026.
 - Grupo: Daniel Dantas, Dilson Rodrigues e Isaac de Jesus Lima.
-- Site: https://isaacjesusjj.github.io/prontuario-eletronico/ (GitHub Pages, branch `main`, pasta raiz). Todo push na `main` publica o site.
+- Site: https://isaacjesusjj.github.io/prontuario-eletronico/ (GitHub Pages, branch `main`, pasta raiz). Todo push na `main` publica o site. A demonstração fica em `/demo/` (QR Code da apresentação).
 - Etapas do PIC: 1) requisitos, ODS e casos de uso; 2) baixa fidelidade, diagrama de navegação e DER; 3) alta fidelidade no Figma (feita pelo grupo); 4) front-end funcional (este site). AV1 = etapas 1 e 2 (peso 4); AV2 = etapas 3 e 4 (peso 6).
 - O professor avalia no papel de PO e quer entender principalmente **o JSON**: como os dados estão organizados, por que o sistema funciona e como os dados viram o banco. Ao preparar explicações para ele, siga a ordem problema → valor → evidência → próximo passo.
 
@@ -18,7 +18,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Antes de todo commit, rode o lint e os três testes, e só siga com tudo verde:
   - `testes/node_modules/.bin/eslint .` → sem erros (regras em `eslint.config.mjs`: erros reais, segurança e o padrão ES5 do site).
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 671 de 671 (98 telas no axe-core).
+  - `python testes/testar_site.py` → hoje 681 de 681 (99 telas no axe-core).
   - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 239 de 239.
   - No GitHub, o lint e os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
@@ -29,6 +29,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - HTML, CSS e JavaScript puros, sem framework nem build. Scripts clássicos (sem `type="module"`), carregados em ordem no `index.html` com `defer` (baixam juntos; sem ele, a meta CSP desliga a busca antecipada do Chrome e os 30 arquivos descem um de cada vez), todos pendurados no objeto global `PEP`. Script novo entra com `defer`; o teste `desempenho` confere. Para medir a primeira visita: `python ferramentas/medir_desempenho.py` (relatório em `docs/desempenho.md`).
 - `js/inicio.js` inicializa: lê o JSON (`js/dados.js`), desloca as datas para que `_meta.dataBase` vire o dia de hoje, carrega a cópia de trabalho (`js/estado.js`) e desenha a tela pela rota `#/rota/...`.
 - Cada tela (`js/telas-*.js`) é uma função que devolve o HTML montado a partir dos dados. Risco e segurança ficam em `js/telas-risco.js`; o revisor de escrita em `js/revisor.js` (regras em `_config.revisorEscrita`); o modo discreto em `js/privacidade.js`. Botões têm `data-acao` e formulários têm `data-form`. O `js/acoes.js` trata todos por delegação: confere a permissão, grava pelo repositório, registra a auditoria e redesenha.
+- Dois endereços, o mesmo código (`js/ambiente.js`, primeiro script): a raiz é o sistema da clínica e `/demo/` é a demonstração, sempre com o adaptador local (o `js/repositorio.js` força), contas de demonstração abertas e chaves do navegador com `-demo`. `demo/index.html` é gerado por `ferramentas/gerar_demo.py`: mudou o `index.html`, rode-o (o teste confere). Arquivo da raiz carregado pelo JavaScript usa `PEP.caminho('pasta/arquivo')`. Com o banco ligado, a raiz não mostra contas nem "Restaurar dados de demonstração".
 - Toda gravação passa por `js/repositorio.js`. O adaptador é escolhido em `js/config-banco.js`: `'local'` hoje (JSON + cópia no navegador) e `'supabase'` quando o banco for ligado.
 - `js/permissoes.js` espelha as políticas RLS de `banco/schema.sql`. Mudou um, mude o outro e rode os dois testes.
 - Toda ação repete as condições que a tela usa para mostrar o botão (estado do caso, listas do `_config`, permissão): pelo console, qualquer ação pode ser chamada direto. As funções `pode...`/`eh...` respondem `false` para registro que não existe, e a guarda `comGuarda` (fim do `js/acoes.js`) nega tudo a visitante e, com termo ou senha provisória pendente, o que não for do primeiro acesso. A etapa `regras_nas_acoes` do teste do site confere isso.

@@ -28,7 +28,7 @@ O site já está pronto para trocar o JSON pelo banco. Esta pasta tem tudo o que
 4. **Criar as contas de login:** *Authentication* → *Users* → *Invite user* com o e-mail de cada usuário (os e-mails estão na tabela `usuarios`). Quando a conta é criada, o trigger `vinculo_ligar_conta` liga o login ao usuário de mesmo e-mail.
 5. **Arquivos:** *Storage* → *New bucket* → nome `anexos`, **privado**. O caminho de cada arquivo começa pelo caso (`<caso>/<arquivo>`): é o que a política do Storage confere.
 6. **Verificação em duas etapas:** em *Authentication*, na configuração de MFA, confira se o **TOTP** (aplicativo autenticador) está ligado; nos projetos novos ele já vem ligado. Para exigir da equipe (produção), troque `app.mfa_obrigatoria()` para `select true` e `regras.mfaObrigatoria` para `true` no JSON.
-7. **Ligar o site:** em `js/config-banco.js`, trocar `adaptador: 'local'` por `'supabase'` e preencher `supabaseUrl` e `supabaseChaveAnon` (*Settings* → *API*). A chave "anon" é pública por definição: quem protege os dados são as políticas RLS.
+7. **Ligar o site:** em `js/config-banco.js`, trocar `adaptador: 'local'` por `'supabase'` e preencher `supabaseUrl` e `supabaseChaveAnon` (*Settings* → *API*). A chave "anon" é pública por definição: quem protege os dados são as políticas RLS. A demonstração (`/demo/`) continua com os dados fictícios no navegador: ela nunca usa o banco (`js/ambiente.js`).
 8. **Conferir:** entrar como estagiário e ver que só aparecem os casos da dupla; tentar abrir um caso de outra dupla.
 
 Para os indicadores da direção e a verificação da auditoria pelo banco, exponha o schema `app` em *Settings* → *API* → *Exposed schemas* (funções `app.indicadores()`, `app.verificar_auditoria()` e `app.acessos_ao_meu_prontuario()`).

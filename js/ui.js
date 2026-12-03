@@ -237,7 +237,8 @@ PEP.ui = (function () {
 
   function definirTitulo(texto) {
     // Título neutro: nunca nome de paciente na aba do navegador
-    document.title = (texto ? texto + ' · ' : '') + 'Vinculum · Prontuário da Clínica-Escola';
+    // Na demonstração (/demo/), a aba diz que é a demonstração: ninguém confunde com o sistema da clínica
+    document.title = (texto ? texto + ' · ' : '') + (PEP.ambiente.demo ? 'Vinculum · Demonstração' : 'Vinculum · Prontuário da Clínica-Escola');
   }
 
   // Abas que rolam para o lado (celular): a aba atual fica visível sem mexer na rolagem da página

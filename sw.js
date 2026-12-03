@@ -11,12 +11,12 @@
    nesta cópia (LGPD: dado clínico não fica guardado fora do lugar dele).
    Quem registra este arquivo é o js/aplicativo.js.
    ========================================================= */
-var CACHE = 'vinculum-1';   // trocar o número apaga as cópias antigas na próxima visita
+var CACHE = 'vinculum-2';   // trocar o número apaga as cópias antigas na próxima visita
 
 // Guardados já na instalação, para abrir sem internet desde a primeira vez.
 // Os scripts e o CSS são lidos do próprio index.html (ver arquivosDaPagina): não precisa manter a lista à mão.
 var FIXOS = [
-  './', 'manifest.webmanifest', 'dados/dados-iniciais.json',
+  './', 'demo/', 'manifest.webmanifest', 'dados/dados-iniciais.json',
   'fontes/public-sans-latin-wght-normal.woff2', 'fontes/public-sans-latin-ext-wght-normal.woff2',
   'img/logo-fcmsantacasa.png', 'img/logo-fcmsantacasa-branco.png', 'img/icone-192.png'
 ];
@@ -63,7 +63,8 @@ self.addEventListener('fetch', function (ev) {
   if (url.origin !== self.location.origin) return;            // outro endereço (Supabase, VLibras): sem cópia
   if (url.pathname.slice(-6) === '/sw.js') return;            // o próprio service worker: o navegador cuida
   var pagina = pedido.mode === 'navigate';                    // abrir o site (qualquer endereço da pasta)
-  var chave = pagina ? './' : pedido;
+  // Duas páginas: a do sistema ('./') e a da demonstração ('demo/', ver js/ambiente.js)
+  var chave = pagina ? (/\/demo\/(index\.html)?$/.test(url.pathname) ? 'demo/' : './') : pedido;
 
   ev.respondWith(
     fetch(pedido)

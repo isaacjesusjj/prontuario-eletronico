@@ -81,9 +81,11 @@ PEP.util = (function () {
 })();
 
 PEP.estado = (function () {
-  var CHAVE_DADOS = 'vinculo-dados-v2';
-  var CHAVE_SESSAO = 'vinculo-sessao-v2';      // sessionStorage: fecha a aba, acaba a sessão
-  var CHAVE_TENTATIVAS = 'vinculo-tentativas-v2';
+  // No endereço de demonstração (/demo/) as chaves ganham "-demo": os dados fictícios e a sessão de lá
+  // nunca se misturam com os do sistema da clínica, que fica no mesmo site (js/ambiente.js)
+  var CHAVE_DADOS = 'vinculo-dados-v2' + PEP.ambiente.sufixo;
+  var CHAVE_SESSAO = 'vinculo-sessao-v2' + PEP.ambiente.sufixo;      // sessionStorage: fecha a aba, acaba a sessão
+  var CHAVE_TENTATIVAS = 'vinculo-tentativas-v2' + PEP.ambiente.sufixo;
   var memoria = {};                              // reserva caso o navegador bloqueie o armazenamento
   var motivoSaida = '';
 

@@ -30,6 +30,7 @@ PEP.repo = (function () {
 
   function adaptador() {
     var nome = (PEP.configBanco && PEP.configBanco.adaptador) || 'local';
+    if (PEP.ambiente && PEP.ambiente.demo) nome = 'local';   // o endereço /demo/ nunca usa o banco (js/ambiente.js)
     return PEP.adaptadores[nome] || PEP.adaptadores.local;
   }
 

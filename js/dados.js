@@ -14,7 +14,7 @@ PEP._dadosJson = null;
 
 (function () {   // função própria: baixarDadosJson e primeiroDownload não viram variáveis globais
 function baixarDadosJson() {
-  return fetch('dados/dados-iniciais.json', { cache: 'no-store' })
+  return fetch(PEP.caminho('dados/dados-iniciais.json'), { cache: 'no-store' })
     .then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();

@@ -1,5 +1,7 @@
 # Progresso do trabalho
 
+**03/12/2026, branch `endereco-demo` (ainda não publicado):** dois endereços com o mesmo código: a raiz é o sistema da clínica (com o banco ligado, sem contas de demonstração) e `/demo/` é a demonstração (dados fictícios no navegador; nunca usa o banco), para onde aponta o QR Code da apresentação. Site 681 de 681; banco 239 de 239.
+
 **02/12/2026, branch `dados-e-lint` (ainda não publicado):** histórico de 14 casos encerrados nos dados de exemplo, com o gráfico cheio e o acesso só da equipe de cada semestre. Também o lint (ESLint) no GitHub. O branch `ajustes-celular` foi publicado na `main` em 02/12 (para voltar: `7d5c41a`). Site 671 de 671; banco 239 de 239.
 
 **02/12/2026, branch `ajustes-celular` (ainda não publicado):** os ajustes das capturas do celular enviadas pelo grupo. Tabela do Início sem rótulo sobreposto. Sem avisos de protótipo. "Sobre" curto. Grupos com uma pessoa por linha e "Encerrar estágio" discreto. Importação colando da planilha. Filtro da agenda numa linha. Abertura com as marcas do Vinculum e da Faculdade no login. Sem zoom de pinça, com o "A+" até 200%. Detalhes no README. O branch `final-itens-referencia` foi publicado na `main` em 02/12 (para voltar: `8ce0443`).

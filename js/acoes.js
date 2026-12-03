@@ -278,7 +278,7 @@ window.PEP = PEP;
     },
     // Conta de demonstração: só preenche o formulário; quem entra é o botão "Entrar"
     'preencher-login': function (b) {
-      if (!el('lg-usuario')) return;
+      if (!el('lg-usuario') || repo().adaptador().remoto) return;   // com o banco ligado não há conta de demonstração
       el('lg-usuario').value = b.getAttribute('data-login');
       el('lg-senha').value = PEP.db._meta.senhaDemonstracao;
       el('login-erro').hidden = true;
@@ -290,6 +290,7 @@ window.PEP = PEP;
       PEP.app.renderizar();
     },
     restaurar: function () {
+      if (repo().adaptador().remoto) return;   // com o banco ligado, os dados são os da clínica: nada a restaurar
       PEP.ui.confirmar({ titulo: 'Restaurar os dados de demonstração?', texto: 'As alterações feitas neste navegador serão perdidas.', botao: 'Restaurar' }, function () {
         PEP.estado.restaurar();
         PEP.ui.toast('Dados de demonstração restaurados.');
