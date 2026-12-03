@@ -904,6 +904,19 @@ html { -webkit-tap-highlight-color: transparent; }
 .topo, .menu, .abas, .seletor, .botao, .botao-conta, .item-conta, .botao-acess { -webkit-user-select: none; user-select: none; }
 @media (display-mode: standalone) { html, body { overscroll-behavior-y: none; } }
 
+/* ---------- Libras (VLibras) ----------
+   "Fechar Libras": botão do próprio site enquanto o tradutor está aberto (js/acessibilidade.js).
+   Fica embaixo à esquerda, longe dos botões do VLibras e acima da barra de navegação e da área do gesto do celular.
+   O z-index é o maior possível, o mesmo do VLibras: o botão vem depois na página, então fica por cima. */
+.fechar-libras { position: fixed; z-index: 2147483647; left: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  min-height: 48px; border-radius: 999px; padding: .55rem 1.1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
+.fechar-libras[hidden] { display: none; }
+/* No celular, a janela pequena do VLibras fica um pouco menor (85%): cobre menos a tela e o X dela continua à vista.
+   Em tela cheia ("Expandir"), ela ocupa a tela toda, como o VLibras desenha. */
+@media (max-width: 640px) {
+  #vlibras-app-root:not([data-expanded="true"]) { zoom: .85; }
+}
+
 /* ---------- Movimento ----------
    Animações curtas que mostram o que mudou: o botão afunda ao toque, o diálogo e os avisos
    sobem ao aparecer. A troca de tela, o menu da conta, o "Ver mais" e o gráfico ficam no

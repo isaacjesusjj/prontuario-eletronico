@@ -1,8 +1,8 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), com axe-core 4.14.0.
 
-**681 de 681 verificações passaram.** Acessibilidade: 99 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**684 de 684 verificações passaram.** Acessibilidade: 99 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
@@ -45,7 +45,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | Computador | 1 | 0 |
 | Créditos | 3 | 0 |
 | Clareza | 3 | 0 |
-| Libras | 3 | 0 |
+| Libras | 6 | 0 |
 | Risco | 17 | 0 |
 | Revisor | 8 | 0 |
 | Privacidade | 15 | 0 |
@@ -179,7 +179,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 10 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:46341/ac5b9f7f-de44-4e17-b2c8-8764dc6a |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:38083/283ef5bb-1d2e-4f6b-b0a0-5648511e |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -213,7 +213,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | ✓ | Triagem | a triagem abre na etapa 1 de 4 (Identificação), com a faixa das quatro etapas |  |
 | ✓ | Validadores | triagem: CPF com dígitos repetidos é recusado ao continuar (a etapa não avança) |  |
 | ✓ | Triagem | "Continuar" leva à etapa 2 e o foco vai ao título dela (o leitor de tela anuncia "Etapa 2 de 4") |  |
-| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 855.579.950-30 Telefone (11) 90000-1001 Acolhimento e risco Alte |
+| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 400.776.342-92 Telefone (11) 90000-1001 Acolhimento e risco Alte |
 | ✓ | Acessibilidade | Técnica Ana · Triagem · etapa 4 com o resumo: sem violações WCAG A/AA |  |
 | ✓ | LGPD | triagem: alocar sem contrato terapêutico é recusado, e a triagem volta à etapa do erro com o foco no campo |  |
 | ✓ | Triagem | triagem cria paciente, caso ativo, anamnese v1 e um consentimento por finalidade |  |
@@ -335,6 +335,9 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | ✓ | Libras | a política de segurança libera o VLibras (gov.br e só o caminho dele no jsDelivr) e não libera o estatístico de uso (PostHog) | default-src 'self'; script-src 'self' https://vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/; style-src 'self' 'unsafe-inline' https://vlibras.gov |
 | ✓ | Libras | o item Libras abre o VLibras na hora (fecha o menu) e o avatar carrega | get_avatar, on_load_player, on_playing_state_change, update_progress |
 | ✓ | Libras | nenhum pedido vai para o estatístico de uso do VLibras (PostHog) |  |
+| ✓ | Libras | os ícones do VLibras viram arquivos locais (blob:), sem o redirecionamento do gov.br que o Safari do iPhone não mostrava | 22 ícones |
+| ✓ | Libras | o botão "Fechar Libras" fecha o tradutor (mesmo em tela cheia, apesar de o VLibras pegar os toques) e ele reabre pequeno | fechou=True pequeno=True |
+| ✓ | Libras | a tecla Esc também fecha o tradutor |  |
 | ✓ | Acessibilidade | Risco e segurança · Caso · risco e segurança: sem violações WCAG A/AA |  |
 | ✓ | Risco | a aba mostra os números de urgência (SAMU 192, CVV 188) |  |
 | ✓ | Risco | avaliação sem descrição é recusada |  |
@@ -450,7 +453,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 03/12/2026 11:36. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 03/12/2026 15:48. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -520,7 +523,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | ✓ | Anexos | o paciente baixa o arquivo liberado, e o download fica na auditoria |  |
 | ✓ | Anexos | arquivo com conteúdo diferente do registrado não abre e o caso vai para a auditoria | Este arquivo não confere com o que foi anexado e não foi aberto. Avise a psicóloga técnica. |
 | ✓ | Cópia | senha da cópia curta é recusada |  |
-| ✓ | Cópia | a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro | vinculum-copia-202612031137.vinculum |
+| ✓ | Cópia | a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro | vinculum-copia-202612031549.vinculum |
 | ✓ | Cópia | senha da cópia errada: a restauração recusa e nada muda |  |
 | ✓ | Cópia | arquivo adulterado (um caractere trocado): a restauração recusa |  |
 | ✓ | Cópia | com a senha certa, a cópia é conferida e mostra o que tem antes de restaurar |  |
@@ -591,10 +594,10 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-12-03T14:38:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-12-03T18:50:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx7nu3lwtbbl |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx7wuckzr9fm |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -652,13 +655,13 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
 | ✓ | Cadastro fora da fila | o resumo da etapa 4 mostra o texto digitado como texto (sem virar HTML) |  |
 | ✓ | Cadastro fora da fila | "Alterar" no resumo volta à etapa, com o que foi preenchido |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx7nunwjwg9x"} |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx7wuwac0d4j"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
 | ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão: entre com a sua conta para continuar. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx7nus8w05cy', 'usu-mx7nusbmbw5s'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx7wv0ikf1fl', 'usu-mx7wv0lan5dl'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -683,10 +686,10 @@ Gerado por `testes/testar_site.py` em 03/12/2026 14:40, no Chrome (Playwright), 
 | ✓ | Movimento | semana seguinte na agenda: o conteúdo vem da direita; a anterior, da esquerda (o título e os botões ficam parados) | ['translateX(24px)'] / ['translateX(-24px)'] |
 | ✓ | Jeito de app | atalhos no ícone (Agenda e Minha conta) e abrir na janela que já está aberta |  |
 | ✓ | Jeito de app | as capturas da janela de instalação (celular e computador) abrem e têm o tamanho declarado | [True, True, True] |
-| ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [0, 1] (esperado 1) |
-| ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [0, 1, 0] |
+| ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
+| ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
 | ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
-| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"4aRvPdtgAknAr3uT","dado |
+| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"2AyffsOyWjDZ1Mgb","dado |
 | ✓ | Criptografia | a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave) | {'extraivel': False, 'alg': 'AES-GCM', 'bits': 256} recusado |
 | ✓ | Criptografia | o que foi gravado volta igual depois de recarregar (decifra certo) |  |
 | ✓ | Criptografia | cada gravação usa um vetor de inicialização (IV) novo |  |

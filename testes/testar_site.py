@@ -1047,6 +1047,31 @@ def entrada_libras_e_clareza(nav, base):
     conferir("Libras", "o item Libras abre o VLibras na hora (fecha o menu) e o avatar carrega",
              carregou and menu_fechou and p.evaluate("!!document.getElementById('vlibras-access-wrapper')"), ", ".join(sorted(set(p.evaluate("__ev")))))
     conferir("Libras", "nenhum pedido vai para o estatístico de uso do VLibras (PostHog)", not any("posthog" in u for u in pedidos))
+    # No celular (pedido do grupo, 03/12): no iPhone a janela aparecia grande e sem ícones (sem o X). Agora os ícones
+    # viram arquivos locais (blob:), a janela abre sempre pequena e o botão "Fechar Libras" do site fecha o tradutor
+    try:
+        p.wait_for_selector("#fechar-libras:not([hidden])", timeout=20000)
+        p.wait_for_timeout(1500)
+        icones = p.evaluate("""() => [...document.getElementById('vlibras-app-root').shadowRoot.querySelectorAll('[style*="--icon"]')]
+            .map(e => e.style.getPropertyValue('--icon'))""")
+        conferir("Libras", "os ícones do VLibras viram arquivos locais (blob:), sem o redirecionamento do gov.br que o Safari do iPhone não mostrava",
+                 icones and all("blob:" in i for i in icones), f"{len(icones)} ícones")
+        p.click("#vlibras-app-root >> button[aria-label='Expandir']")
+        p.wait_for_timeout(600)
+        p.click("#fechar-libras")
+        p.wait_for_timeout(800)
+        fechou = p.evaluate("() => document.getElementById('fechar-libras').hidden && !document.getElementById('vlibras-app-root').getAttribute('data-expanded')")
+        p.evaluate("PEP.acessibilidade.abrirVlibras()")
+        p.wait_for_selector("#fechar-libras:not([hidden])", timeout=10000)
+        p.wait_for_timeout(3500)
+        pequeno = p.evaluate("() => document.getElementById('vlibras-app-root').getAttribute('data-expanded') !== 'true'")
+        conferir("Libras", "o botão \"Fechar Libras\" fecha o tradutor (mesmo em tela cheia, apesar de o VLibras pegar os toques) e ele reabre pequeno",
+                 fechou and pequeno, f"fechou={fechou} pequeno={pequeno}")
+        p.keyboard.press("Escape")
+        p.wait_for_timeout(600)
+        conferir("Libras", "a tecla Esc também fecha o tradutor", p.evaluate("document.getElementById('fechar-libras').hidden"))
+    except Exception as e:
+        conferir("Libras", "o botão \"Fechar Libras\" aparece com o tradutor aberto", False, str(e).split("\n")[0][:160])
     ctx.close()
 
 

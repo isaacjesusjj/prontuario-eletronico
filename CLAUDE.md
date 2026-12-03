@@ -18,7 +18,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Antes de todo commit, rode o lint e os três testes, e só siga com tudo verde:
   - `testes/node_modules/.bin/eslint .` → sem erros (regras em `eslint.config.mjs`: erros reais, segurança e o padrão ES5 do site).
   - `python ferramentas/validar_json.py` → 0 problemas. O aviso da sessão do caso c03 sem evolução é um cenário de propósito (mostra o alerta de 48 h).
-  - `python testes/testar_site.py` → hoje 681 de 681 (99 telas no axe-core).
+  - `python testes/testar_site.py` → hoje 684 de 684 (99 telas no axe-core).
   - `cd banco && python3 migrar_json.py && node testar_banco.mjs` → hoje 239 de 239.
   - No GitHub, o lint e os três rodam sozinhos a cada envio (`.github/workflows/testes.yml`, aba Actions).
 - Os testes reescrevem `testes/resultado-testes.md` e `banco/resultado-teste.md` mesmo quando só a data muda. Commite esses arquivos apenas quando o resultado mudar de verdade.
@@ -42,7 +42,7 @@ Contexto para o Claude Code trabalhar neste repositório. A visão geral do prod
 - Visual minimalista (29/11): cartões sem contorno, avisos com faixa de cor à esquerda, tabelas que viram lista no celular (`js/aplicativo.js` põe o nome da coluna em cada dado), rodapé enxuto e sempre no fim da tela (corpo em coluna). Tela nova segue o mesmo: pouco texto visível, explicação longa em "Ver mais". Meta do celular: tela de uso diário em até 2,5 alturas de tela, conferida na etapa `telas_no_celular`; lista longa vira "próximas à vista + histórico recolhido" (como a aba Sessões).
 - Zoom: na tela de toque, a pinça não dá zoom (`html.sem-pinca` com `touch-action: pan-x pan-y` e o `gesturestart` do iPhone cancelado, em `js/aplicativo.js`). O texto cresce até 200% pelo "A+" (`NIVEIS` em `js/acessibilidade.js`). Nunca use `user-scalable=no` nem `maximum-scale` no viewport: o axe-core reprova, e o zoom do computador continua valendo.
 - Sem avisos de "protótipo" na tela (pedido do grupo, 02/12). O aviso da fila de espera ("nenhuma clínica recebe esta inscrição") aparece só com o adaptador local e some sozinho com o banco ligado.
-- A CSP do `index.html` não permite scripts, fontes ou chamadas a servidores de terceiros. As fontes ficam em `fontes/`. Única exceção: o VLibras (Libras), carregado só quando a pessoa pede (`js/acessibilidade.js`): a CSP libera `https://vlibras.gov.br`, as APIs `*.vlibras.gov.br` e só o caminho `https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/` (para onde o gov.br redireciona). O estatístico de uso do VLibras (PostHog) fica bloqueado de propósito.
+- A CSP do `index.html` não permite scripts, fontes ou chamadas a servidores de terceiros. As fontes ficam em `fontes/`. Única exceção: o VLibras (Libras), carregado só quando a pessoa pede (`js/acessibilidade.js`): a CSP libera `https://vlibras.gov.br`, as APIs `*.vlibras.gov.br` e só o caminho `https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/` (para onde o gov.br redireciona). O estatístico de uso do VLibras (PostHog) fica bloqueado de propósito. No celular, o site ajusta o VLibras (`js/acessibilidade.js`): ícones entregues como `blob:` (no iPhone, as máscaras com imagem do gov.br não apareciam), janela sempre pequena e botão "Fechar Libras" do site (e Esc), tratado na captura da `window` porque o VLibras aberto pega todo toque na página.
 
 ## JSON (`dados/dados-iniciais.json`)
 

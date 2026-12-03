@@ -1,6 +1,8 @@
 # Progresso do trabalho
 
-**03/12/2026, branch `endereco-demo` (ainda não publicado):** dois endereços com o mesmo código: a raiz é o sistema da clínica (com o banco ligado, sem contas de demonstração) e `/demo/` é a demonstração (dados fictícios no navegador; nunca usa o banco), para onde aponta o QR Code da apresentação. Site 681 de 681; banco 239 de 239.
+**03/12/2026, branch `libras-celular` (ainda não publicado):** Libras no celular: a janela do VLibras abre pequena (e menor ainda em tela de até 640 px), ganha o botão "Fechar Libras" (e Esc) e os ícones aparecem no iPhone (servidos como blob). Site 684 de 684; banco 239 de 239.
+
+**03/12/2026, publicado:** dois endereços com o mesmo código: a raiz é o sistema da clínica (com o banco ligado, sem contas de demonstração) e `/demo/` é a demonstração (dados fictícios no navegador; nunca usa o banco), para onde aponta o QR Code da apresentação. Site 681 de 681; banco 239 de 239.
 
 **02/12/2026, branch `dados-e-lint` (publicado na `main`, commit `b003405`):** histórico de 14 casos encerrados nos dados de exemplo, com o gráfico cheio e o acesso só da equipe de cada semestre. Também o lint (ESLint) no GitHub. O branch `ajustes-celular` foi publicado na `main` em 02/12 (para voltar: `7d5c41a`). Site 671 de 671; banco 239 de 239.
 

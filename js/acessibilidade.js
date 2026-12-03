@@ -75,9 +75,96 @@ PEP.acessibilidade = (function () {
   // nos EUA) fica de fora da CSP: num prontuário, nenhum dado de navegação vai para terceiros.
   var VLIBRAS = 'https://vlibras.gov.br/app';
   var vlibras = 'parado';   // parado → carregando → pronto
+  // No celular, a janela do VLibras pode ficar em tela cheia ("Expandir", e ela volta assim toda vez que reabre)
+  // e, em alguns aparelhos, o X dela fica difícil de achar. O site garante duas coisas:
+  // - o tradutor sempre abre no tamanho pequeno;
+  // - enquanto ele está aberto, aparece o botão "Fechar Libras" do próprio site (e a tecla Esc também fecha).
+  // A janela do VLibras fica dentro de um "shadow DOM" aberto: os botões dela são achados pelo nome (aria-label).
+  var botaoFechar = null;
+  function raizVlibras() { return document.getElementById('vlibras-app-root'); }
+  function botaoDoVlibras(rotulo) {
+    var r = raizVlibras();
+    return r && r.shadowRoot ? r.shadowRoot.querySelector('button[aria-label="' + rotulo + '"]') : null;
+  }
+  function librasAberto() { return !!(botaoFechar && !botaoFechar.hidden); }
+  function mostrarFecharLibras(mostrar) {
+    if (!botaoFechar) {
+      botaoFechar = document.createElement('button');
+      botaoFechar.type = 'button';
+      botaoFechar.id = 'fechar-libras';
+      botaoFechar.className = 'botao fechar-libras';
+      botaoFechar.innerHTML = '<span aria-hidden="true">✕</span> Fechar Libras';
+    }
+    if (mostrar) document.body.appendChild(botaoFechar);   // o último da página: fica por cima da janela do VLibras
+    botaoFechar.hidden = !mostrar;
+  }
+  function fecharVlibras() {
+    var x = botaoDoVlibras('Fechar');
+    if (x) x.click();
+    mostrarFecharLibras(false);
+  }
+  // Ícones do VLibras no iPhone: cada ícone é uma máscara CSS (mask-image) com uma imagem do gov.br, que redireciona
+  // para o jsDelivr. No Safari do iPhone essas máscaras não apareciam (a janela ficava sem o X, o menu e os controles).
+  // Correção: o site baixa cada ícone uma vez (a CSP já libera esses endereços no connect-src) e entrega ao VLibras
+  // como arquivo local (blob:), sem redirecionamento. Também acrescenta o nome antigo da máscara (-webkit-), que o Safari entende.
+  var iconesLocais = {};
+  function iconeLocal(el) {
+    var m = /url\((["']?)(https:\/\/[^"')]+)\1\)/.exec(el.style.getPropertyValue('--icon') || '');
+    if (!m) return;
+    var endereco = m[2];
+    if (!iconesLocais[endereco]) {
+      iconesLocais[endereco] = fetch(endereco).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+        .then(function (blob) { return URL.createObjectURL(blob); });
+    }
+    iconesLocais[endereco].then(function (local) { el.style.setProperty('--icon', 'url("' + local + '")'); }, function () { /* fica o original */ });
+  }
+  function corrigirIcones(raiz) {
+    var estilo = document.createElement('style');
+    estilo.textContent = 'i[style*="--icon"]{-webkit-mask-image:var(--icon);-webkit-mask-size:contain;-webkit-mask-position:center;-webkit-mask-repeat:no-repeat}';
+    raiz.appendChild(estilo);
+    var trocar = function () { Array.prototype.forEach.call(raiz.querySelectorAll('[style*="--icon"]'), iconeLocal); };
+    trocar();
+    // A janela redesenha partes (menu, velocidade, emoções): os ícones novos também são trocados
+    new MutationObserver(trocar).observe(raiz, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  }
+
+  // Espera a janela do VLibras aparecer (ela é montada depois do download), volta para o tamanho pequeno e mostra o "Fechar Libras"
+  function ajustarJanelaLibras() {
+    var tentativas = 0;
+    (function esperar() {
+      var r = raizVlibras();
+      if (!r || !botaoDoVlibras('Fechar')) { if (++tentativas < 200) setTimeout(esperar, 150); return; }
+      // O VLibras volta à tela cheia um instante depois de abrir: confere por 3 s e diminui se for o caso
+      var conferencias = 0;
+      (function diminuir() {
+        if (r.getAttribute('data-expanded') === 'true') { var menor = botaoDoVlibras('Diminuir'); if (menor) { menor.click(); return; } }
+        if (++conferencias < 20) setTimeout(diminuir, 150);
+      })();
+      if (!r.getAttribute('data-vinculum')) {
+        r.setAttribute('data-vinculum', 'ok');
+        corrigirIcones(r.shadowRoot);
+        // O X do próprio VLibras também esconde o nosso botão
+        r.shadowRoot.addEventListener('click', function (ev) {
+          if (ev.target.closest && ev.target.closest('button[aria-label="Fechar"]')) mostrarFecharLibras(false);
+        });
+      }
+      mostrarFecharLibras(true);
+    })();
+  }
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && librasAberto()) fecharVlibras(); });
+  // Com o tradutor aberto, o VLibras pega todo toque na página (na captura, pelo body) para traduzir o texto tocado,
+  // e o toque não chega ao botão. Este ouvinte fica na janela (window), que recebe o toque antes do body:
+  // o toque no "Fechar Libras" fecha o tradutor e não vai para o VLibras.
+  window.addEventListener('click', function (ev) {
+    if (!librasAberto() || !botaoFechar.contains(ev.target)) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    fecharVlibras();
+  }, true);
+
   function abrirVlibras() {
     PEP.ui.fecharConta(false);   // o menu da conta sai da frente do tradutor
-    if (vlibras === 'pronto') { window.VLibrasWidget.open(); return; }
+    if (vlibras === 'pronto') { window.VLibrasWidget.open(); ajustarJanelaLibras(); return; }
     if (vlibras === 'carregando') return;
     vlibras = 'carregando';
     PEP.ui.toast('Carregando o VLibras…');
@@ -89,6 +176,9 @@ PEP.acessibilidade = (function () {
         new window.VLibras.Widget({ rootPath: VLIBRAS });
         vlibras = 'pronto';
         window.VLibrasWidget.open();   // abre o tradutor na hora (o botão azul do VLibras fica na lateral da tela)
+        ajustarJanelaLibras();
+        // O botão azul do VLibras (na lateral) também reabre o tradutor: o mesmo ajuste vale para ele
+        if (window.VLibrasWidget.initBtn) window.VLibrasWidget.initBtn.addEventListener('click', ajustarJanelaLibras);
         // O VLibras manda ao servidor do governo o texto escolhido para traduzir: a pessoa precisa saber
         PEP.ui.toast('VLibras aberto. O texto que você tocar vai para o serviço do governo, que traduz para Libras.');
       } catch (e) { vlibras = 'parado'; PEP.ui.toast('Não foi possível iniciar o VLibras.'); }
@@ -99,6 +189,6 @@ PEP.acessibilidade = (function () {
 
   ler();
   aplicar();
-  return { aplicar: aplicar, mudarFonte: mudarFonte, alternarContraste: alternarContraste, abrirVlibras: abrirVlibras,
+  return { aplicar: aplicar, mudarFonte: mudarFonte, alternarContraste: alternarContraste, abrirVlibras: abrirVlibras, fecharVlibras: fecharVlibras,
     alternarMovimento: alternarMovimento, movimentoReduzido: movimentoReduzido };
 })();
