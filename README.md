@@ -347,7 +347,7 @@ Correções a partir das capturas do celular enviadas pelo grupo. Cada uma tem v
 - **Sem internet:** o `sw.js` guarda as duas páginas (`./` e `demo/`) e devolve a certa (cópia `vinculum-2`).
 - **Testes:** etapa `endereco_de_demonstracao`, com a página gerada em dia, os arquivos vindos da raiz, o login com conta de demonstração, as chaves separadas e, com o banco ligado (simulado), a demonstração ainda no navegador e o sistema sem as contas.
 
-## Libras no celular (03/12/2026, branch `libras-celular`)
+## Libras no celular (03/12/2026, publicado)
 
 - **O que o grupo viu no iPhone:** a janela do VLibras grande e sem nenhum ícone (nem o X de fechar, nem o menu, nem os controles). Os ícones do VLibras 7 são máscaras CSS com imagens do gov.br, que redireciona para o jsDelivr; o Safari do iPhone não as mostrava.
 - **Ícones:** o site baixa cada ícone uma vez e entrega ao VLibras como arquivo local (`blob:`, já liberado na CSP), além do nome antigo da máscara (`-webkit-mask-image`), que o Safari entende.
@@ -355,7 +355,7 @@ Correções a partir das capturas do celular enviadas pelo grupo. Cada uma tem v
 - **Tamanho:** abre sempre a janela pequena (o "Expandir" do VLibras voltava sozinho a cada abertura) e, no celular, a janela fica com 85% do tamanho.
 - **Testes:** a etapa do Libras ao vivo confere os ícones locais, o "Fechar Libras" em tela cheia, a reabertura pequena e o Esc.
 
-## App limpo: sem rodapé, relógio e sino (03/12/2026, branch `app-limpo`)
+## App limpo: sem rodapé, relógio e sino (03/12/2026, publicado)
 
 Pedido do grupo: tirar o rodapé e tudo o que não serve num app; data e hora bem discretas; notificações com um ícone; app bem limpo.
 
