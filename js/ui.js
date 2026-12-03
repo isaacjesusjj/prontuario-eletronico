@@ -1,7 +1,7 @@
 /* =========================================================
    ui.js — topo (marca e menu da conta), navegação por perfil
    (barra embaixo no celular, coluna à esquerda no computador),
-   rodapé, página "Mais" e pequenos componentes.
+   relógio e sino de avisos no topo, página "Mais" e pequenos componentes.
    ========================================================= */
 var PEP = window.PEP || {};
 window.PEP = PEP;
@@ -32,7 +32,8 @@ PEP.ui = (function () {
     // Marcas de lista de verificação (passagem do caso): feito, impede, atenção
     impede: '<circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/>',
     atencao: '<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17v.2"/>',
-    mais: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>'
+    mais: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
+    sino: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>'
   };
   function icone(nome) {
     return '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONES[nome] || '') + '</svg>';
@@ -101,10 +102,12 @@ PEP.ui = (function () {
   function nomePacienteDoCaso(caso) { return nomePaciente(pacienteDoCaso(caso), caso.id); }
   function idade(p) { return PEP.util.idade(p.dataNascimento); }
 
-  // ---------- Menu da conta (preferências da tela, Minha conta e Sair) ----------
-  // Fica num botão só no topo, para o topo caber no celular. Abre e fecha com clique,
-  // fecha com Esc (o foco volta ao botão), ao clicar fora, ao sair dele com Tab e ao trocar de tela.
-  var contaAberta = false, ultimoUsuario = null;
+  // ---------- Topo: relógio, sino de avisos e menu da conta ----------
+  // O topo de app: marca à esquerda; à direita, data e hora, o sino (pendências) e o avatar (conta e preferências).
+  // Sino e conta abrem um painel cada (um de cada vez). Fecham com Esc (o foco volta ao botão),
+  // ao clicar fora, ao sair deles com Tab e ao trocar de tela.
+  var aberto = '', ultimoUsuario = null;
+  var PAINEIS = { conta: ['botao-conta', 'menu-conta'], avisos: ['botao-avisos', 'painel-avisos'] };
 
   function itemAlternar(acao, nome, ligado) {
     return '<li><button type="button" class="item-conta" data-acao="' + acao + '" aria-pressed="' + (ligado ? 'true' : 'false') + '">' + nome +
@@ -121,17 +124,65 @@ PEP.ui = (function () {
       (PEP.aplicativo && PEP.aplicativo.podeInstalar() ? '<li><button type="button" class="item-conta" data-acao="instalar-app">Instalar o Vinculum</button></li>' : '');
   }
 
+  // Data e hora, curtas: "14:32" e "qua, 3 dez". Atualiza sozinho (confere a cada 15 s; só reescreve quando muda)
+  var DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function dois(n) { return (n < 10 ? '0' : '') + n; }
+  function textoRelogio(d) {
+    d = d || new Date();
+    return { hora: dois(d.getHours()) + ':' + dois(d.getMinutes()), dia: DIAS[d.getDay()] + ', ' + d.getDate() + ' ' + MESES[d.getMonth()],
+      iso: d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()) + 'T' + dois(d.getHours()) + ':' + dois(d.getMinutes()) };
+  }
+  function relogio() {
+    var t = textoRelogio();
+    return '<time class="relogio" id="relogio" datetime="' + t.iso + '"><span class="hora">' + t.hora + '</span><span class="dia">' + t.dia + '</span></time>';
+  }
+  function atualizarRelogio() {
+    var r = el('relogio');
+    if (!r) return;
+    var t = textoRelogio();
+    if (r.getAttribute('datetime') === t.iso) return;
+    r.setAttribute('datetime', t.iso);
+    r.querySelector('.hora').textContent = t.hora;
+    r.querySelector('.dia').textContent = t.dia;
+  }
+  window.setInterval(atualizarRelogio, 15000);
+  document.addEventListener('visibilitychange', atualizarRelogio);   // volta do fundo já com a hora certa
+
+  // Sino: as pendências do perfil (as mesmas do Início), com o número no canto
+  function sino(u) {
+    var itens = [];
+    try { itens = PEP.telas.avisos ? PEP.telas.avisos(u) : []; } catch (e) { itens = []; }
+    // Urgente primeiro, depois atenção e informação (na mesma gravidade, a ordem do Início)
+    var peso = { perigo: 0, alerta: 1, info: 2 };
+    itens = itens.map(function (i, n) { return [i, n]; }).sort(function (a, b) { return (peso[a[0].tipo] - peso[b[0].tipo]) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
+    var n = itens.length, urgente = itens.some(function (i) { return i.tipo === 'perigo'; });
+    var rotulo = n ? n + (n === 1 ? ' aviso' : ' avisos') : 'nenhum aviso';
+    var lista = n ? '<ul class="lista-avisos">' + itens.slice(0, 8).map(function (i) {
+      return '<li class="' + i.tipo + '"><span class="sinal" aria-hidden="true"></span><div class="resto">' + i.titulo + (i.texto ? '<small>' + i.texto + '</small>' : '') + '</div></li>';
+    }).join('') + '</ul>' : '<p class="vazio">Nada pendente. Tudo em dia.</p>';
+    return '<button type="button" class="botao-sino" id="botao-avisos" data-acao="avisos" aria-expanded="' + (aberto === 'avisos') + '" aria-controls="painel-avisos">' +
+      icone('sino') + (n ? '<span class="selo-sino' + (urgente ? ' urgente' : '') + '" aria-hidden="true">' + (n > 9 ? '9+' : n) + '</span>' : '') +
+      '<span class="sr-only">Avisos: ' + rotulo + '</span></button>' +
+      '<div class="menu-conta painel-avisos" id="painel-avisos"' + (aberto === 'avisos' ? '' : ' hidden') + '>' +
+      '<div class="titulo-avisos"><strong>Avisos</strong><span>' + (n ? rotulo + ' pedindo atenção' : 'Pendências do seu perfil') + '</span></div>' + lista +
+      (n > 8 ? '<a class="item-conta" href="#/painel">Ver todos no Início</a>' : '') + '</div>';
+  }
+
   function desenharTopo(u) {
     var topo = el('topo');
-    if ((u && u.id) !== ultimoUsuario) { contaAberta = false; ultimoUsuario = u && u.id; }
+    if ((u && u.id) !== ultimoUsuario) { aberto = ''; ultimoUsuario = u && u.id; }
     // Se o foco estava num botão do topo, volta para o mesmo botão depois de redesenhar
     var ativo = document.activeElement, focoAcao = ativo && topo.contains(ativo) ? (ativo.getAttribute('data-acao') || ativo.id) : null;
     var html = '<a class="marca-topo" href="' + (u ? '#/painel' : '#/entrar') + '">' + aneis() + '<span class="nome-marca">Vinculum</span><span class="sr-only">: início</span></a>' +
-      '<div class="topo-direita">';
+      '<div class="topo-direita">' + relogio();
+    var contaAberta = aberto === 'conta';
     if (u) {
       var nome = nomeUsuario(u.id);
+      // Sem sino enquanto falta trocar a senha ou ligar as duas etapas: a pessoa ainda não entrou de fato
+      if (!PEP.estado.pendenciaDeAcesso(u)) html += sino(u);
       html += '<button type="button" class="botao-conta" id="botao-conta" data-acao="menu-conta" aria-expanded="' + contaAberta + '" aria-controls="menu-conta">' +
-        '<span class="avatar" aria-hidden="true">' + esc(String(nome).charAt(0).toUpperCase()) + '</span><span class="nome-conta">' + esc(nome) + '</span>' +
+        '<span class="avatar" aria-hidden="true">' + esc(String(nome).charAt(0).toUpperCase()) + '</span>' +
         '<span class="sr-only">Conta e preferências</span></button>' +
         '<div class="menu-conta" id="menu-conta"' + (contaAberta ? '' : ' hidden') + '>' +
         '<div class="menu-conta-quem"><strong>' + esc(nome) + '</strong><span>' + esc(u.cargo || PEP.regras.nomePerfil(u.perfil)) + '</span></div><ul>' +
@@ -142,7 +193,7 @@ PEP.ui = (function () {
         '<li><button type="button" class="item-conta sair" data-acao="sair">Sair</button></li></ul></div>';
     } else {
       html += '<button type="button" class="botao-conta" id="botao-conta" data-acao="menu-conta" aria-expanded="' + contaAberta + '" aria-controls="menu-conta">' +
-        icone('acessibilidade') + '<span class="texto-botao">Acessibilidade</span></button>' +
+        icone('acessibilidade') + '<span class="sr-only">Acessibilidade</span></button>' +
         '<div class="menu-conta" id="menu-conta"' + (contaAberta ? '' : ' hidden') + '><ul>' + preferenciasDeTela() + '</ul></div>';
     }
     topo.innerHTML = html + '</div>';
@@ -152,23 +203,29 @@ PEP.ui = (function () {
     }
   }
 
-  function alternarConta(abrir) {
-    contaAberta = typeof abrir === 'boolean' ? abrir : !contaAberta;
-    var b = el('botao-conta'), m = el('menu-conta');
-    if (b) b.setAttribute('aria-expanded', contaAberta ? 'true' : 'false');
-    if (m) m.hidden = !contaAberta;
+  function mostrarPainel(qual) {
+    aberto = qual;
+    Object.keys(PAINEIS).forEach(function (k) {
+      var b = el(PAINEIS[k][0]), m = el(PAINEIS[k][1]);
+      if (b) b.setAttribute('aria-expanded', aberto === k ? 'true' : 'false');
+      if (m) m.hidden = aberto !== k;
+    });
   }
+  function alternarConta(abrir) { mostrarPainel((typeof abrir === 'boolean' ? abrir : aberto !== 'conta') ? 'conta' : ''); }
+  function alternarAvisos(abrir) { mostrarPainel((typeof abrir === 'boolean' ? abrir : aberto !== 'avisos') ? 'avisos' : ''); }
+  // Fecha o painel aberto (conta ou avisos); com devolverFoco, o foco volta ao botão dele
   function fecharConta(devolverFoco) {
-    if (!contaAberta) return;
-    alternarConta(false);
-    if (devolverFoco && el('botao-conta')) el('botao-conta').focus();
+    if (!aberto) return;
+    var botao = el(PAINEIS[aberto][0]);
+    mostrarPainel('');
+    if (devolverFoco && botao) botao.focus();
   }
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && contaAberta) fecharConta(true); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && aberto) fecharConta(true); });
   document.addEventListener('click', function (ev) {
-    if (contaAberta && ev.target.closest && !ev.target.closest('.topo-direita')) fecharConta(false);
+    if (aberto && ev.target.closest && !ev.target.closest('.topo-direita')) fecharConta(false);
   });
   document.addEventListener('focusin', function (ev) {
-    if (contaAberta && ev.target.closest && !ev.target.closest('.topo-direita') && !ev.target.closest('.cortina')) fecharConta(false);
+    if (aberto && ev.target.closest && !ev.target.closest('.topo-direita') && !ev.target.closest('.cortina')) fecharConta(false);
   });
 
   // "Pular para o conteúdo": as rotas do site usam o # do endereço (#/rota). Se o link navegasse para #app,
@@ -215,24 +272,11 @@ PEP.ui = (function () {
         '</span><span class="seta" aria-hidden="true">›</span></a></li>';
     };
     var extras = itensExtras(u);
-    return '<h1>Mais</h1><p class="subtitulo">O que não coube na barra de baixo, a sua conta e as informações do sistema.</p>' +
+    return '<h1>Mais</h1>' +
       (extras.length ? '<ul class="lista-mais">' + extras.map(function (i) { return linha(i[0], i[1], i[2]); }).join('') + '</ul>' : '') +
       '<ul class="lista-mais">' + linha('#/conta', 'Minha conta', 'conta') + '</ul>' +
       '<h2>Sobre o Vinculum</h2><ul class="lista-mais">' + linha('#/sobre', 'Sobre o projeto', 'info') + linha('#/privacidade', 'Aviso de privacidade', 'dados') +
       linha('#/termos', 'Termos de uso', 'prontuario') + linha('#/acessibilidade', 'Acessibilidade', 'acessibilidade') + linha('#/regras', 'Regras e leis', 'auditoria') + '</ul>';
-  }
-
-  function desenharRodape() {
-    var r = el('rodape');
-    if (!r || r.innerHTML) return;
-    var g = PEP.telas.GRUPO;
-    // Rodapé enxuto: marca da Faculdade e quem fez numa linha, os links e o contato do encarregado (LGPD).
-    // Fica sempre no fim da tela (CSS: body em coluna), mesmo quando a página é curta.
-    r.innerHTML = '<div class="rodape-dentro"><div class="rodape-marca">' + PEP.telas.logoFaculdade(28, true) +
-      '<p class="grupo">' + esc(g.slice(0, -1).join(', ') + ' e ' + g.slice(-1)) + ' <span>· PIC · Análise e Desenvolvimento de Sistemas · 2026</span></p></div>' +
-      '<nav aria-label="Informações do site"><a href="#/sobre">Sobre o projeto</a><a href="#/privacidade">Privacidade</a>' +
-      '<a href="#/termos">Termos de uso</a><a href="#/acessibilidade">Acessibilidade</a><a href="#/regras">Regras e leis</a></nav>' +
-      '<p class="rodape-nota"><a href="#/privacidade#encarregado">Fale com o encarregado de dados</a></p></div>';
   }
 
   function definirTitulo(texto) {
@@ -463,8 +507,8 @@ PEP.ui = (function () {
   return {
     confirmar: confirmar, confirmarComIdentidade: confirmarComIdentidade, paginar: paginar,
     nomeUsuario: nomeUsuario, pacienteDoCaso: pacienteDoCaso, nomePacienteDoCaso: nomePacienteDoCaso, nomePaciente: nomePaciente, nomeInscricao: nomeInscricao, idade: idade,
-    desenharTopo: desenharTopo, desenharMenu: desenharMenu, desenharRodape: desenharRodape, definirTitulo: definirTitulo, mostrarAbaAtual: mostrarAbaAtual,
-    alternarConta: alternarConta, fecharConta: fecharConta, telaMais: telaMais, icone: icone, aneis: aneis,
+    desenharTopo: desenharTopo, desenharMenu: desenharMenu, definirTitulo: definirTitulo, mostrarAbaAtual: mostrarAbaAtual,
+    alternarConta: alternarConta, alternarAvisos: alternarAvisos, fecharConta: fecharConta, textoRelogio: textoRelogio, telaMais: telaMais, icone: icone, aneis: aneis,
     etiquetaEvolucao: etiquetaEvolucao, etiquetaCaso: etiquetaCaso, numero: numero, numeros: numeros, listaPendencias: listaPendencias, semPermissao: semPermissao, proximoPasso: proximoPasso, botaoEscreverEvolucao: botaoEscreverEvolucao, menuSuspenso: menuSuspenso, menuExportar: menuExportar,
     opcoes: opcoes, toast: toast
   };

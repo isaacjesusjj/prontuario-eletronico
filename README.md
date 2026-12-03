@@ -91,7 +91,7 @@ js/estado.js                sessão, login (com duas etapas), bloqueio progressi
 js/validadores.js           CPF, telefone, e-mail, datas, arquivos, máscaras e erros acessíveis
 js/arquivos.js              upload real (IndexedDB cifrado hoje; Supabase Storage com o banco)
 js/permissoes.js            regras de acesso e de negócio (iguais às políticas RLS do banco)
-js/ui.js, acessibilidade.js topo e menu da conta, navegação (barra embaixo ou coluna), rodapé, A−/A+, contraste, VLibras
+js/ui.js, acessibilidade.js topo (relógio, sino de avisos e menu da conta), navegação (barra embaixo ou coluna), A−/A+, contraste, VLibras
 js/privacidade.js           modo discreto e "Cobrir tela"
 js/aplicativo.js            instalar na tela inicial, abrir sem internet, aviso de conexão, caixas de texto que crescem
 js/movimento.js             animações curtas na troca de tela, no menu da conta, no "Ver mais" e no gráfico
@@ -354,6 +354,21 @@ Correções a partir das capturas do celular enviadas pelo grupo. Cada uma tem v
 - **Fechar:** enquanto o tradutor está aberto, aparece o botão **"Fechar Libras"** do próprio site, embaixo à esquerda; a tecla Esc também fecha. Com o tradutor aberto, o VLibras pega todo toque na página para traduzir o texto tocado; o toque no "Fechar Libras" é tratado antes (na janela, na fase de captura) e não vai para o VLibras.
 - **Tamanho:** abre sempre a janela pequena (o "Expandir" do VLibras voltava sozinho a cada abertura) e, no celular, a janela fica com 85% do tamanho.
 - **Testes:** a etapa do Libras ao vivo confere os ícones locais, o "Fechar Libras" em tela cheia, a reabertura pequena e o Esc.
+
+## App limpo: sem rodapé, relógio e sino (03/12/2026, branch `app-limpo`)
+
+Pedido do grupo: tirar o rodapé e tudo o que não serve num app; data e hora bem discretas; notificações com um ícone; app bem limpo.
+
+| Antes | Agora |
+|---|---|
+| Rodapé verde em toda tela (quem fez, cinco links, encarregado) | Sem rodapé. Na entrada ficam só os links **Privacidade · Termos · Sobre**, porque o aviso de privacidade precisa estar à vista antes de entrar ou se inscrever (LGPD). Depois de entrar, tudo isso está no "Mais"; o contato do encarregado continua no aviso de privacidade |
+| Quadro "Feito por" com os nomes do grupo na entrada | Os nomes ficam no "Sobre" (e nos slides) |
+| Botão da conta com avatar e nome (no computador) | Só o avatar com a inicial; o nome aparece dentro do menu. Para o visitante, só o ícone de acessibilidade |
+| Sem data e hora | No topo, em duas linhas pequenas: **15:55** e **qui, 3 dez**. Atualiza sozinho; com texto grande no celular, fica só a hora |
+| Pendências só no Início | **Sino** no topo com o número de avisos (vermelho quando há algo urgente). Toque abre a lista, com o urgente primeiro; tocar num aviso leva ao caso. São as mesmas pendências do Início (`PEP.telas.avisos(u)`), mais as evoluções para validar (supervisão), a fila (técnica) e, para o paciente, a sessão da semana ainda sem confirmação |
+| Frase explicando a página "Mais" | Saiu (cada item continua com a sua descrição curta) |
+
+Testes: etapa nova `app_limpo` (relógio, sino por perfil, painel, um painel de cada vez, Esc, toque leva ao caso, axe com o painel aberto, texto em 200% num celular de 360 px).
 
 ## Registro de decisões
 

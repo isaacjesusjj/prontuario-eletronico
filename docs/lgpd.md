@@ -4,7 +4,7 @@ Rascunho preparado pelo grupo para a instituição completar e validar com o jur
 
 ## 1. Encarregado de dados (art. 41)
 
-- Nome e contato publicados no aviso de privacidade e no rodapé do site.
+- Nome e contato publicados no aviso de privacidade (`#/privacidade#encarregado`), com link na tela de entrada e no "Mais".
 - Recebe os pedidos dos titulares (no protótipo, a tela **Pedidos LGPD** faz esse papel), responde à ANPD e orienta a equipe.
 - Prazo adotado para responder ao titular: 15 dias (art. 19, II).
 
@@ -68,7 +68,7 @@ Operador: provedor do banco em nuvem (Supabase, região São Paulo), sob contrat
 
 | Documento | Onde está | Quem aceita | Como fica registrado |
 |---|---|---|---|
-| Aviso de privacidade | `#/privacidade` (rodapé de todas as telas) | Todos (ciência) | Versão gravada na inscrição |
+| Aviso de privacidade | `#/privacidade` (link na entrada e no "Mais") | Todos (ciência) | Versão gravada na inscrição |
 | Termos de uso | `#/termos` | Pacientes com conta | Tabela `aceites` |
 | Termo de responsabilidade e sigilo | 1º acesso da equipe | Estagiários, supervisores, técnicos, direção | Tabela `aceites` (Res. CFP 05/2025, art. 10, III) |
 | Consentimentos por finalidade | Triagem; "Meus dados" do paciente | Paciente ou responsável | Tabela `consentimentos`: um registro por mudança, com data, quem registrou e versão do termo |

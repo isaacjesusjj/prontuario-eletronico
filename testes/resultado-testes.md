@@ -1,13 +1,13 @@
 # Resultado dos testes do site
 
-Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), com axe-core 4.14.0.
+Gerado por `testes/testar_site.py` em 03/12/2026 19:12, no Chrome (Playwright), com axe-core 4.14.0.
 
-**684 de 684 verificações passaram.** Acessibilidade: 99 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
+**700 de 700 verificações passaram.** Acessibilidade: 100 telas conferidas (WCAG 2.0/2.1/2.2, níveis A e AA).
 
 | Área | Passaram | Falharam |
 |---|---|---|
 | Público | 7 | 0 |
-| Acessibilidade | 109 | 0 |
+| Acessibilidade | 110 | 0 |
 | Inscrição | 5 | 0 |
 | Validadores | 11 | 0 |
 | LGPD | 16 | 0 |
@@ -43,7 +43,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | Menu da conta | 5 | 0 |
 | Pedidos | 1 | 0 |
 | Computador | 1 | 0 |
-| Créditos | 3 | 0 |
+| Créditos | 2 | 0 |
 | Clareza | 3 | 0 |
 | Libras | 6 | 0 |
 | Risco | 17 | 0 |
@@ -84,6 +84,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | Menus | 4 | 0 |
 | Exportação | 8 | 0 |
 | Pedidos LGPD | 2 | 0 |
+| App limpo | 16 | 0 |
 | Desempenho | 3 | 0 |
 | Console | 1 | 0 |
 
@@ -179,7 +180,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Anexos | arquivo renomeado para .pdf é recusado (confere o conteúdo, não só a extensão) |  |
 | ✓ | Anexos | arquivo acima de 10 MB é recusado |  |
 | ✓ | Anexos | PDF válido guardado com hash e nome seguro |  |
-| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:38083/283ef5bb-1d2e-4f6b-b0a0-5648511e |
+| ✓ | Anexos | anexo abre do armazenamento do navegador | blob:http://localhost:38145/c966309d-8768-4f99-9999-6f820276 |
 | ✓ | Agenda | visão de semana |  |
 | ✓ | Acessibilidade | Estagiária Bia · Agenda · semana: sem violações WCAG A/AA |  |
 | ✓ | Agenda | visão de mês |  |
@@ -213,7 +214,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Triagem | a triagem abre na etapa 1 de 4 (Identificação), com a faixa das quatro etapas |  |
 | ✓ | Validadores | triagem: CPF com dígitos repetidos é recusado ao continuar (a etapa não avança) |  |
 | ✓ | Triagem | "Continuar" leva à etapa 2 e o foco vai ao título dela (o leitor de tela anuncia "Etapa 2 de 4") |  |
-| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 400.776.342-92 Telefone (11) 90000-1001 Acolhimento e risco Alte |
+| ✓ | Triagem | a etapa 4 mostra o resumo para conferir antes de concluir, com "Alterar" em cada etapa | Identificação Alterar Identificação Nome Pessoa Inscrita 01 Nascimento 21/05/1999 · 27 anos CPF 814.870.343-42 Telefone (11) 90000-1001 Acolhimento e risco Alte |
 | ✓ | Acessibilidade | Técnica Ana · Triagem · etapa 4 com o resumo: sem violações WCAG A/AA |  |
 | ✓ | LGPD | triagem: alocar sem contrato terapêutico é recusado, e a triagem volta à etapa do erro com o foco no campo |  |
 | ✓ | Triagem | triagem cria paciente, caso ativo, anamnese v1 e um consentimento por finalidade |  |
@@ -320,13 +321,12 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Computador | a navegação vira uma coluna à esquerda com os 8 itens, sem o "Mais" |  |
 | ✓ | Identidade | topo verde (menos branco) e, na entrada, a marca grande fica na faixa verde (a do topo some para não repetir) |  |
 | ✓ | Identidade | logotipo da Faculdade embaixo do Vinculum, menor (até 34 px de altura) e nítido em tela densa (o arquivo tem o dobro dos pixels mostrados) |  |
-| ✓ | Créditos | a entrada mostra "Quem fez o Vinculum" com os três nomes do grupo | Daniel Dantas, Dilson Rodrigues, Isaac de Jesus Lima |
-| ✓ | Créditos | o rodapé de toda tela traz os nomes do grupo e o logotipo branco da Faculdade |  |
+| ✓ | Créditos | app sem rodapé: a entrada deixa só os links de privacidade, termos e sobre (quem fez fica no "Sobre") |  |
 | ✓ | Acessibilidade | Entrada e clareza · Celular · entrada: sem violações WCAG A/AA |  |
 | ✓ | Senha | "Esqueci minha senha" abre uma tela curta que diz a quem pedir (equipe: coordenação; paciente: psicóloga técnica) |  |
 | ✓ | Acessibilidade | Entrada e clareza · Esqueci minha senha: sem violações WCAG A/AA |  |
 | ✓ | Senha | quem já entrou não fica na tela de "Esqueci minha senha" (volta ao início) |  |
-| ✓ | Créditos | depois de entrar, o rodapé continua com os nomes do grupo e a marca volta ao topo |  |
+| ✓ | Créditos | depois de entrar, a marca volta ao topo, sem rodapé embaixo |  |
 | ✓ | Clareza | cada aba do prontuário tem uma frase dizendo o que há nela |  |
 | ✓ | Clareza | no "Mais", cada item tem uma explicação curta |  |
 | ✓ | Clareza | as telas principais têm uma frase logo abaixo do título explicando para que servem |  |
@@ -453,7 +453,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Busca | a busca acha o paciente da própria dupla (sem acento e sem diferenciar maiúscula) e o nome não vai para o endereço |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Busca de paciente: sem violações WCAG A/AA |  |
 | ✓ | Busca | paciente de outra dupla não aparece na busca |  |
-| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 03/12/2026 15:48. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
+| ✓ | Acesso | depois do login aparecem o último acesso e as 2 tentativas sem sucesso desde então | Seu último acesso foi em 03/12/2026 16:08. Desde então, 2 tentativa(s) de entrar com o seu usuário não deram certo. Se n |
 | ✓ | Acesso | o aviso de último acesso fecha |  |
 | ✓ | Acessibilidade | Cadastro, busca e auditoria · Editar cadastro com contato de emergência: sem violações WCAG A/AA |  |
 | ✓ | Cadastro | contato de emergência sem telefone é recusado |  |
@@ -523,7 +523,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Anexos | o paciente baixa o arquivo liberado, e o download fica na auditoria |  |
 | ✓ | Anexos | arquivo com conteúdo diferente do registrado não abre e o caso vai para a auditoria | Este arquivo não confere com o que foi anexado e não foi aberto. Avise a psicóloga técnica. |
 | ✓ | Cópia | senha da cópia curta é recusada |  |
-| ✓ | Cópia | a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro | vinculum-copia-202612031549.vinculum |
+| ✓ | Cópia | a cópia baixada é cifrada (AES-GCM, chave por PBKDF2) e não mostra nenhum dado em claro | vinculum-copia-202612031609.vinculum |
 | ✓ | Cópia | senha da cópia errada: a restauração recusa e nada muda |  |
 | ✓ | Cópia | arquivo adulterado (um caractere trocado): a restauração recusa |  |
 | ✓ | Cópia | com a senha certa, a cópia é conferida e mostra o que tem antes de restaurar |  |
@@ -533,7 +533,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Ajustes do celular | sem a faixa "Protótipo acadêmico" no topo nem no rodapé |  |
 | ✓ | Ajustes do celular | a descrição do site (meta) e o manifesto do aplicativo não falam em protótipo |  |
 | ✓ | Ajustes do celular | "Sobre" curto: o que é, em poucas palavras e quem fez, sem as versões antigas nem a tabela técnica |  |
-| ✓ | Ajustes do celular | "Sobre" cabe em até 2,5 telas do celular | 1301 |
+| ✓ | Ajustes do celular | "Sobre" cabe em até 2,5 telas do celular | 1090 |
 | ✓ | Acessibilidade | Ajustes do celular · Sobre (curto): sem violações WCAG A/AA |  |
 | ✓ | Ajustes do celular | tabelas que viram lista: nenhum rótulo de coluna invade a linha de baixo (mesmo em duas linhas) | 67 dados, 0 sobrepostos: [] |
 | ✓ | Ajustes do celular | "Ver os números" do gráfico: tabela compacta, uma linha por mês (não vira quatro linhas por mês) |  |
@@ -594,10 +594,10 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Banco (simulado) | login errado: nada é gravado no banco 'em nome de visitante' (fica no registro do Supabase Auth) |  |
 | ✓ | Banco (simulado) | login pelo Supabase Auth e dados carregados da API |  |
 | ✓ | Banco (simulado) | gravação aceita a resposta 201 sem corpo (Prefer: return=minimal) |  |
-| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-12-03T18:50:00.000Z |
+| ✓ | Banco (simulado) | data e hora vão com fuso (ISO em UTC), não como hora local solta | 2026-12-03T19:10:00.000Z |
 | ✓ | Banco (simulado) | evento de auditoria vai sem hora e sem hash (quem carimba e encadeia é o banco) |  |
 | ✓ | Banco (simulado) | token de acesso curto é renovado sozinho antes de vencer |  |
-| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx7wuckzr9fm |
+| ✓ | Banco (simulado) | anexo vai para o Storage no caminho <caso>/<arquivo> | /storage/v1/object/anexos/c01/arq-mx7xk03bondz |
 | ✓ | Banco (simulado) | nenhum erro de JavaScript até aqui (respostas 201 e 204 sem corpo são aceitas) |  |
 | ✓ | Banco (simulado) | erro do servidor não leva para o console o conteúdo da linha recusada | Failed to load resource: the server responded with a status of 400 (Bad Request); Failed to load resource: the server responded with a status of 400 (Bad Reques |
 | ✓ | Banco (simulado) | conta com segundo fator no Supabase: depois da senha, o site pede o código e ainda não entra |  |
@@ -655,13 +655,13 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Cadastro fora da fila | quem já está na fila não é cadastrado de novo: o aviso manda abrir a inscrição dela |  |
 | ✓ | Cadastro fora da fila | o resumo da etapa 4 mostra o texto digitado como texto (sem virar HTML) |  |
 | ✓ | Cadastro fora da fila | "Alterar" no resumo volta à etapa, com o que foi preenchido |  |
-| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx7wuwac0d4j"} |
+| ✓ | Cadastro fora da fila | concluir cria a inscrição (origem "equipe", já triada), o paciente e o caso | {"origem": "equipe", "status": "triada", "casoId": "cas-mx7xkjtmnqxv"} |
 | ✓ | Cadastro fora da fila | o cadastro direto não entra na fila de espera e fica na auditoria |  |
 | ✓ | Cadastro fora da fila | a inscrição pelo site fica com origem "formulario" |  |
 | ✓ | Cadastro fora da fila | visitante não cadastra pela triagem direta | Sem permissão: entre com a sua conta para continuar. |
 | ✓ | Estudantes | a supervisão abre a tela de estudantes (importar a turma), sem as contas da equipe |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Estudantes: sem violações WCAG A/AA |  |
-| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx7wv0ikf1fl', 'usu-mx7wv0lan5dl'] |
+| ✓ | Estudantes | a supervisão importa estudantes (as contas nascem com senha provisória) | ['usu-mx7xko3spze0', 'usu-mx7xko718kow'] |
 | ✓ | Duplas | ao montar duplas, a supervisão vê todos os estudantes cadastrados, com a situação de cada um | 11 de 11 |
 | ✓ | Duplas | quem está em outro grupo aparece só para consulta (sem botão de incluir) |  |
 | ✓ | Acessibilidade | Sugestões do grupo · Supervisora · Duplas com todos os estudantes: sem violações WCAG A/AA |  |
@@ -689,7 +689,7 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Jeito de app | supervisora: o ícone mostra quantas evoluções esperam validação (só o número) | [1] (esperado 1) |
 | ✓ | Jeito de app | ao sair, o selo do ícone é apagado | [1, 0] |
 | ✓ | Jeito de app | paciente nunca tem selo no ícone | [] |
-| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"2AyffsOyWjDZ1Mgb","dado |
+| ✓ | Criptografia | a cópia de trabalho no navegador fica cifrada (AES-GCM 256): nenhum nome nem texto de evolução em aberto | {"cofre":1,"alg":"AES-GCM-256","iv":"fLeNKd3WtIg4Q93Z","dado |
 | ✓ | Criptografia | a chave é AES-GCM de 256 bits e não exportável (nem o próprio site consegue ler a chave) | {'extraivel': False, 'alg': 'AES-GCM', 'bits': 256} recusado |
 | ✓ | Criptografia | o que foi gravado volta igual depois de recarregar (decifra certo) |  |
 | ✓ | Criptografia | cada gravação usa um vetor de inicialização (IV) novo |  |
@@ -699,25 +699,25 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Segurança | dentro de uma moldura (iframe), o site esconde tudo e só oferece abrir direto (contra clickjacking) |  |
 | ✓ | Segurança | nenhum texto malicioso vira HTML em 26 telas de 4 perfis (todo texto é escapado) |  |
 | ✓ | Segurança | o texto malicioso aparece como texto comum na tela (escapado, não apagado) |  |
-| ✓ | Celular (metas) | aba Sessões cabe em até 2,5 telas no celular (antes 6,3) | 2.4 telas |
+| ✓ | Celular (metas) | aba Sessões cabe em até 2,5 telas no celular (antes 6,3) | 2.1 telas |
 | ✓ | Celular (metas) | Sessões: as próximas ficam à vista e o histórico já registrado fica recolhido, com a contagem |  |
 | ✓ | Celular (metas) | Sessões: as opções de presença ficam juntas num controle só (grupo com nome para o leitor de tela) |  |
 | ✓ | Acessibilidade | Celular (metas) · Celular · Sessões do caso: sem violações WCAG A/AA |  |
-| ✓ | Celular (metas) | Evoluções da estagiária com o rascunho aberto: até 2,6 telas (antes 5,4) | 2.6 telas |
+| ✓ | Celular (metas) | Evoluções da estagiária com o rascunho aberto: até 2,6 telas (antes 5,4) | 2.3 telas |
 | ✓ | Celular (metas) | Evoluções: "Em andamento" vem antes de "Validadas", só a última validada fica aberta e as anteriores ficam recolhidas |  |
 | ✓ | Celular (metas) | o lembrete de como escrever fica dentro de "Nova evolução" (não no topo da aba) |  |
 | ✓ | Acessibilidade | Celular (metas) · Celular · Evoluções do caso: sem violações WCAG A/AA |  |
 | ✓ | Celular (metas) | abas do caso: a faixa rola até a aba atual (ex.: Documentos) e esmaece a ponta com abas escondidas | {'visivel': True, 'esq': True} |
-| ✓ | Celular (metas) | Resumo do caso: até 2,5 telas no celular (antes 4,9) | 2.4 telas |
+| ✓ | Celular (metas) | Resumo do caso: até 2,5 telas no celular (antes 4,9) | 2.1 telas |
 | ✓ | Celular (metas) | Resumo: demanda e objetivos à vista; o resto da anamnese, consentimentos e passagem recolhidos quando não há pendência |  |
 | ✓ | Celular (metas) | cabeçalho do caso enxuto: quem atende na mesma linha da idade e do grupo (antes, cinco linhas) | 119 px |
 | ✓ | Acessibilidade | Celular (metas) · Celular · Resumo do caso: sem violações WCAG A/AA |  |
 | ✓ | Celular (metas) | tabela no celular: rótulo e valor na mesma linha, e a tabela continua tabela para o leitor de tela (role) |  |
-| ✓ | Celular (metas) | Evoluções da supervisora (ler e validar): até 2,5 telas (antes 5,4) | 1.9 telas |
-| ✓ | Celular (metas) | triagem em 4 etapas: cada etapa cabe em até 2,5 telas no celular (antes, a página única tinha 3,6) | 2.2 · 1 · 1.5 · 1.8 telas |
+| ✓ | Celular (metas) | Evoluções da supervisora (ler e validar): até 2,5 telas (antes 5,4) | 1.7 telas |
+| ✓ | Celular (metas) | triagem em 4 etapas: cada etapa cabe em até 2,5 telas no celular (antes, a página única tinha 3,6) | 2 · 1 · 1.2 · 1.6 telas |
 | ✓ | Celular (metas) | triagem no celular: a faixa mostra só os números, sem rolar para o lado (o nome da etapa está no título) |  |
 | ✓ | Acessibilidade | Celular (metas) · Celular · Triagem (etapa 4, resumo): sem violações WCAG A/AA |  |
-| ✓ | Celular (metas) | inscrição em 2 etapas: cada uma cabe em até 2,5 telas no celular | 1.7 · 1.6 telas |
+| ✓ | Celular (metas) | inscrição em 2 etapas: cada uma cabe em até 2,5 telas no celular | 1.4 · 1.4 telas |
 | ✓ | Acessibilidade | Celular (metas) · Celular · Inscrição (etapa 2): sem violações WCAG A/AA |  |
 | ✓ | Proteção de dados | o que a outra aba grava chega a esta aba na hora, com aviso | Atualizado com o que foi salvo em outra aba. |
 | ✓ | Proteção de dados | gravar nesta aba não apaga o que a outra aba fez (antes, a última aba a gravar vencia) |  |
@@ -770,7 +770,24 @@ Gerado por `testes/testar_site.py` em 03/12/2026 18:52, no Chrome (Playwright), 
 | ✓ | Pedidos LGPD | pedido a 3 dias ou menos do prazo vira pendência no painel da técnica |  |
 | ✓ | Indicadores | a supervisão só filtra pelos grupos dela | ['', 'g-a'] |
 | ✓ | Acessibilidade | Telas de gestão · Celular · Indicadores: sem violações WCAG A/AA |  |
-| ✓ | Celular (metas) | Estudantes e contas no celular: de 4,9 para até 3,1 telas (lista e importação recolhida) | 3.1 telas |
+| ✓ | Celular (metas) | Estudantes e contas no celular: de 4,9 para até 3,1 telas (lista e importação recolhida) | 2.8 telas |
+| ✓ | App limpo | data e hora curtas no topo ("14:32" e "qua, 3 dez"), iguais às do aparelho | 16:12 · qui, 3 dez |
+| ✓ | App limpo | o relógio se atualiza sozinho (a hora muda sem redesenhar a tela) |  |
+| ✓ | App limpo | visitante: sem sino; acessibilidade só com o ícone (o nome fica para o leitor de tela) |  |
+| ✓ | App limpo | ana.tecnica: o sino mostra o número de avisos (10) e o leitor de tela ouve "Avisos: …" | 9+ |
+| ✓ | App limpo | bia.estagiaria: o sino mostra o número de avisos (3) e o leitor de tela ouve "Avisos: …" | 3 |
+| ✓ | App limpo | estagiária: o sino lista as mesmas pendências do Início |  |
+| ✓ | App limpo | conta só com o avatar (a inicial): o nome aparece dentro do menu |  |
+| ✓ | App limpo | o sino abre o painel de avisos (aria-expanded) com os itens |  |
+| ✓ | App limpo | no painel, o urgente vem primeiro | perigo, info, info |
+| ✓ | App limpo | abrir a conta fecha os avisos (um painel de cada vez) |  |
+| ✓ | App limpo | Esc fecha os avisos e o foco volta ao sino |  |
+| ✓ | App limpo | tocar num aviso leva ao caso e fecha o painel |  |
+| ✓ | Acessibilidade | App limpo · Painel de avisos aberto: sem violações WCAG A/AA |  |
+| ✓ | App limpo | helena.supervisora: o sino mostra o número de avisos (5) e o leitor de tela ouve "Avisos: …" | 5 |
+| ✓ | App limpo | paciente: sessão da semana sem confirmação aparece no sino e sai ao confirmar | 1 → 0 |
+| ✓ | App limpo | sem avisos: sino sem número e "Nada pendente" no painel |  |
+| ✓ | App limpo | com o texto em 200% num celular de 360 px, o topo cabe (sem rolagem lateral) e fica só a hora |  |
 | ✓ | Desempenho | todos os scripts do index.html têm defer (baixam juntos e rodam na mesma ordem) | 32 scripts |
 | ✓ | Desempenho | com a rede lenta, os scripts descem juntos (no máximo 2 levas, antes eram 30) | 1 levas para 32 scripts |
 | ✓ | Desempenho | com defer, os scripts continuam rodando na ordem (a entrada abre e o PEP tem tudo) |  |

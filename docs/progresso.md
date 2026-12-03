@@ -1,5 +1,7 @@
 # Progresso do trabalho
 
+**03/12/2026, branch `app-limpo` (ainda não publicado, sobre o `libras-celular`):** app sem rodapé; no topo, data e hora curtas, sino de avisos com o número (as pendências do Início) e só o avatar; na entrada, só os links de privacidade, termos e sobre. Site 700 de 700; banco 239 de 239.
+
 **03/12/2026, branch `libras-celular` (ainda não publicado):** Libras no celular: a janela do VLibras abre pequena (e menor ainda em tela de até 640 px), ganha o botão "Fechar Libras" (e Esc) e os ícones aparecem no iPhone (servidos como blob). Site 684 de 684; banco 239 de 239.
 
 **03/12/2026, publicado:** dois endereços com o mesmo código: a raiz é o sistema da clínica (com o banco ligado, sem contas de demonstração) e `/demo/` é a demonstração (dados fictícios no navegador; nunca usa o banco), para onde aponta o QR Code da apresentação. Site 681 de 681; banco 239 de 239.

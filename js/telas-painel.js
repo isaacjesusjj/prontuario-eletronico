@@ -110,14 +110,14 @@ PEP.telas = PEP.telas || {};
     return l;
   }
 
-  function painelEstagiario(u) {
+  // Pendências de cada perfil: as mesmas no Início e no sino do topo (ui.js)
+  function pendenciasEstagiario(u) {
     var casos = PEP.regras.casosVisiveis(u);
     var ativos = casos.filter(function (c) { return c.status === 'ativo'; });
     var ids = casos.map(function (c) { return c.id; });
     var minhas = PEP.db.evolucoes.filter(function (e) { return ids.indexOf(e.casoId) !== -1 && e.autorId === u.id; });
     var devolvidas = minhas.filter(function (e) { return e.status === 'devolvida'; });
     var rascunhos = minhas.filter(function (e) { return e.status === 'rascunho'; });
-    var sessoes = proximasSessoes(ativos);
     var caso = function (e) { return PEP.util.porId(PEP.db.casos, e.casoId); };
 
     // Sessão com presença e ainda sem evolução (dentro do prazo): o atalho abre a "Nova evolução" com a sessão escolhida.
@@ -132,18 +132,36 @@ PEP.telas = PEP.telas || {};
         aEscrever.push(item('info', linkCaso(c, 'evolucoes'), 'Sessão de ' + (s.data === PEP.util.hoje() ? 'hoje' : data(s.data)) + ', ' + esc(s.hora) + ': falta a evolução.', PEP.ui.botaoEscreverEvolucao(c.id, s.id)));
       });
     });
-    var pend = pendenciasRisco(ativos, false)
+    return pendenciasRisco(ativos, false)
       .concat(devolvidas.map(function (e) { return item('alerta', linkCaso(caso(e), 'evolucoes'), 'Evolução de ' + data(e.data) + ' devolvida. Supervisão: ' + esc(e.comentarioSupervisor)); }))
       .concat(pendenciasDosCasos(ativos, u))
       .concat(aEscrever)
       .concat(rascunhos.map(function (e) { return item('info', linkCaso(caso(e), 'evolucoes'), 'Rascunho de evolução de ' + data(e.data) + '.'); }));
+  }
+
+  function painelEstagiario(u) {
+    var casos = PEP.regras.casosVisiveis(u);
+    var ativos = casos.filter(function (c) { return c.status === 'ativo'; });
+    var ids = casos.map(function (c) { return c.id; });
+    var minhas = PEP.db.evolucoes.filter(function (e) { return ids.indexOf(e.casoId) !== -1 && e.autorId === u.id; });
+    var aTerminar = minhas.filter(function (e) { return e.status === 'devolvida' || e.status === 'rascunho'; });
+    var sessoes = proximasSessoes(ativos);
+    var pend = pendenciasEstagiario(u);
 
     var html = '<h1>Olá, ' + esc(u.nome) + '</h1><p class="subtitulo">' + esc(PEP.regras.descricaoUsuario(u)) + '</p>';
     if (!PEP.regras.alocacaoDoEstagiario(u.id)) {
       html += '<div class="aviso info">Você não tem vínculo de estágio ativo neste semestre, por isso não vê casos. O acesso aos prontuários nasce e termina com o vínculo.</div>';
     }
-    return html + PEP.ui.numeros([[ativos.length, 'casos ativos'], [devolvidas.length + rascunhos.length, 'evoluções a terminar'], [sessoes.length, 'próximas sessões']]) +
+    return html + PEP.ui.numeros([[ativos.length, 'casos ativos'], [aTerminar.length, 'evoluções a terminar'], [sessoes.length, 'próximas sessões']]) +
       '<div class="grade-2">' + PEP.ui.listaPendencias(pend) + listaSessoes(sessoes, true, u) + '</div>';
+  }
+
+  function pendenciasSupervisor(u) {
+    var ativos = PEP.regras.casosVisiveis(u).filter(function (c) { return c.status === 'ativo'; });
+    var max = PEP.regra('maxEstagiariosPorGrupo');
+    var cheios = PEP.db.grupos.filter(function (g) { return g.supervisorId === u.id && PEP.regras.estagiariosDoGrupo(g.id).length > max; });
+    return pendenciasRisco(ativos, true).concat(pendenciasSemDupla(u)).concat(pendenciasDosCasos(ativos))
+      .concat(cheios.map(function (g) { return item('alerta', '<strong>' + esc(g.nome) + '</strong>', 'Mais de ' + max + ' estagiários no grupo. Referência da Res. CFP 05/2025, art. 5º (hoje suspenso por liminar do STF).'); }));
   }
 
   function painelSupervisor(u) {
@@ -153,11 +171,7 @@ PEP.telas = PEP.telas || {};
     var fila = PEP.db.evolucoes.filter(function (e) { return ids.indexOf(e.casoId) !== -1 && e.status === 'enviada'; });
     var grupos = PEP.db.grupos.filter(function (g) { return g.supervisorId === u.id; });
     var nEst = grupos.reduce(function (t, g) { return t + PEP.regras.estagiariosDoGrupo(g.id).length; }, 0);
-    var max = PEP.regra('maxEstagiariosPorGrupo');
-    var cheios = grupos.filter(function (g) { return PEP.regras.estagiariosDoGrupo(g.id).length > max; });
-
-    var pend = pendenciasRisco(ativos, true).concat(pendenciasSemDupla(u)).concat(pendenciasDosCasos(ativos))
-      .concat(cheios.map(function (g) { return item('alerta', '<strong>' + esc(g.nome) + '</strong>', 'Mais de ' + max + ' estagiários no grupo. Referência da Res. CFP 05/2025, art. 5º (hoje suspenso por liminar do STF).'); }));
+    var pend = pendenciasSupervisor(u);
 
     var validar = '<section class="cartao" aria-labelledby="titulo-validar"><div class="cabecalho-cartao"><h2 id="titulo-validar">Para validar</h2><a href="#/supervisao">Validação</a></div>' +
       (fila.length ? '<ul class="lista-itens">' + fila.map(function (e) {
@@ -172,7 +186,7 @@ PEP.telas = PEP.telas || {};
       '<div class="cartao">' + PEP.grafico.atendimentosPorMes(PEP.regras.indicadores(u).porMes, 'Atendimentos por mês nos meus grupos') + '</div>';
   }
 
-  function painelTecnico(u) {
+  function pendenciasTecnico(u) {
     var fila = PEP.db.inscricoes.filter(function (i) { return i.status === 'aguardando'; });
     var dup = fila.filter(function (i) { return i.duplicidade; });
     var urgentes = fila.filter(function (i) { return i.sinalUrgencia; });
@@ -201,6 +215,15 @@ PEP.telas = PEP.telas || {};
     var agendaAbertos = (PEP.db.pedidosAgenda || []).filter(function (p) { return p.status === 'aberto'; });
     if (agendaAbertos.length) pend.push(item('info', '<a href="#/pedidos-agenda">Pedidos de agendamento</a>', agendaAbertos.length + ' em aberto (novo horário, remarcação ou cancelamento).'));
     if (pedidos.length || lgpd.length) pend.push(item('info', '<a href="#/solicitacoes">Pedidos dos pacientes</a>', pedidos.length + ' pedido(s) de cópia do prontuário e ' + lgpd.length + ' pedido(s) LGPD em aberto.'));
+    return pend;
+  }
+
+  function painelTecnico(u) {
+    var fila = PEP.db.inscricoes.filter(function (i) { return i.status === 'aguardando'; });
+    var semGrupo = PEP.db.casos.filter(function (c) { return c.status === 'aguardando-alocacao'; });
+    var pedidos = PEP.db.solicitacoes.filter(function (s) { return s.status !== 'entregue'; });
+    var lgpd = PEP.db.pedidosTitular.filter(function (p) { return p.status === 'aberto'; });
+    var pend = pendenciasTecnico(u);
 
     return '<h1>Olá, ' + esc(u.nome) + '</h1><p class="subtitulo">' + esc(PEP.regras.descricaoUsuario(u)) + ' · ' + esc(u.crp) + '</p>' +
       PEP.telas.campoBusca(u) +   // localizar paciente direto do painel (sugestão do grupo, 11/11)
@@ -293,6 +316,30 @@ PEP.telas = PEP.telas || {};
       (a.falhas ? ' <strong>Desde então, ' + a.falhas + ' tentativa(s) de entrar com o seu usuário não deram certo.</strong> Se não foi você, troque a senha em <a href="#/conta">Minha conta</a> e avise a técnica.' : '') +
       '</span><button class="botao secundario pequeno" data-acao="fechar-aviso-acesso">Fechar</button></div></div>';
   }
+
+  // Sino do topo (ui.js): as pendências do Início e, à frente, o que o selo do ícone conta
+  // (evoluções para validar, inscrições na fila). Paciente: sessões dos próximos 7 dias ainda sem confirmação.
+  PEP.telas.avisos = function (u) {
+    if (!u || !PEP.db) return [];
+    if (u.perfil === 'estagiario') return pendenciasEstagiario(u);
+    if (u.perfil === 'supervisor') {
+      var ids = PEP.regras.casosVisiveis(u).map(function (c) { return c.id; });
+      var n = PEP.db.evolucoes.filter(function (e) { return ids.indexOf(e.casoId) !== -1 && e.status === 'enviada'; }).length;
+      return (n ? [item('info', '<a href="#/supervisao">Validação</a>', n + (n === 1 ? ' evolução enviada' : ' evoluções enviadas') + ' para validar.')] : []).concat(pendenciasSupervisor(u));
+    }
+    if (u.perfil === 'tecnico') {
+      var f = PEP.db.inscricoes.filter(function (i) { return i.status === 'aguardando'; }).length;
+      return pendenciasTecnico(u).concat(f ? [item('info', '<a href="#/fila">Fila de espera</a>', f + (f === 1 ? ' inscrição aguardando' : ' inscrições aguardando') + ' triagem.')] : []);
+    }
+    if (u.perfil === 'paciente') {
+      var casos = PEP.db.casos.filter(function (c) { return c.pacienteId === u.pacienteId && c.status === 'ativo'; });
+      var limite = PEP.util.somarDias(PEP.util.hoje(), 7);
+      return proximasSessoes(casos).filter(function (s) { return !s.confirmada && !s.avisoPaciente && s.data <= limite; }).map(function (s) {
+        return item('info', '<a href="#/painel">Sessão ' + PEP.util.diaRelativo(s.data) + ', ' + esc(s.hora) + '</a>', 'Confirme a presença no Início.');
+      });
+    }
+    return [];
+  };
 
   PEP.telas.painel = function (u) {
     var aviso = avisoUltimoAcesso();

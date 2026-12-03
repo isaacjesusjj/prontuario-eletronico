@@ -257,6 +257,7 @@ window.PEP = PEP;
   PEP.acoes = {
     // ----- Menu da conta, acessibilidade e entrada -----
     'menu-conta': function () { PEP.ui.alternarConta(); },
+    avisos: function () { PEP.ui.alternarAvisos(); },
     'fonte-menor': function () { PEP.acessibilidade.mudarFonte(-1); },
     'fonte-maior': function () { PEP.acessibilidade.mudarFonte(1); },
     'alto-contraste': function () { PEP.acessibilidade.alternarContraste(); },

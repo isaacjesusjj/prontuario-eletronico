@@ -127,7 +127,6 @@ PEP.app = (function () {
     document.body.setAttribute('data-tela', rota.nome);   // o CSS ajusta o topo na entrada
     PEP.ui.desenharTopo(u);
     PEP.ui.desenharMenu(u, window.location.hash);
-    PEP.ui.desenharRodape();
     PEP.ui.definirTitulo(TITULOS[rota.nome] || '');
     var app = document.getElementById('app');
     try {

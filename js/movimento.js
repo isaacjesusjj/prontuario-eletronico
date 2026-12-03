@@ -197,17 +197,22 @@ PEP.movimento = (function () {
     vigia.observe(app, { childList: true });
   })();
 
-  // ---------- Menu da conta ----------
+  // ---------- Menu da conta e avisos ----------
   // Ao abrir, desce do botão. Envolve a função do ui.js (ela continua fazendo tudo o que fazia).
-  var alternarConta = PEP.ui.alternarConta;
-  PEP.ui.alternarConta = function () {
-    var resposta = alternarConta.apply(this, arguments);
-    var menu = document.getElementById('menu-conta');
-    if (menu && !menu.hidden && ligado()) {
-      animar(menu, [{ opacity: 0, transform: 'translateY(-6px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: CURVA });
-    }
-    return resposta;
-  };
+  // O painel do sino desce do mesmo jeito.
+  function descer(nomeFuncao, idPainel) {
+    var original = PEP.ui[nomeFuncao];
+    PEP.ui[nomeFuncao] = function () {
+      var resposta = original.apply(this, arguments);
+      var painel = document.getElementById(idPainel);
+      if (painel && !painel.hidden && ligado()) {
+        animar(painel, [{ opacity: 0, transform: 'translateY(-6px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: CURVA });
+      }
+      return resposta;
+    };
+  }
+  descer('alternarConta', 'menu-conta');
+  descer('alternarAvisos', 'painel-avisos');
 
   // ---------- "Ver mais" (<details>) ----------
   // Ao abrir, o conteúdo aparece deslizando (só quando a pessoa abre: clique, Enter ou Espaço)

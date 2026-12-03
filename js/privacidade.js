@@ -37,7 +37,7 @@ PEP.privacidade = (function () {
   // ---------- Cobrir tela ----------
   // A cortina é um diálogo modal; o resto da página fica "inerte" (sem foco nem leitor de tela)
   var voltarPara = null;
-  function partes() { return [document.getElementById('topo'), document.querySelector('.layout'), document.getElementById('rodape')]; }
+  function partes() { return [document.getElementById('topo'), document.querySelector('.layout')]; }
   function cobrir() {
     var cortina = document.getElementById('cortina');
     voltarPara = document.activeElement;

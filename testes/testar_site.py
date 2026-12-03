@@ -961,12 +961,9 @@ def entrada_libras_e_clareza(nav, base):
     conferir("Identidade", "logotipo da Faculdade embaixo do Vinculum, menor (até 34 px de altura) e nítido em tela densa (o arquivo tem o dobro dos pixels mostrados)",
              caixa_logo["y"] >= caixa_h1["y"] + caixa_h1["height"] and caixa_logo["height"] <= 34
              and logo.evaluate("i => i.complete && i.naturalWidth >= 2 * i.getBoundingClientRect().width") and "branco" in (logo.get_attribute("src") or ""))
-    equipe = [n.strip() for n in s.p.locator(".equipe-projeto li").all_inner_texts()]
-    conferir("Créditos", "a entrada mostra \"Quem fez o Vinculum\" com os três nomes do grupo", equipe == ["Daniel Dantas", "Dilson Rodrigues", "Isaac de Jesus Lima"], ", ".join(equipe))
-    rodape = s.p.locator("#rodape").inner_text()
-    conferir("Créditos", "o rodapé de toda tela traz os nomes do grupo e o logotipo branco da Faculdade",
-             all(n in rodape for n in ["Daniel Dantas", "Dilson Rodrigues", "Isaac de Jesus Lima"])
-             and s.p.locator("#rodape img.logo-inst.branco").evaluate("i => i.complete && i.naturalWidth > 0"))
+    conferir("Créditos", "app sem rodapé: a entrada deixa só os links de privacidade, termos e sobre (quem fez fica no \"Sobre\")",
+             s.p.locator("#rodape, footer").count() == 0 and s.p.locator(".equipe-projeto").count() == 0
+             and all(s.p.locator(f'.links-entrada a[href="{r}"]').count() == 1 for r in ("#/privacidade", "#/termos", "#/sobre")))
     s.axe("Celular · entrada")
     # Esqueci minha senha
     s.clicar('a.link-senha')
@@ -978,8 +975,8 @@ def entrada_libras_e_clareza(nav, base):
     s.entrar("bia.estagiaria")
     s.ir("#/esqueci-senha")
     conferir("Senha", "quem já entrou não fica na tela de \"Esqueci minha senha\" (volta ao início)", s.js("location.hash") == "#/painel")
-    conferir("Créditos", "depois de entrar, o rodapé continua com os nomes do grupo e a marca volta ao topo",
-             "Isaac de Jesus Lima" in s.p.locator("#rodape").inner_text() and s.js("getComputedStyle(document.querySelector('.marca-topo')).visibility") == "visible")
+    conferir("Créditos", "depois de entrar, a marca volta ao topo, sem rodapé embaixo",
+             s.js("getComputedStyle(document.querySelector('.marca-topo')).visibility") == "visible" and s.p.locator("#rodape, footer").count() == 0)
     s.sair()
     # Clareza: cada aba do prontuário e cada item do "Mais" dizem o que têm
     s.entrar("helena.supervisora")
@@ -3503,6 +3500,93 @@ def ajustes_do_celular(nav, base):
     conferir("Ajustes do celular", "no computador (mouse), nada muda: o zoom do navegador continua", not s.js("document.documentElement.classList.contains('sem-pinca')"))
     s.fechar()
 
+def app_limpo(nav, base):
+    """Pedido de 03/12: "tire o rodapé, tudo que é inútil num app; hora e data bem minimalistas, notificações com um ícone".
+    Sem rodapé; no topo, data e hora curtas, o sino com o número de avisos (as pendências do Início) e só o avatar."""
+    CEL = {"width": 390, "height": 844}
+    s = Sessao(nav, base, "App limpo", viewport=CEL, reduced_motion="reduce")
+    s.abrir("#/entrar")
+    s.p.wait_for_selector("#app h1")
+    hora, dia = s.p.locator("#relogio .hora").inner_text(), s.p.locator("#relogio .dia").inner_text()
+    conferir("App limpo", "data e hora curtas no topo (\"14:32\" e \"qua, 3 dez\"), iguais às do aparelho",
+             re.fullmatch(r"\d\d:\d\d", hora) is not None and re.fullmatch(r"(dom|seg|ter|qua|qui|sex|sáb), \d{1,2} (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)", dia) is not None
+             and s.js("(() => { const t = PEP.ui.textoRelogio(); return t.hora + '|' + t.dia; })()") == hora + "|" + dia, f"{hora} · {dia}")
+    conferir("App limpo", "o relógio se atualiza sozinho (a hora muda sem redesenhar a tela)",
+             s.js("""(() => { const r = document.getElementById('relogio'); r.setAttribute('datetime', 'x'); r.querySelector('.hora').textContent = '--';
+                     document.dispatchEvent(new Event('visibilitychange')); return r.querySelector('.hora').textContent === PEP.ui.textoRelogio().hora; })()"""))
+    conferir("App limpo", "visitante: sem sino; acessibilidade só com o ícone (o nome fica para o leitor de tela)",
+             s.p.locator("#botao-avisos").count() == 0 and s.p.locator("#botao-conta").inner_text().strip() == "Acessibilidade"
+             and s.js("getComputedStyle(document.querySelector('#botao-conta .sr-only')).position") == "absolute")
+    s.fechar()
+
+    for conta in ("ana.tecnica", "bia.estagiaria", "helena.supervisora"):
+        s = Sessao(nav, base, "App limpo", viewport=CEL, reduced_motion="reduce")
+        s.entrar(conta)
+        n = s.js("PEP.telas.avisos(PEP.estado.usuarioAtual()).length")
+        selo = s.p.locator("#botao-avisos .selo-sino")
+        esperado = ("9+" if n > 9 else str(n)) if n else ""
+        conferir("App limpo", f"{conta}: o sino mostra o número de avisos ({n}) e o leitor de tela ouve \"Avisos: …\"",
+                 n > 0 and selo.inner_text().strip() == esperado and f"Avisos: {n} aviso" in s.p.locator("#botao-avisos .sr-only").inner_text(), selo.inner_text())
+        if conta == "bia.estagiaria":
+            # As pendências do Início são as do sino
+            conferir("App limpo", "estagiária: o sino lista as mesmas pendências do Início", n == s.p.locator("#titulo-pendencias").locator("xpath=../..").locator(".lista-itens li").count())
+            nome = s.js("PEP.estado.usuarioAtual().nome")
+            conferir("App limpo", "conta só com o avatar (a inicial): o nome aparece dentro do menu",
+                     s.p.locator("#botao-conta .nome-conta").count() == 0 and s.p.locator("#botao-conta .avatar").inner_text().strip() == nome[0].upper())
+            s.p.click("#botao-avisos")
+            conferir("App limpo", "o sino abre o painel de avisos (aria-expanded) com os itens", s.p.locator("#painel-avisos").is_visible()
+                     and s.p.get_attribute("#botao-avisos", "aria-expanded") == "true" and s.p.locator("#painel-avisos .lista-avisos li").count() == min(n, 8))
+            tipos = s.js("[...document.querySelectorAll('#painel-avisos .lista-avisos li')].map(l => l.className)")
+            ordem = {"perigo": 0, "alerta": 1, "info": 2}
+            conferir("App limpo", "no painel, o urgente vem primeiro", tipos == sorted(tipos, key=lambda t: ordem[t]), ", ".join(tipos))
+            s.p.click("#botao-conta")
+            conferir("App limpo", "abrir a conta fecha os avisos (um painel de cada vez)", s.p.locator("#menu-conta").is_visible() and not s.p.locator("#painel-avisos").is_visible()
+                     and s.p.get_attribute("#botao-avisos", "aria-expanded") == "false")
+            s.p.click("#botao-avisos")
+            s.p.keyboard.press("Escape")
+            conferir("App limpo", "Esc fecha os avisos e o foco volta ao sino", not s.p.locator("#painel-avisos").is_visible() and s.js("document.activeElement.id") == "botao-avisos")
+            s.p.click("#botao-avisos")
+            s.p.locator("#painel-avisos .lista-avisos a").first.click()
+            s.p.wait_for_timeout(200)
+            conferir("App limpo", "tocar num aviso leva ao caso e fecha o painel", s.js("location.hash").startswith("#/caso/") and not s.p.locator("#painel-avisos").is_visible())
+            s.ir("#/painel")
+            s.p.click("#botao-avisos")
+            s.axe("Painel de avisos aberto")
+            s.p.keyboard.press("Escape")
+        s.fechar()
+
+    # Paciente: sessão dos próximos 7 dias sem confirmação vira aviso; confirmando, o aviso some
+    s = Sessao(nav, base, "App limpo", viewport=CEL, reduced_motion="reduce")
+    s.entrar("paciente01")
+    antes = s.js("PEP.telas.avisos(PEP.estado.usuarioAtual()).length")
+    botao = s.p.locator('[data-acao="confirmar-sessao"]').first
+    if antes and botao.count():
+        botao.click()
+        s.p.wait_for_timeout(200)
+    depois = s.js("PEP.telas.avisos(PEP.estado.usuarioAtual()).length")
+    conferir("App limpo", "paciente: sessão da semana sem confirmação aparece no sino e sai ao confirmar",
+             antes >= 1 and depois == antes - 1 and s.p.locator("#botao-avisos .sr-only").inner_text().startswith("Avisos:"), f"{antes} → {depois}")
+    s.fechar()
+
+    # Direção: sino sem número, painel diz que está tudo em dia
+    s = Sessao(nav, base, "App limpo", viewport=CEL, reduced_motion="reduce")
+    s.entrar("marta.direcao")
+    s.p.click("#botao-avisos")
+    conferir("App limpo", "sem avisos: sino sem número e \"Nada pendente\" no painel",
+             s.p.locator("#botao-avisos .selo-sino").count() == 0 and "Nada pendente" in s.p.locator("#painel-avisos").inner_text())
+    s.fechar()
+
+    # Texto em 200% no celular: topo inteiro, sem rolagem lateral (o dia sai, fica a hora)
+    s = Sessao(nav, base, "App limpo", viewport={"width": 360, "height": 740}, reduced_motion="reduce")
+    s.entrar("ana.tecnica")
+    s.js("for (var i = 0; i < 6; i++) PEP.acessibilidade.mudarFonte(1)")
+    s.ir("#/painel")
+    conferir("App limpo", "com o texto em 200% num celular de 360 px, o topo cabe (sem rolagem lateral) e fica só a hora",
+             s.js("document.documentElement.scrollWidth") <= 360 and not s.p.locator("#relogio .dia").is_visible() and s.p.locator("#relogio .hora").is_visible()
+             and s.p.locator("#botao-avisos").is_visible() and s.p.locator("#botao-conta").is_visible())
+    s.fechar()
+
+
 def main():
     srv, base = servidor()
     with sync_playwright() as p:
@@ -3510,7 +3594,7 @@ def main():
         nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
         for etapa in (publico, estagiaria, supervisora, tecnica, paciente, direcao, vinculo_encerrado, inatividade, datas_relativas, celular_e_preferencias, navegacao_e_identidade, entrada_libras_e_clareza,
                       risco_e_seguranca, revisor_de_escrita, privacidade_na_tela, faltas_e_urgencia, contas, bloqueio_progressivo, rascunho_automatico,
-                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, ajustes_do_celular, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, endereco_de_demonstracao, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, desempenho):
+                      verificacao_duas_etapas, transicao_de_semestre, cadastro_busca_e_auditoria, documentos_e_comunicacoes, grafico_e_salas, consulta_auditoria, paginacao, pedidos_agenda, anexos_word_e_paciente, copia_seguranca, ajustes_do_celular, regras_nas_acoes, cargo_no_menu, valores_vazios, dialogo_de_confirmacao, adaptador_supabase, adaptador_supabase_mfa, endereco_de_demonstracao, aplicativo_e_movimento, sugestoes_do_grupo, jeito_de_app, seguranca_e_criptografia, telas_no_celular, protecao_de_dados, entrada_e_atalhos, telas_de_gestao, app_limpo, desempenho):
             try:
                 etapa(nav, base)
             except Exception as e:  # uma etapa quebrada não esconde as outras

@@ -52,7 +52,6 @@
   --sombra-flutuante: 0 12px 32px -8px rgba(16, 40, 28, .25);
   --fonte: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --verde-topo: #007931;   /* topo e faixa da entrada */
-  --verde-rodape: #154f29; /* rodapé */
   --pad-topo: 1.25rem;     /* espaço interno da área de conteúdo (muda com o tamanho da tela) */
   --pad-lado: 1rem;
   --topo-altura: 56px;
@@ -93,7 +92,7 @@ img { max-width: 100%; height: auto; }
   padding: 0 1rem;
 }
 /* Sobre o verde, o contorno de foco é branco (o verde sumiria) */
-.topo :focus-visible, .rodape :focus-visible, .faixa-entrada :focus-visible { outline-color: #fff; }
+.topo :focus-visible, .faixa-entrada :focus-visible { outline-color: #fff; }
 /* Os anéis da marca usam --anel-1 e --anel-2 (ver o símbolo no index.html): brancos sobre o verde */
 .marca-topo, .faixa-entrada { --anel-1: #fff; --anel-2: #bfe3cb; }
 .marca-topo { display: inline-flex; align-items: center; gap: .55rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.18rem; letter-spacing: -.01em; min-height: 44px; }
@@ -120,9 +119,32 @@ body[data-tela="entrar"] .marca-topo, body[data-tela="esqueci-senha"] .marca-top
   background: #fff; color: var(--verde-escuro);
   display: grid; place-items: center; font-weight: 700; font-size: .95rem;
 }
-.botao-conta .icone { width: 22px; height: 22px; }
-.botao-conta .nome-conta { display: none; font-weight: 600; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.botao-conta .texto-botao { font-weight: 600; padding-right: .5rem; }
+.botao-conta .icone { width: 24px; height: 24px; margin: 0 .4rem; }
+/* Data e hora: duas linhas pequenas, sem moldura (a hora em cima, o dia embaixo) */
+.relogio { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; margin-right: .2rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.relogio .hora { font-weight: 600; font-size: .95rem; letter-spacing: .01em; }
+.relogio .dia { font-size: .72rem; color: #d7eedf; }
+/* Sino de avisos: só o ícone; o número fica num selo no canto (vermelho quando há algo urgente) */
+.botao-sino { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #fff;
+  background: transparent; border: 1px solid transparent; border-radius: 50%; cursor: pointer; }
+.botao-sino .icone { width: 24px; height: 24px; }
+.botao-sino:hover { background: rgba(0, 0, 0, .15); border-color: rgba(255, 255, 255, .3); }
+.botao-sino[aria-expanded="true"] { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .55); }
+.selo-sino { position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+  background: #fff; color: var(--verde-escuro); font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; }
+.selo-sino.urgente { background: #b3261e; color: #fff; box-shadow: 0 0 0 2px var(--verde-topo); }
+/* Painel do sino: o mesmo cartão do menu da conta, com a lista de pendências */
+.painel-avisos { width: min(340px, calc(100vw - 24px)); max-height: min(70vh, 480px); overflow-y: auto; }
+.lista-avisos { list-style: none; margin: 0; padding: 0; }
+.lista-avisos li { display: flex; gap: .6rem; padding: .6rem 1rem; font-size: .9rem; line-height: 1.35; }
+.lista-avisos li + li { border-top: 1px solid var(--borda); }
+.lista-avisos .resto { min-width: 0; }
+.lista-avisos .resto a { font-weight: 600; }
+.lista-avisos small { display: block; color: var(--texto-suave); margin-top: .1rem; }
+.painel-avisos .vazio { padding: .8rem 1rem; margin: 0; }
+/* Na tela estreita com texto grande, o dia sai e fica só a hora */
+@media (max-width: 380px) { .relogio .dia { display: none; } }
+@media (max-width: 599px) { html.fonte-maxima .relogio .dia { display: none; } }
 
 /* Menu da conta: preferências da tela, Minha conta e Sair (abre pelo botão do topo) */
 .menu-conta {
@@ -133,9 +155,9 @@ body[data-tela="entrar"] .marca-topo, body[data-tela="esqueci-senha"] .marca-top
 }
 .menu-conta :focus-visible { outline-color: var(--verde); }   /* dentro do menu (fundo branco), o foco volta a ser verde */
 .menu-conta[hidden] { display: none; }
-.menu-conta-quem { padding: .6rem 1rem .7rem; border-bottom: 1px solid var(--borda); }
-.menu-conta-quem strong { display: block; }
-.menu-conta-quem span { color: var(--texto-suave); font-size: .85rem; }
+.menu-conta-quem, .titulo-avisos { padding: .6rem 1rem .7rem; border-bottom: 1px solid var(--borda); }
+.menu-conta-quem strong, .titulo-avisos strong { display: block; }
+.menu-conta-quem span, .titulo-avisos span { color: var(--texto-suave); font-size: .85rem; }
 .menu-conta ul { list-style: none; margin: 0; padding: 0; }
 .menu-conta li + li { border-top: 1px solid var(--borda); }
 .item-conta {
@@ -186,8 +208,6 @@ body.com-barra { padding-bottom: calc(var(--barra-altura) + env(safe-area-inset-
 /* Computador e tablet deitado: coluna à esquerda com todos os itens */
 @media (min-width: 960px) {
   .topo { padding: 0 1.5rem; }
-  .botao-conta { padding-right: .8rem; }
-  .botao-conta .nome-conta { display: inline; }
   /* A linha que separa a coluna do conteúdo é desenhada no fundo do layout: vai até o fim da página */
   .layout { display: grid; grid-template-columns: 236px minmax(0, 1fr);
     background: linear-gradient(var(--borda), var(--borda)) 236px 0 / 1px 100% no-repeat; }
@@ -216,29 +236,11 @@ body.com-barra { padding-bottom: calc(var(--barra-altura) + env(safe-area-inset-
   h1 { font-size: 1.85rem; }
 }
 
-/* ---------- Rodapé: enxuto e sempre no fim da tela ----------
-   O corpo da página é uma coluna: o conteúdo (.layout) cresce e empurra o rodapé para o fim, mesmo
-   quando a página é curta (antes o rodapé ficava no meio da tela, com uma faixa vazia embaixo). */
+/* ---------- Corpo: uma coluna ----------
+   App sem rodapé (03/12): o conteúdo (.layout) ocupa a altura toda da tela, mesmo quando a página é curta. */
 body { display: flex; flex-direction: column; }
 body > .layout { flex: 1 0 auto; }
-.rodape { flex-shrink: 0; background: var(--verde-rodape); color: #cfe5d7; padding: 1rem var(--pad-lado) 1.1rem; font-size: .82rem; line-height: 1.45; }
-.rodape a { color: #fff; }
 .conteudo > .logo-inst { margin: 0 0 1rem; }
-.rodape-dentro { max-width: 1100px; margin: 0 auto; display: grid; gap: .5rem; }
-.rodape-marca { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
-.rodape-marca .logo-inst { height: 28px; }
-.rodape nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.rodape nav a { font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; text-decoration: none; }
-.rodape nav a:hover { text-decoration: underline; }
-.rodape p { margin: 0; }
-.rodape .grupo { color: #fff; font-weight: 600; }
-.rodape .grupo span { color: #cfe5d7; font-weight: 400; }
-.rodape-nota { color: #b9d6c4; }
-@media (min-width: 960px) {
-  .rodape-dentro { grid-template-columns: auto 1fr; align-items: center; column-gap: 2rem; }
-  .rodape nav { justify-content: flex-end; }
-  .rodape-nota { grid-column: 1 / -1; }
-}
 .logo-inst { display: block; height: 32px; width: auto; }
 
 /* ---------- Componentes ---------- */
@@ -281,10 +283,10 @@ body > .layout { flex: 1 0 auto; }
 @media (min-width: 600px) { .lista-itens { margin: 0 -1.35rem -1.2rem; } }
 .lista-itens > li { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem 1.1rem; border-top: 1px solid var(--borda); }
 @media (min-width: 600px) { .lista-itens > li { padding: .8rem 1.35rem; } }
-.lista-itens .sinal { width: 9px; height: 9px; border-radius: 50%; flex: none; margin-top: .45rem; background: var(--borda-campo); }
-.lista-itens .perigo .sinal, .lista-itens .sinal.perigo { background: var(--perigo); }
-.lista-itens .alerta .sinal, .lista-itens .sinal.alerta { background: #c77700; }
-.lista-itens .info .sinal, .lista-itens .sinal.info { background: var(--info); }
+.lista-itens .sinal, .lista-avisos .sinal { width: 9px; height: 9px; border-radius: 50%; flex: none; margin-top: .45rem; background: var(--borda-campo); }
+.lista-itens .perigo .sinal, .lista-itens .sinal.perigo, .lista-avisos .perigo .sinal { background: var(--perigo); }
+.lista-itens .alerta .sinal, .lista-itens .sinal.alerta, .lista-avisos .alerta .sinal { background: #c77700; }
+.lista-itens .info .sinal, .lista-itens .sinal.info, .lista-avisos .info .sinal { background: var(--info); }
 .lista-itens .resto { flex: 1; min-width: 0; }
 .lista-itens .resto > a, .lista-itens .resto > strong { font-weight: 600; }
 .lista-itens small { display: block; color: var(--texto-suave); font-size: .86rem; margin-top: .1rem; }
@@ -459,13 +461,11 @@ details.ver-completa > summary { font-weight: 600; color: var(--verde-escuro); p
 .faixa-entrada + .entrada > :first-child { position: relative; margin-top: -2.4rem; }
 .link-senha { display: inline-flex; align-items: center; min-height: 32px; font-size: .9rem; font-weight: 600; margin-top: .2rem; }
 /* Entrada (Bloco 7): dois caminhos separados, "Entrar" (com as contas de demonstração recolhidas embaixo)
-   e "Quero atendimento"; quem fez numa linha discreta; restaurar como link */
+   e "Quero atendimento"; embaixo, só os links de privacidade, termos e sobre; restaurar como link */
 .contas-demo-detalhes { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--borda); }
 .caminho-atendimento p { margin: 0 0 .8rem; }
-.equipe-projeto { text-align: center; margin: 1.2rem 0 .4rem; }
-.equipe-projeto p { margin: 0; }
-.equipe-projeto ul { list-style: none; margin: .15rem 0 .25rem; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .9rem; }
-.equipe-projeto li { font-weight: 600; font-size: .92rem; }
+.links-entrada { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 1.2rem; margin: 1rem 0 .2rem; font-size: .86rem; }
+.links-entrada a { display: inline-flex; align-items: center; min-height: 44px; color: var(--texto-suave); text-underline-offset: 3px; }
 .link-discreto { display: block; margin: .6rem auto 0; min-height: 32px; padding: 0 .4rem; background: none; border: 0; font: inherit; font-size: .84rem;
   color: var(--texto-suave); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-discreto:hover { color: var(--verde-escuro); }
@@ -507,7 +507,7 @@ body.com-barra .toast { bottom: calc(var(--barra-altura) + env(safe-area-inset-b
 
 /* ---------- Impressão (PDF do prontuário) ---------- */
 @media print {
-  .topo, .menu, .toast, .nao-imprimir, .rodape, .pular, .aviso-sessao, .aviso-conexao { display: none !important; }
+  .topo, .menu, .toast, .nao-imprimir, .pular, .aviso-sessao, .aviso-conexao { display: none !important; }
   body, body.com-barra { background: #fff; padding: 0; display: block; }
   .layout { display: block; }
   .conteudo { padding: 0; max-width: none; }
@@ -735,7 +735,7 @@ html.contraste { --grafico-1: #1a7f43; --grafico-2: #8f70cf; --grafico-3: #c9841
 html.contraste { --fundo: #000; --superficie: #000; --texto: #fff; --texto-suave: #f0f0f0; --borda: #fff; --borda-forte: #fff; --borda-campo: #fff;
   --verde: #ffeb3b; --verde-escuro: #ffeb3b; --verde-claro: #1a1a1a; --verde-borda: #fff;
   --info: #9fd4ff; --info-fundo: #000; --alerta: #ffd54f; --alerta-fundo: #000; --perigo: #ff8a80; --perigo-fundo: #000; --sucesso: #b9f6ca; --sucesso-fundo: #000; --sombra: none; --sombra-flutuante: none; }
-html.contraste body, html.contraste .topo, html.contraste .menu, html.contraste .rodape, html.contraste .menu-conta, html.contraste .faixa-entrada { background: #000; color: #fff; }
+html.contraste body, html.contraste .topo, html.contraste .menu, html.contraste .menu-conta, html.contraste .faixa-entrada { background: #000; color: #fff; }
 html.contraste a { color: #ffeb3b; text-decoration: underline; }
 html.contraste .menu a, html.contraste .marca-topo, html.contraste .item-conta, html.contraste .lista-mais a { text-decoration: none; }
 html.contraste .menu a.ativo { background: #ffeb3b; color: #000; }
@@ -753,11 +753,12 @@ html.contraste .barra > span { background: #ffeb3b; }
 html.contraste .avatar { background: #000; color: #fff; border: 1px solid #fff; }
 html.contraste .logo-inst:not(.branco) { background: #fff; padding: 4px 6px; border-radius: 6px; box-sizing: content-box; }
 html.contraste .faixa-entrada { box-shadow: 0 0 0 100vmax #000; border-bottom: 1px solid #fff; }
-html.contraste .rodape { border-top: 1px solid #fff; }
-html.contraste .botao-conta[aria-expanded="true"] { border-color: #ffeb3b; }
+html.contraste .botao-conta[aria-expanded="true"], html.contraste .botao-sino[aria-expanded="true"] { border-color: #ffeb3b; }
+html.contraste .relogio .dia { color: #fff; }
+html.contraste .selo-sino { background: #ffeb3b; color: #000; box-shadow: none; }
 html.contraste .lista-itens .sinal { background: #fff; }
 html.contraste :focus-visible { outline: 3px solid #ffeb3b; }
-html.contraste tbody tr:hover td, html.contraste table.mes td.fora, html.contraste .botao-conta:hover, html.contraste .item-conta:hover, html.contraste .lista-mais a:hover { background: #111; }
+html.contraste tbody tr:hover td, html.contraste table.mes td.fora, html.contraste .botao-conta:hover, html.contraste .botao-sino:hover, html.contraste .item-conta:hover, html.contraste .lista-mais a:hover { background: #111; }
 html.contraste .cortina { background: #000; }
 html.contraste .cortina .botao { background: #000; color: #ffeb3b; }
 /* Aviso flutuante no alto contraste: preto com borda amarela (antes ficava branco no branco) */

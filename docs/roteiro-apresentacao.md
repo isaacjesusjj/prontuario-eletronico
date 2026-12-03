@@ -5,7 +5,7 @@ Duração sugerida: 12 minutos de site + o diagnóstico de viabilidade nos slide
 ## Antes de começar
 
 1. Abra o site pelo link: https://isaacjesusjj.github.io/prontuario-eletronico/
-2. Na tela de login, clique em **"Restaurar dados de demonstração"** (rodapé). Isso também ajusta as datas: a sessão "de hoje" cai no dia da apresentação.
+2. Na tela de login, clique em **"Restaurar dados de demonstração"** (link no fim da tela). Isso também ajusta as datas: a sessão "de hoje" cai no dia da apresentação.
 3. Navegador em tela cheia, zoom entre 100% e 125%.
 4. Para trocar de perfil, toque no botão da conta (a letra no canto superior direito) → **Sair**. Senha de todas as contas: **demonstracao2026**.
 5. Para mostrar no celular: abra o mesmo link no telefone, ou no computador use a ferramenta de desenvolvedor (F12 → ícone de celular). A navegação fica na barra de baixo.
@@ -70,7 +70,7 @@ Duração sugerida: 12 minutos de site + o diagnóstico de viabilidade nos slide
 
 - `marta.direcao` → **Indicadores** (sem nomes) → **Grupos** → **Encerrar estágio**: o acesso termina na hora (o aviso diz quantos casos ficam sem dupla, sem nome de paciente).
 - `iara.estagiaria`: entra, mas não vê nenhum caso (vínculo do semestre passado).
-- Botão da conta (no topo, à direita): tamanho do texto, alto contraste e **Libras** (o avatar do VLibras abre e sinaliza; toque num texto, como o título, para ver a tradução). Rodapé: **Regras e leis** (cada regra com a norma) e **Acessibilidade**.
+- Botão da conta (no topo, à direita): tamanho do texto, alto contraste e **Libras** (o avatar do VLibras abre e sinaliza; toque num texto, como o título, para ver a tradução). No topo, o **sino** mostra os avisos (as pendências do Início). Em "Mais": **Regras e leis** (cada regra com a norma) e **Acessibilidade**.
 - Passe para os slides: "Agora, por que isso é viável."
 
 ## 9. Diferenciais — se sobrar tempo, ou para as perguntas (3 min)

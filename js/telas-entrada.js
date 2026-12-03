@@ -76,9 +76,8 @@ PEP.telas = PEP.telas || {};
       '<section class="cartao caminho-atendimento" aria-labelledby="titulo-atendimento"><h2 id="titulo-atendimento">Quero atendimento</h2>' +
       '<p>Atendimento psicológico com estudantes de Psicologia, sob supervisão. Para começar, entre na fila de espera: leva 2 minutos.</p>' +
       '<a class="botao secundario largo" href="#/inscricao">Entrar na fila de espera</a></section>' +
-      '<section class="equipe-projeto" aria-labelledby="titulo-equipe"><h2 id="titulo-equipe" class="sr-only">Quem fez o Vinculum</h2>' +
-      '<p class="suave pequeno">Feito por</p><ul>' + PEP.telas.GRUPO.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
-      '<p class="suave pequeno">PIC · Análise e Desenvolvimento de Sistemas · FCMSCSP, 2026 · <a href="#/sobre">Sobre o projeto</a></p></section>' +
+      // App sem rodapé: só os links que a LGPD pede à vista antes de entrar ou se inscrever (quem fez está em "Sobre")
+      '<nav class="links-entrada" aria-label="Informações"><a href="#/privacidade">Privacidade</a><a href="#/termos">Termos</a><a href="#/sobre">Sobre</a></nav>' +
       (demonstracao ? '<button class="link-discreto" data-acao="restaurar">Restaurar dados de demonstração</button>' : '') + '</div>';
   };
 
